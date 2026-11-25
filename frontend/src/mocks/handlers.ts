@@ -12,6 +12,7 @@ import type {
 import { normalizeLanguage } from '../lib/language'
 import type { Language } from '../lib/language'
 import { adminHandlers } from './adminHandlers'
+import { businessHandlers } from './businessHandlers'
 import { MOCK_CATEGORIES } from './catalog'
 import type { MockProduct } from './catalog'
 import { db } from './db'
@@ -202,13 +203,16 @@ const coreHandlers = [
   http.get(route('/menu'), ({ request }) => {
     const lang = langOf(new URL(request.url))
     return ok(
-      MOCK_CATEGORIES.map((category) => ({
-        category: { id: category.id, slug: category.slug, name: category.name[lang] },
-        products: db
-          .products()
-          .filter((p) => p.category === category.slug && orderable(p))
-          .map((p) => toMenuProduct(p, lang)),
-      })),
+      [...db.categories()]
+        .filter((category) => category.visible)
+        .sort((a, b) => a.sort - b.sort)
+        .map((category) => ({
+          category: { id: category.id, slug: category.slug, name: category.names[lang] },
+          products: db
+            .products()
+            .filter((p) => p.category === category.slug && orderable(p))
+            .map((p) => toMenuProduct(p, lang)),
+        })),
     )
   }),
 
@@ -491,4 +495,4 @@ function publicUser(user: MockUser) {
   }
 }
 
-export const handlers = [...coreHandlers, ...adminHandlers]
+export const handlers = [...coreHandlers, ...adminHandlers, ...businessHandlers]

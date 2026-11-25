@@ -55,13 +55,34 @@ describe('routing and guards', () => {
     expect(screen.queryByText('Products')).not.toBeInTheDocument()
   })
 
-  it('shows the full admin sidebar with "coming soon" items', async () => {
+  it('lets an admin open the customer screens and find the way back', async () => {
+    signInAs('admin')
+    renderApp('/account/orders')
+    expect(await screen.findByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin')
+    expect(currentPath()).toBe('/account/orders')
+  })
+
+  it('links the admin sidebar to the storefront', async () => {
+    signInAs('admin')
+    renderApp('/admin')
+    expect(await screen.findByRole('link', { name: 'View store' })).toHaveAttribute('href', '/')
+  })
+
+  it('shows the full admin sidebar, every item is a working link', async () => {
     signInAs('admin')
     renderApp('/admin')
     expect(
       await screen.findByRole('heading', { name: /good (morning|afternoon|evening)/i, level: 1 }),
     ).toBeInTheDocument()
-    expect(screen.getAllByText('Coming soon')).toHaveLength(4)
+    expect(screen.queryByText('Coming soon')).not.toBeInTheDocument()
+    for (const [name, href] of [
+      ['Categories', '/admin/categories'],
+      ['Ingredients', '/admin/ingredients'],
+      ['Customers', '/admin/customers'],
+      ['Reports', '/admin/reports'],
+    ] as const) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', href)
+    }
   })
 })
 

@@ -29,11 +29,13 @@ import {
   toSummary,
 } from './orders'
 
-const route = (path: string) => `*/api${path}`
-const ok = (data: unknown, status = 200) => HttpResponse.json({ status: 0, data }, { status })
-const fail = (message: string, errorCode: string, status: number) =>
+export const route = (path: string) => `*/api${path}`
+export const ok = (data: unknown, status = 200) =>
+  HttpResponse.json({ status: 0, data }, { status })
+export const fail = (message: string, errorCode: string, status: number) =>
   HttpResponse.json({ status: 1, errorMessage: message, errorCode }, { status })
-const langOf = (url: URL): Language => normalizeLanguage(url.searchParams.get('lang')) ?? 'en'
+export const langOf = (url: URL): Language =>
+  normalizeLanguage(url.searchParams.get('lang')) ?? 'en'
 
 function currentUser() {
   const id = db.sessionUserId()
@@ -41,7 +43,7 @@ function currentUser() {
 }
 
 /** Returns the signed-in user when their role is allowed, else the error response to send. */
-function guard(roles: string[]) {
+export function guard(roles: string[]) {
   const user = currentUser()
   if (!user) return { error: fail('Not authenticated', 'UNAUTHENTICATED', 401) }
   if (!roles.includes(user.role)) return { error: fail('Forbidden', 'FORBIDDEN', 403) }
@@ -49,7 +51,7 @@ function guard(roles: string[]) {
 }
 
 const STAFF = ['staff', 'admin']
-const ADMIN = ['admin']
+export const ADMIN = ['admin']
 
 // ---- kitchen ----------------------------------------------------------------------------------
 

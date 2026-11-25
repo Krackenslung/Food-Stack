@@ -4,21 +4,21 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../app/providers/LanguageProvider'
 import { useToast } from '../../app/providers/ToastProvider'
-import {
-  Badge,
-  Button,
-  Chip,
-  Edit,
-  ErrorBanner,
-  Search,
-  Skeleton,
-  Toggle,
-} from '../../design-system'
+import { Badge, Button, Chip, Edit, ErrorBanner, Skeleton, Toggle } from '../../design-system'
 import type { BadgeTone } from '../../design-system'
 import { api } from '../../lib/api/endpoints'
 import type { AdminProductRow, AdminProductsPage } from '../../lib/api/types'
-import { apiErrorMessage, pageList } from '../shared/helpers'
+import { apiErrorMessage } from '../shared/helpers'
 import { useMoney } from '../shared/queries'
+import {
+  PageHeader,
+  SearchBox,
+  StatRow,
+  StockBar,
+  TableCard,
+  TableFooter,
+} from './shared/AdminParts'
+import type { StatItem } from './shared/AdminParts'
 import './admin.css'
 import './ProductsPage.css'
 
@@ -87,41 +87,36 @@ export function ProductsPage() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
   const categories = Object.keys(data?.categoryCounts ?? {}).filter((key) => key !== 'all')
 
+  const stats: StatItem[] = [
+    { key: 'active', tone: 'success', value: data?.stats.active },
+    { key: 'lowStock', tone: 'warning', value: data?.stats.lowStock },
+    { key: 'outOfStock', tone: 'danger', value: data?.stats.outOfStock },
+    { key: 'drafts', tone: 'neutral', value: data?.stats.drafts },
+  ].map((stat) => ({
+    key: stat.key,
+    tone: stat.tone as BadgeTone,
+    label: t(`products.stat.${stat.key}`),
+    value: stat.value ?? '–',
+    hint: t(`products.statHint.${stat.key}`),
+  }))
+
   return (
     <div className="fs-products">
-      <header className="fs-products__head">
-        <div>
-          <h1 className="t-h1">{t('products.title')}</h1>
-          <p className="t-body-m">
-            {t('products.subtitle', {
-              count: data?.categoryCounts.all ?? 0,
-              categories: categories.length,
-            })}
-          </p>
-        </div>
+      <PageHeader
+        title={t('products.title')}
+        subtitle={t('products.subtitle', {
+          count: data?.categoryCounts.all ?? 0,
+          categories: categories.length,
+        })}
+      >
         <Button onClick={() => navigate('/admin/products/new')}>{t('products.add')}</Button>
-      </header>
+      </PageHeader>
 
-      <section className="fs-products__stats" aria-label={t('products.stats')}>
-        {[
-          { key: 'active', tone: 'success', value: data?.stats.active },
-          { key: 'lowStock', tone: 'warning', value: data?.stats.lowStock },
-          { key: 'outOfStock', tone: 'danger', value: data?.stats.outOfStock },
-          { key: 'drafts', tone: 'neutral', value: data?.stats.drafts },
-        ].map((stat) => (
-          <div key={stat.key} className="fs-products__stat">
-            <div>
-              <span>{t(`products.stat.${stat.key}`)}</span>
-              <strong>{stat.value ?? '–'}</strong>
-            </div>
-            <Badge tone={stat.tone as BadgeTone}>{t(`products.statHint.${stat.key}`)}</Badge>
-          </div>
-        ))}
-      </section>
+      <StatRow label={t('products.stats')} stats={stats} />
 
-      <section className="fs-products__card">
-        <div className="fs-products__tools">
-          <div className="fs-products__chips" role="group" aria-label={t('menu.categories')}>
+      <TableCard>
+        <div className="fs-toolbar">
+          <div className="fs-toolbar__chips" role="group" aria-label={t('menu.categories')}>
             <Chip
               active={category === 'all'}
               onClick={() => {
@@ -144,19 +139,14 @@ export function ProductsPage() {
               </Chip>
             ))}
           </div>
-          <label className="fs-products__search">
-            <Search size={16} aria-hidden="true" />
-            <input
-              type="search"
-              value={search}
-              placeholder={t('products.search')}
-              aria-label={t('products.search')}
-              onChange={(event) => {
-                setSearch(event.target.value)
-                setPage(1)
-              }}
-            />
-          </label>
+          <SearchBox
+            value={search}
+            placeholder={t('products.search')}
+            onChange={(value) => {
+              setSearch(value)
+              setPage(1)
+            }}
+          />
         </div>
 
         {isError ? (
@@ -168,7 +158,7 @@ export function ProductsPage() {
         ) : isPending ? (
           <Skeleton style={{ height: 320 }} />
         ) : data.items.length === 0 ? (
-          <p className="fs-products__empty">{t('products.empty')}</p>
+          <p className="fs-empty">{t('products.empty')}</p>
         ) : (
           <div className="fs-table-wrap">
             <table className="fs-table">
@@ -192,6 +182,7 @@ export function ProductsPage() {
                     row.stock === null
                       ? 100
                       : Math.min(100, (row.stock / (row.lowStockThreshold * 5)) * 100)
+                  const barState = state.key === 'low' ? 'low' : state.key === 'out' ? 'out' : 'in'
                   return (
                     <tr key={row.id}>
                       <td>
@@ -209,16 +200,15 @@ export function ProductsPage() {
                       <td>{row.category.name}</td>
                       <td>{money(row.price)}</td>
                       <td>
-                        <div className="fs-products__stock" data-state={state.key}>
-                          <span>
-                            {row.stock === null
+                        <StockBar
+                          state={barState}
+                          fill={fill}
+                          label={
+                            row.stock === null
                               ? t('products.untracked')
-                              : t('products.units', { count: row.stock })}
-                          </span>
-                          <div aria-hidden="true">
-                            <i style={{ width: `${fill}%` }} />
-                          </div>
-                        </div>
+                              : t('products.units', { count: row.stock })
+                          }
+                        />
                       </td>
                       <td>
                         <Badge tone={state.tone}>{t(`products.state.${state.key}`)}</Badge>
@@ -248,31 +238,14 @@ export function ProductsPage() {
         )}
 
         {data && (
-          <footer className="fs-products__foot">
-            <span>{t('products.showing', { shown: data.items.length, total: data.total })}</span>
-            {totalPages > 1 && (
-              <nav aria-label={t('orders.pagination')}>
-                {pageList(page, totalPages).map((entry, index) =>
-                  entry === 'gap' ? (
-                    <span key={`gap-${index}`} aria-hidden="true">
-                      …
-                    </span>
-                  ) : (
-                    <button
-                      key={entry}
-                      type="button"
-                      aria-current={entry === page ? 'page' : undefined}
-                      onClick={() => setPage(entry)}
-                    >
-                      {entry}
-                    </button>
-                  ),
-                )}
-              </nav>
-            )}
-          </footer>
+          <TableFooter
+            summary={t('products.showing', { shown: data.items.length, total: data.total })}
+            page={page}
+            totalPages={totalPages}
+            onPage={setPage}
+          />
         )}
-      </section>
+      </TableCard>
     </div>
   )
 }

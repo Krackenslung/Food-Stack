@@ -9,9 +9,13 @@ import { MyOrdersPage } from '../features/orders/MyOrdersPage'
 import { OrderTrackingPage } from '../features/orders/OrderTrackingPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { AdminOrdersPage } from '../features/admin/AdminOrdersPage'
+import { CategoriesPage } from '../features/admin/CategoriesPage'
+import { CustomersPage } from '../features/admin/CustomersPage'
 import { DashboardPage } from '../features/admin/DashboardPage'
+import { IngredientsPage } from '../features/admin/IngredientsPage'
 import { ProductEditorPage } from '../features/admin/ProductEditorPage'
 import { ProductsPage } from '../features/admin/ProductsPage'
+import { ReportsPage } from '../features/admin/ReportsPage'
 import { KitchenPage } from '../features/kitchen/KitchenPage'
 import { AdminLayout } from './layouts/AdminLayout'
 import { CustomerLayout } from './layouts/CustomerLayout'
@@ -33,7 +37,8 @@ export const routes: RouteObject[] = [
       },
       { path: '/cart', element: <CartPage /> },
       {
-        element: <RequireRole roles={['customer']} />,
+        // Admins can open the customer screens too (the API still decides what they may do).
+        element: <RequireRole roles={['customer', 'admin']} />,
         children: [
           { path: '/orders/:id', element: <OrderTrackingPage /> },
           { path: '/account/orders', element: <MyOrdersPage /> },
@@ -49,7 +54,7 @@ export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   { path: '/signup', element: <SignupPage /> },
   {
-    element: <RequireRole roles={['customer']} />,
+    element: <RequireRole roles={['customer', 'admin']} />,
     children: [{ path: '/checkout', element: <CheckoutPage /> }],
   },
   {
@@ -66,6 +71,10 @@ export const routes: RouteObject[] = [
           { path: '/admin/products', element: <ProductsPage /> },
           { path: '/admin/products/:id', element: <ProductEditorPage /> }, // "new" creates
           { path: '/admin/orders', element: <AdminOrdersPage /> },
+          { path: '/admin/categories', element: <CategoriesPage /> },
+          { path: '/admin/ingredients', element: <IngredientsPage /> },
+          { path: '/admin/customers', element: <CustomersPage /> },
+          { path: '/admin/reports', element: <ReportsPage /> },
         ],
       },
     ],

@@ -7,7 +7,8 @@
     "search": "Busca hamburguesas, burritos…",
     "cart": "Carrito",
     "account": "Cuenta",
-    "login": "Inicia sesión"
+    "login": "Inicia sesión",
+    "admin": "Administración"
   },
   "tabs": {
     "label": "Navegación principal",
@@ -30,7 +31,8 @@
       "categories": "Categorías",
       "ingredients": "Ingredientes",
       "customers": "Clientes",
-      "reports": "Reportes"
+      "reports": "Reportes",
+      "store": "Ver tienda"
     },
     "roles": {
       "admin": "Administrador",
@@ -47,7 +49,13 @@
     "increase": "Aumentar cantidad",
     "decrease": "Disminuir cantidad",
     "addToCart": "Agregar al carrito",
-    "addNamed": "Agregar {{name}} al carrito"
+    "addNamed": "Agregar {{name}} al carrito",
+    "previous": "Página anterior",
+    "next": "Página siguiente",
+    "cancel": "Cancelar",
+    "save": "Guardar cambios",
+    "saving": "Guardando…",
+    "delete": "Eliminar"
   },
   "theme": {
     "label": "Tema",
@@ -443,7 +451,13 @@
     "IMAGE_REQUIRED": "Elige una imagen.",
     "IMAGE_TYPE_INVALID": "Usa una imagen PNG o JPG.",
     "IMAGE_TOO_LARGE": "La imagen es muy pesada.",
-    "PRODUCT_UNAVAILABLE": "Ese producto no está disponible."
+    "PRODUCT_UNAVAILABLE": "Ese producto no está disponible.",
+    "NAME_REQUIRED": "Escribe el nombre en inglés y en español.",
+    "CATEGORY_TAKEN": "Ya existe una categoría con ese nombre.",
+    "INGREDIENT_TAKEN": "Ya existe un ingrediente con ese nombre.",
+    "REORDER_INVALID": "No se pudo guardar el orden. Recarga la página e inténtalo de nuevo.",
+    "SEGMENT_INVALID": "Ese segmento de clientes no existe.",
+    "RANGE_INVALID": "Ese rango de fechas no está disponible."
   },
   "kitchen": {
     "subtitle": "Tickets en vivo · se actualiza cada 10 segundos",
@@ -674,6 +688,245 @@
         "imageType": "Usa una imagen PNG o JPG.",
         "imageSize": "La imagen pesa más de 5 MB."
       }
+    }
+  },
+  "categories": {
+    "title": "Categorías",
+    "subtitle": "{{count}} categorías · {{products}} productos en el menú",
+    "reorder": "Reordenar",
+    "reorderDone": "Guardar orden",
+    "reorderSaved": "Orden guardado",
+    "moveEarlier": "Mover {{name}} antes",
+    "moveLater": "Mover {{name}} después",
+    "add": "Agregar categoría",
+    "stats": "Resumen de categorías",
+    "stat": {
+      "categories": "Categorías",
+      "products": "Productos",
+      "top": "Categoría líder",
+      "hidden": "Ocultas"
+    },
+    "hint": {
+      "allVisible": "Todas visibles",
+      "someHidden": "{{count}} no visibles",
+      "across": "En {{count}} categorías",
+      "share": "{{share}}% de las ventas",
+      "noSales": "Sin ventas aún",
+      "notOnMenu": "Fuera del menú"
+    },
+    "visible": "Visible",
+    "hiddenBadge": "Oculta",
+    "products": "Productos",
+    "salesShare": "Ventas",
+    "noProducts": "Aún sin productos",
+    "sort": "Orden #{{n}}",
+    "visibleFor": "{{name}} visible en el menú",
+    "edit": "Editar {{name}}",
+    "addTile": "Agregar una categoría nueva",
+    "addHint": "Agrupa productos en el menú, en el tablero de cocina y en los reportes",
+    "empty": "Aún no hay categorías",
+    "form": {
+      "newTitle": "Nueva categoría",
+      "editTitle": "Editar categoría",
+      "nameEn": "Nombre (inglés)",
+      "nameEs": "Nombre (español)",
+      "visible": "Mostrar en el menú",
+      "saved": "Categoría guardada"
+    }
+  },
+  "ingredients": {
+    "title": "Ingredientes",
+    "subtitle": "{{count}} ingredientes en inventario",
+    "export": "Exportar CSV",
+    "add": "Agregar ingrediente",
+    "stats": "Resumen del inventario",
+    "stat": {
+      "tracked": "En inventario",
+      "lowStock": "Poco stock",
+      "outOfStock": "Agotados",
+      "value": "Valor del inventario"
+    },
+    "hint": {
+      "inStock": "En existencia",
+      "reorderSoon": "Resurtir pronto",
+      "blocks_one": "Afecta {{count}} producto",
+      "blocks_other": "Afecta {{count}} productos",
+      "nothingBlocked": "Nada bloqueado",
+      "atCost": "A costo"
+    },
+    "allCount": "Todos ({{count}})",
+    "groups": {
+      "proteins": "Proteínas",
+      "dairy": "Lácteos",
+      "bakery": "Panadería",
+      "produce": "Verduras",
+      "grains": "Granos y frijoles",
+      "sauces": "Salsas",
+      "other": "Otros"
+    },
+    "units": {
+      "pcs": "pzas",
+      "kg": "kg",
+      "g": "g",
+      "L": "L",
+      "ml": "ml"
+    },
+    "search": "Buscar ingredientes",
+    "filter": "Filtrar",
+    "filterStatus": "Estado",
+    "filterAll": "Cualquier estado",
+    "cols": {
+      "ingredient": "Ingrediente",
+      "unit": "Unidad",
+      "cost": "Costo / unidad",
+      "stock": "Stock",
+      "usedIn": "Se usa en",
+      "status": "Estado",
+      "actions": "Acciones"
+    },
+    "selectAll": "Seleccionar todos los ingredientes de esta página",
+    "selectRow": "Seleccionar {{name}}",
+    "usedIn_one": "{{count}} producto",
+    "usedIn_other": "{{count}} productos",
+    "state": {
+      "in": "En existencia",
+      "low": "Poco stock",
+      "out": "Agotado"
+    },
+    "empty": "No encontramos ingredientes",
+    "showing": "Mostrando {{shown}} de {{total}} ingredientes",
+    "selected": "{{count}} seleccionados",
+    "edit": "Editar {{name}}",
+    "form": {
+      "newTitle": "Nuevo ingrediente",
+      "editTitle": "Editar ingrediente",
+      "nameEn": "Nombre (inglés)",
+      "nameEs": "Nombre (español)",
+      "group": "Grupo",
+      "unit": "Unidad",
+      "cost": "Costo por unidad",
+      "stock": "Existencias",
+      "reorder": "Resurtir al llegar a",
+      "extraPrice": "Precio extra en un platillo",
+      "saved": "Ingrediente guardado",
+      "deleted": "Ingrediente eliminado",
+      "confirmDelete": "¿Eliminar este ingrediente? Desaparecerá del inventario y de las recetas.",
+      "numberError": "Escribe un número, por ejemplo 4 o 4.25."
+    },
+    "csv": {
+      "code": "Código",
+      "name": "Ingrediente",
+      "group": "Grupo",
+      "unit": "Unidad",
+      "cost": "Costo por unidad",
+      "stock": "Stock",
+      "reorder": "Resurtir al llegar a",
+      "status": "Estado"
+    }
+  },
+  "customers": {
+    "title": "Clientes",
+    "subtitle": "{{count}} clientes registrados · {{rate}}% ha pedido más de una vez",
+    "export": "Exportar CSV",
+    "sendPromo": "Enviar promoción",
+    "promoSoon": "Las promociones llegan pronto.",
+    "stats": "Resumen de clientes",
+    "stat": {
+      "total": "Total de clientes",
+      "repeat": "Tasa de recompra",
+      "aov": "Ticket promedio",
+      "inactive": "Inactivos"
+    },
+    "hint": {
+      "newMonth": "+{{count}} este mes",
+      "repeat": "Pidieron 2 o más veces",
+      "aov": "{{pct}} vs. últimos 30 días",
+      "inactive": "Sin pedidos en {{days}} días"
+    },
+    "allCount": "Todos ({{count}})",
+    "segments": {
+      "vip": "VIP",
+      "repeat": "Recurrente",
+      "new": "Nuevo",
+      "inactive": "Inactivo"
+    },
+    "search": "Buscar por nombre o correo",
+    "cols": {
+      "customer": "Cliente",
+      "orders": "Pedidos",
+      "spent": "Total gastado",
+      "avg": "Ticket promedio",
+      "last": "Último pedido",
+      "segment": "Segmento"
+    },
+    "selectAll": "Seleccionar todos los clientes de esta página",
+    "selectRow": "Seleccionar a {{name}}",
+    "selected": "{{count}} seleccionados",
+    "today": "Hoy, {{time}}",
+    "yesterday": "Ayer",
+    "never": "Sin pedidos",
+    "empty": "No encontramos clientes",
+    "showing": "Mostrando {{shown}} de {{total}} clientes",
+    "csv": {
+      "name": "Nombre",
+      "email": "Correo",
+      "orders": "Pedidos",
+      "spent": "Total gastado",
+      "avg": "Ticket promedio",
+      "last": "Último pedido",
+      "segment": "Segmento"
+    }
+  },
+  "reports": {
+    "title": "Reportes",
+    "subtitle": "Desempeño de ventas · {{from}} – {{to}}",
+    "range": "Rango de fechas",
+    "ranges": {
+      "7d": "Últimos 7 días",
+      "30d": "Últimos 30 días",
+      "90d": "Últimos 90 días"
+    },
+    "export": "Exportar reporte",
+    "stats": "Resumen del reporte",
+    "stat": {
+      "revenue": "Ingresos",
+      "orders": "Pedidos",
+      "aov": "Ticket promedio",
+      "cancelled": "Cancelados"
+    },
+    "vsPrevious": "{{pct}} vs. periodo anterior",
+    "ofOrders": "{{pct}}% de los pedidos",
+    "revenueTitle": "Ingresos",
+    "revenueSubtitle": "Ingresos diarios · {{from}} – {{to}}",
+    "peak": "Máximo {{amount}} · {{date}}",
+    "barLabel": "{{date}}: {{revenue}}, {{count}} pedidos",
+    "categoryTitle": "Ventas por categoría",
+    "categorySubtitle": "Parte de los ingresos · {{from}} – {{to}}",
+    "share": "{{pct}}% de los ingresos",
+    "topTitle": "Productos más vendidos",
+    "topSubtitle": "Por ingresos · {{from}} – {{to}}",
+    "viewAll": "Ver todos los productos",
+    "cols": {
+      "product": "Producto",
+      "category": "Categoría",
+      "units": "Unidades vendidas",
+      "revenue": "Ingresos",
+      "trend": "Tendencia"
+    },
+    "newProduct": "Nuevo",
+    "empty": "Aún no hay ventas en este periodo",
+    "csv": {
+      "kpi": "Métrica",
+      "value": "Valor",
+      "change": "Cambio vs. periodo anterior (%)",
+      "day": "Día",
+      "revenue": "Ingresos",
+      "orders": "Pedidos",
+      "category": "Categoría",
+      "share": "Parte de los ingresos (%)",
+      "units": "Unidades vendidas",
+      "product": "Producto",
+      "sku": "SKU"
     }
   }
 }

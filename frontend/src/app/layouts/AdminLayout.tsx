@@ -4,6 +4,7 @@ import {
   AdminSidebar,
   Chart,
   Grid,
+  Home,
   Package,
   Receipt,
   Sliders,
@@ -19,7 +20,7 @@ import { useKitchenBoard } from '../../features/kitchen/KitchenPage'
 import { useAuth } from '../providers/AuthProvider'
 import './AdminLayout.css'
 
-/** Sidebar structure from Figma A1; Categories/Ingredients/Customers/Reports are UI-only for now. */
+/** Sidebar structure from Figma A1 (the admin sees every item, staff only the kitchen). */
 function buildGroups(
   role: Role,
   t: (key: string) => string,
@@ -44,36 +45,22 @@ function buildGroups(
         { to: '/admin', label: t('admin.items.dashboard'), icon: Grid },
         { to: '/admin/orders', label: t('admin.items.orders'), icon: Receipt },
         kitchen,
+        { to: '/', label: t('admin.items.store'), icon: Home },
       ],
     },
     {
       title: t('admin.groups.catalog'),
       items: [
         { to: '/admin/products', label: t('admin.items.products'), icon: Package },
-        {
-          to: '/admin/categories',
-          label: t('admin.items.categories'),
-          icon: Sliders,
-          comingSoon: true,
-        },
-        {
-          to: '/admin/ingredients',
-          label: t('admin.items.ingredients'),
-          icon: Zap,
-          comingSoon: true,
-        },
+        { to: '/admin/categories', label: t('admin.items.categories'), icon: Sliders },
+        { to: '/admin/ingredients', label: t('admin.items.ingredients'), icon: Zap },
       ],
     },
     {
       title: t('admin.groups.business'),
       items: [
-        {
-          to: '/admin/customers',
-          label: t('admin.items.customers'),
-          icon: Users,
-          comingSoon: true,
-        },
-        { to: '/admin/reports', label: t('admin.items.reports'), icon: Chart, comingSoon: true },
+        { to: '/admin/customers', label: t('admin.items.customers'), icon: Users },
+        { to: '/admin/reports', label: t('admin.items.reports'), icon: Chart },
       ],
     },
   ]

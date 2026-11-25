@@ -7,7 +7,8 @@
     "search": "Search burgers, burritos…",
     "cart": "Cart",
     "account": "Account",
-    "login": "Log in"
+    "login": "Log in",
+    "admin": "Admin"
   },
   "tabs": {
     "label": "Main navigation",
@@ -30,7 +31,8 @@
       "categories": "Categories",
       "ingredients": "Ingredients",
       "customers": "Customers",
-      "reports": "Reports"
+      "reports": "Reports",
+      "store": "View store"
     },
     "roles": {
       "admin": "Administrator",
@@ -47,7 +49,13 @@
     "increase": "Increase quantity",
     "decrease": "Decrease quantity",
     "addToCart": "Add to cart",
-    "addNamed": "Add {{name}} to cart"
+    "addNamed": "Add {{name}} to cart",
+    "previous": "Previous page",
+    "next": "Next page",
+    "cancel": "Cancel",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "delete": "Delete"
   },
   "theme": {
     "label": "Theme",
@@ -443,7 +451,13 @@
     "IMAGE_REQUIRED": "Choose an image.",
     "IMAGE_TYPE_INVALID": "Use a PNG or JPG image.",
     "IMAGE_TOO_LARGE": "The image is too large.",
-    "PRODUCT_UNAVAILABLE": "That product isn't available."
+    "PRODUCT_UNAVAILABLE": "That product isn't available.",
+    "NAME_REQUIRED": "Enter the name in English and Spanish.",
+    "CATEGORY_TAKEN": "That category already exists.",
+    "INGREDIENT_TAKEN": "That ingredient already exists.",
+    "REORDER_INVALID": "The order couldn't be saved. Reload the page and try again.",
+    "SEGMENT_INVALID": "That customer segment isn't supported.",
+    "RANGE_INVALID": "That date range isn't supported."
   },
   "kitchen": {
     "subtitle": "Live tickets · refreshes every 10 seconds",
@@ -674,6 +688,245 @@
         "imageType": "Use a PNG or JPG image.",
         "imageSize": "The image is larger than 5 MB."
       }
+    }
+  },
+  "categories": {
+    "title": "Categories",
+    "subtitle": "{{count}} categories · {{products}} products on the live menu",
+    "reorder": "Reorder",
+    "reorderDone": "Save order",
+    "reorderSaved": "Order saved",
+    "moveEarlier": "Move {{name}} earlier",
+    "moveLater": "Move {{name}} later",
+    "add": "Add category",
+    "stats": "Categories summary",
+    "stat": {
+      "categories": "Categories",
+      "products": "Products",
+      "top": "Top category",
+      "hidden": "Hidden"
+    },
+    "hint": {
+      "allVisible": "All visible",
+      "someHidden": "{{count}} not visible",
+      "across": "Across {{count}} categories",
+      "share": "{{share}}% of sales",
+      "noSales": "No sales yet",
+      "notOnMenu": "Not on menu"
+    },
+    "visible": "Visible",
+    "hiddenBadge": "Hidden",
+    "products": "Products",
+    "salesShare": "Sales share",
+    "noProducts": "No products yet",
+    "sort": "Sort #{{n}}",
+    "visibleFor": "{{name}} visible on the menu",
+    "edit": "Edit {{name}}",
+    "addTile": "Add a new category",
+    "addHint": "Group products on the menu, in the kitchen board and in reports",
+    "empty": "No categories yet",
+    "form": {
+      "newTitle": "New category",
+      "editTitle": "Edit category",
+      "nameEn": "Name (English)",
+      "nameEs": "Name (Spanish)",
+      "visible": "Show on the menu",
+      "saved": "Category saved"
+    }
+  },
+  "ingredients": {
+    "title": "Ingredients",
+    "subtitle": "{{count}} ingredients tracked",
+    "export": "Export CSV",
+    "add": "Add ingredient",
+    "stats": "Inventory summary",
+    "stat": {
+      "tracked": "Tracked",
+      "lowStock": "Low stock",
+      "outOfStock": "Out of stock",
+      "value": "Inventory value"
+    },
+    "hint": {
+      "inStock": "In stock",
+      "reorderSoon": "Reorder soon",
+      "blocks_one": "Affects {{count}} product",
+      "blocks_other": "Affects {{count}} products",
+      "nothingBlocked": "Nothing blocked",
+      "atCost": "At cost"
+    },
+    "allCount": "All ({{count}})",
+    "groups": {
+      "proteins": "Proteins",
+      "dairy": "Dairy",
+      "bakery": "Bakery",
+      "produce": "Produce",
+      "grains": "Grains & beans",
+      "sauces": "Sauces",
+      "other": "Other"
+    },
+    "units": {
+      "pcs": "pcs",
+      "kg": "kg",
+      "g": "g",
+      "L": "L",
+      "ml": "ml"
+    },
+    "search": "Search ingredients",
+    "filter": "Filter",
+    "filterStatus": "Status",
+    "filterAll": "Any status",
+    "cols": {
+      "ingredient": "Ingredient",
+      "unit": "Unit",
+      "cost": "Cost / unit",
+      "stock": "Stock",
+      "usedIn": "Used in",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "selectAll": "Select all ingredients on this page",
+    "selectRow": "Select {{name}}",
+    "usedIn_one": "{{count}} product",
+    "usedIn_other": "{{count}} products",
+    "state": {
+      "in": "In stock",
+      "low": "Low stock",
+      "out": "Out of stock"
+    },
+    "empty": "No ingredients found",
+    "showing": "Showing {{shown}} of {{total}} ingredients",
+    "selected": "{{count}} selected",
+    "edit": "Edit {{name}}",
+    "form": {
+      "newTitle": "New ingredient",
+      "editTitle": "Edit ingredient",
+      "nameEn": "Name (English)",
+      "nameEs": "Name (Spanish)",
+      "group": "Group",
+      "unit": "Unit",
+      "cost": "Cost per unit",
+      "stock": "Stock on hand",
+      "reorder": "Reorder at",
+      "extraPrice": "Extra price on a dish",
+      "saved": "Ingredient saved",
+      "deleted": "Ingredient deleted",
+      "confirmDelete": "Delete this ingredient? It will disappear from the inventory and the recipes.",
+      "numberError": "Enter a number like 4 or 4.25."
+    },
+    "csv": {
+      "code": "Code",
+      "name": "Ingredient",
+      "group": "Group",
+      "unit": "Unit",
+      "cost": "Cost per unit",
+      "stock": "Stock",
+      "reorder": "Reorder at",
+      "status": "Status"
+    }
+  },
+  "customers": {
+    "title": "Customers",
+    "subtitle": "{{count}} registered customers · {{rate}}% ordered more than once",
+    "export": "Export CSV",
+    "sendPromo": "Send promo",
+    "promoSoon": "Promotions are coming soon.",
+    "stats": "Customer summary",
+    "stat": {
+      "total": "Total customers",
+      "repeat": "Repeat rate",
+      "aov": "Avg order value",
+      "inactive": "Inactive"
+    },
+    "hint": {
+      "newMonth": "+{{count}} this month",
+      "repeat": "Ordered 2+ times",
+      "aov": "{{pct}} vs last 30 days",
+      "inactive": "No order in {{days}} days"
+    },
+    "allCount": "All ({{count}})",
+    "segments": {
+      "vip": "VIP",
+      "repeat": "Repeat",
+      "new": "New",
+      "inactive": "Inactive"
+    },
+    "search": "Search name or email",
+    "cols": {
+      "customer": "Customer",
+      "orders": "Orders",
+      "spent": "Total spent",
+      "avg": "Avg order",
+      "last": "Last order",
+      "segment": "Segment"
+    },
+    "selectAll": "Select all customers on this page",
+    "selectRow": "Select {{name}}",
+    "selected": "{{count}} selected",
+    "today": "Today, {{time}}",
+    "yesterday": "Yesterday",
+    "never": "No orders yet",
+    "empty": "No customers found",
+    "showing": "Showing {{shown}} of {{total}} customers",
+    "csv": {
+      "name": "Name",
+      "email": "Email",
+      "orders": "Orders",
+      "spent": "Total spent",
+      "avg": "Avg order",
+      "last": "Last order",
+      "segment": "Segment"
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "subtitle": "Sales performance · {{from}} – {{to}}",
+    "range": "Date range",
+    "ranges": {
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days"
+    },
+    "export": "Export report",
+    "stats": "Report summary",
+    "stat": {
+      "revenue": "Revenue",
+      "orders": "Orders",
+      "aov": "Avg order value",
+      "cancelled": "Cancelled"
+    },
+    "vsPrevious": "{{pct}} vs previous period",
+    "ofOrders": "{{pct}}% of orders",
+    "revenueTitle": "Revenue",
+    "revenueSubtitle": "Daily revenue · {{from}} – {{to}}",
+    "peak": "Peak {{amount}} · {{date}}",
+    "barLabel": "{{date}}: {{revenue}}, {{count}} orders",
+    "categoryTitle": "Sales by category",
+    "categorySubtitle": "Share of revenue · {{from}} – {{to}}",
+    "share": "{{pct}}% of revenue",
+    "topTitle": "Top products",
+    "topSubtitle": "By revenue · {{from}} – {{to}}",
+    "viewAll": "View all products",
+    "cols": {
+      "product": "Product",
+      "category": "Category",
+      "units": "Units sold",
+      "revenue": "Revenue",
+      "trend": "Trend"
+    },
+    "newProduct": "New",
+    "empty": "No sales in this period yet",
+    "csv": {
+      "kpi": "Metric",
+      "value": "Value",
+      "change": "Change vs previous period (%)",
+      "day": "Day",
+      "revenue": "Revenue",
+      "orders": "Orders",
+      "category": "Category",
+      "share": "Share of revenue (%)",
+      "units": "Units sold",
+      "product": "Product",
+      "sku": "SKU"
     }
   }
 }

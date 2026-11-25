@@ -283,3 +283,150 @@ export type AdminProductInput = {
 export type AdminProduct = AdminProductInput & { id: number; sku: string; image: string }
 
 export type AdminIngredient = { id: number; name: string }
+
+// ---- admin: categories, ingredients, customers, reports ---------------------------------------
+
+export type AdminCategoryCard = {
+  id: number
+  slug: string
+  name: string
+  sortOrder: number
+  isVisible: boolean
+  productCount: number
+  /** Up to three product names. */
+  productNames: string[]
+  /** Image of the first product that has one ('' when none). */
+  image: string
+  /** Percent of product sales in the last 30 days. */
+  salesShare: number
+}
+
+export type AdminCategories = {
+  items: AdminCategoryCard[]
+  stats: {
+    categories: number
+    /** Products in visible categories. */
+    products: number
+    hidden: number
+    topCategory: { name: string; share: number } | null
+  }
+}
+
+export type AdminCategoryInput = {
+  names: Record<'en' | 'es', string>
+  isVisible: boolean
+}
+
+export type AdminCategory = AdminCategoryInput & { id: number; slug: string }
+
+export const INGREDIENT_GROUPS = [
+  'proteins',
+  'dairy',
+  'bakery',
+  'produce',
+  'grains',
+  'sauces',
+  'other',
+] as const
+export type IngredientGroup = (typeof INGREDIENT_GROUPS)[number]
+
+export const INGREDIENT_UNITS = ['pcs', 'kg', 'g', 'L', 'ml'] as const
+export type IngredientUnit = (typeof INGREDIENT_UNITS)[number]
+
+export type IngredientState = 'in' | 'low' | 'out'
+
+export type AdminIngredientRow = {
+  id: number
+  code: string
+  name: string
+  group: IngredientGroup
+  unit: IngredientUnit
+  cost: string
+  /** Decimal string without trailing zeros ("4.2"). */
+  stock: string
+  reorderThreshold: string
+  extraPrice: string
+  usedIn: number
+  state: IngredientState
+}
+
+export type AdminIngredientsPage = Paged<AdminIngredientRow> & {
+  groupCounts: Record<string, number>
+  stats: {
+    tracked: number
+    lowStock: number
+    outOfStock: number
+    /** Live products that include an out-of-stock ingredient by default. */
+    blockedProducts: number
+    inventoryValue: string
+  }
+}
+
+export type AdminIngredientInput = {
+  names: Record<'en' | 'es', string>
+  group: IngredientGroup
+  unit: IngredientUnit
+  cost: string
+  stock: string
+  reorderThreshold: string
+  extraPrice: string
+}
+
+export type AdminIngredientDetail = AdminIngredientInput & { id: number }
+
+export type CustomerSegment = 'vip' | 'repeat' | 'new' | 'inactive'
+
+export type AdminCustomerRow = {
+  id: number
+  name: string
+  email: string
+  orders: number
+  totalSpent: string
+  avgOrder: string
+  lastOrderAt: string | null
+  segment: CustomerSegment
+}
+
+export type AdminCustomersPage = Paged<AdminCustomerRow> & {
+  segmentCounts: Record<'all' | CustomerSegment, number>
+  stats: {
+    total: number
+    newThisMonth: number
+    /** Percent of customers with at least one order who ordered more than once. */
+    repeatRate: number
+    avgOrderValue: Kpi
+    inactive: number
+  }
+  /** The segment rules the server applied (from its configuration). */
+  rules: { vipMinSpend: string; newDays: number; inactiveDays: number }
+}
+
+export type ReportRange = DashboardRange
+
+export type Report = {
+  range: ReportRange
+  /** ISO dates (first and last day of the period). */
+  from: string
+  to: string
+  kpis: {
+    revenue: Kpi
+    orders: Kpi
+    avgTicket: Kpi
+    cancelled: Kpi & { pctOfOrders: number }
+  }
+  series: { date: string; revenue: string; orders: number }[]
+  peak: { date: string; revenue: string }
+  byCategory: { id: number; name: string; revenue: string; sharePct: number }[]
+  topProducts: {
+    rank: number
+    productId: number
+    name: string
+    sku: string
+    image: string
+    category: string
+    units: number
+    revenue: string
+    /** Revenue change vs the previous period; null when the product had no sales then. */
+    trendPct: number | null
+  }[]
+}

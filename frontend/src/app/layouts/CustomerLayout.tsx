@@ -26,6 +26,7 @@ export function CustomerLayout() {
           { to: '/menu', label: t('nav.menu') },
           // Deals and Locations have no backend yet (see Scope): hidden until they do.
           { to: '/account/orders', label: t('nav.trackOrder') },
+          ...(user?.role === 'admin' ? [{ to: '/admin', label: t('nav.admin') }] : []),
         ]}
         searchPlaceholder={t('nav.search')}
         cartLabel={t('nav.cart')}

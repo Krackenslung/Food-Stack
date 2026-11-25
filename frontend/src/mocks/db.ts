@@ -1,7 +1,8 @@
 /** In-browser "database" for the mock API. Persisted in localStorage so demos survive reloads. */
 import type { Role } from '../lib/auth'
 import type { CheckoutRequest, OrderHistoryEntry, OrderStatus, QuoteLine } from '../lib/api/types'
-import { seedProducts } from './catalog'
+import type { IngredientGroup, IngredientUnit } from '../lib/api/types'
+import { MOCK_CATEGORIES, MOCK_INGREDIENTS, seedProducts } from './catalog'
 import type { MockProduct } from './catalog'
 
 export type MockUser = {
@@ -46,11 +47,84 @@ export type MockOrder = {
   promoCode: string | null
 }
 
+/** Categories screen: visibility and order live here (the seed catalog stays untouched). */
+export type MockCategory = {
+  id: number
+  slug: string
+  names: { en: string; es: string }
+  visible: boolean
+  sort: number
+}
+
+/** Ingredients screen: inventory per ingredient (quantities are decimal strings, like the API). */
+export type MockIngredientStock = {
+  id: number
+  names: { en: string; es: string }
+  group: IngredientGroup
+  unit: IngredientUnit
+  cost: string
+  stock: string
+  reorderThreshold: string
+  extraPrice: string
+  deleted: boolean
+}
+
+// Starting inventory, mirroring docs/sql/migrations/011_admin_screens.sql (matched by English name).
+const INVENTORY: Record<string, [IngredientGroup, IngredientUnit, string, string, string]> = {
+  'Angus beef patty': ['proteins', 'pcs', '1.20', '140', '40'],
+  'Aged cheddar': ['dairy', 'pcs', '0.18', '18', '30'],
+  'Crispy bacon': ['proteins', 'kg', '9.80', '4.2', '2'],
+  'Caramelized onions': ['produce', 'kg', '1.10', '3', '1.5'],
+  Pickles: ['produce', 'kg', '2.10', '5', '1.5'],
+  Jalapeños: ['produce', 'kg', '3.40', '2.5', '1.5'],
+  Rice: ['grains', 'kg', '1.30', '20', '5'],
+  'Black beans': ['grains', 'kg', '1.80', '0', '5'],
+  Guacamole: ['sauces', 'kg', '6.50', '3', '2'],
+  Salsa: ['sauces', 'L', '2.60', '9', '3'],
+  'Sour cream': ['dairy', 'kg', '3.20', '1.1', '2'],
+  'Brioche bun': ['bakery', 'pcs', '0.45', '96', '30'],
+}
+
+function seedCategories(): MockCategory[] {
+  return MOCK_CATEGORIES.map((c, index) => ({
+    id: c.id,
+    slug: c.slug,
+    names: { en: c.name.en, es: c.name.es },
+    visible: true,
+    sort: index + 1,
+  }))
+}
+
+function seedIngredients(): MockIngredientStock[] {
+  return MOCK_INGREDIENTS.map((ingredient) => {
+    const [group, unit, cost, stock, reorderThreshold] = INVENTORY[ingredient.name.en] ?? [
+      'other',
+      'pcs',
+      '0.50',
+      '50',
+      '10',
+    ]
+    return {
+      id: ingredient.id,
+      names: { en: ingredient.name.en, es: ingredient.name.es },
+      group,
+      unit,
+      cost,
+      stock,
+      reorderThreshold,
+      extraPrice: '0',
+      deleted: false,
+    }
+  })
+}
+
 const KEYS = {
   users: 'foodstack-mock-users',
   orders: 'foodstack-mock-orders',
   session: 'foodstack-mock-session',
   products: 'foodstack-mock-products',
+  categories: 'foodstack-mock-categories',
+  ingredients: 'foodstack-mock-ingredients',
 } as const
 
 // Same test accounts as scripts/seed_users.py.
@@ -114,6 +188,12 @@ export const db = {
 
   products: (): MockProduct[] => read(KEYS.products, seedProducts()),
   saveProducts: (products: MockProduct[]) => write(KEYS.products, products),
+
+  categories: (): MockCategory[] => read(KEYS.categories, seedCategories()),
+  saveCategories: (categories: MockCategory[]) => write(KEYS.categories, categories),
+
+  ingredients: (): MockIngredientStock[] => read(KEYS.ingredients, seedIngredients()),
+  saveIngredients: (rows: MockIngredientStock[]) => write(KEYS.ingredients, rows),
 
   sessionUserId: (): number | null => read<number | null>(KEYS.session, null),
   setSession: (userId: number | null) => write(KEYS.session, userId),
