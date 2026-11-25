@@ -103,15 +103,29 @@ describe('api-client', () => {
     return fetchMock
   }
 
-  it('unwraps the envelope data and sends the bearer token', async () => {
-    const { request, tokenStore } = await loadClient()
-    tokenStore.save('abc')
+  it('unwraps the envelope data and relies on the session cookie, never a bearer token', async () => {
+    const { request } = await loadClient()
+    window.localStorage.setItem('foodstack-auth-token', 'stale-token')
     const fetchMock = mockFetch(200, { status: 0, data: { id: 1 } })
 
     await expect(request('/orders')).resolves.toEqual({ id: 1 })
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toMatch(/\/api\/orders$/)
-    expect(init.headers.Authorization).toBe('Bearer abc')
+    expect(init.credentials).toBe('same-origin')
+    expect(init.headers.Authorization).toBeUndefined()
+  })
+
+  it('purges tokens left in localStorage by the legacy HTML app', async () => {
+    const { purgeLegacyAuthStorage } = await loadClient()
+    window.localStorage.setItem('foodstack-auth-token', 'stale-token')
+    window.localStorage.setItem('foodstack-admin-session', '{"role":"admin"}')
+    window.localStorage.setItem('foodstack-lang', 'es')
+
+    purgeLegacyAuthStorage()
+
+    expect(window.localStorage.getItem('foodstack-auth-token')).toBeNull()
+    expect(window.localStorage.getItem('foodstack-admin-session')).toBeNull()
+    expect(window.localStorage.getItem('foodstack-lang')).toBe('es')
   })
 
   it('throws ApiError with the errorCode for envelope errors on HTTP 200 (legacy)', async () => {
@@ -137,14 +151,9 @@ describe('api-client', () => {
     await expect(request('/orders')).rejects.toMatchObject({ errorCode: 'HTTP_502' })
   })
 
-  it('reports an unreachable API as NETWORK_ERROR and can skip auth', async () => {
-    const { request, tokenStore } = await loadClient()
-    tokenStore.save('abc')
+  it('reports an unreachable API as NETWORK_ERROR', async () => {
+    const { request } = await loadClient()
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('failed')))
     await expect(request('/menu')).rejects.toMatchObject({ errorCode: 'NETWORK_ERROR' })
-
-    const fetchMock = mockFetch(200, { status: 0, data: [] })
-    await request('/menu', { auth: false })
-    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined()
   })
 })

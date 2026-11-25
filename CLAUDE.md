@@ -299,6 +299,8 @@ frontend/src/
 - Password users and Google users share the same `/api/session` flow.
 - **Implementation notes (Phase 5):** only `email_verified` tokens are accepted; lookup is by `google_sub`, then by email (linking, but never to an account already tied to a different Google id); disabled accounts get 403. The session is the HttpOnly `auth_token` cookie; the response body carries only the user. Google-only accounts have no password, so the password login must reject empty/NULL hashes when it is migrated to `auth_service`. The Google script (`accounts.google.com/gsi/client`) loads lazily on the sign-in screens; the Google Cloud client needs `http://localhost:5173` and the production URL as authorized JavaScript origins. Demo mode fakes the credential (`mocks/credential.ts`) and applies the same rules in `mocks/handlers.ts`.
 
+- **Session storage (fix):** the SPA never stores or sends a JWT. The session is only the HttpOnly `auth_token` cookie (`credentials: 'same-origin'`); the client no longer sets `Authorization`, and `AuthProvider` purges `foodstack-auth-token` / `foodstack-admin-session` left in localStorage by the old HTML app. A stale `Bearer` header beats the cookie on the server (`Security/Auth.py` reads the header first), which made Google sign-in answer 401 on `/session`.
+
 ### 3. English / Spanish toggle
 - `react-i18next` with `locales/en.json` and `locales/es.json`. Keys are namespaced by feature (`menu.title`, `checkout.placeOrder`).
 - **No hard-coded UI strings.**

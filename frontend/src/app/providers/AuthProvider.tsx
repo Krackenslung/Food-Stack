@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react'
 import { normalizeUser } from '../../lib/auth'
 import type { SessionUser } from '../../lib/auth'
-import { request, tokenStore } from '../../lib/api-client'
+import { purgeLegacyAuthStorage, request } from '../../lib/api-client'
 import { api } from '../../lib/api/endpoints'
 
 type AuthStatus = 'loading' | 'authenticated' | 'anonymous'
@@ -41,13 +41,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       /* clear local state regardless */
     }
-    tokenStore.clear()
     setUser(null)
     setStatus('anonymous')
   }, [])
 
   useEffect(() => {
-    // Initial session check against the backend (not just localStorage).
+    // Drop tokens left by the old HTML app, then check the session against the backend.
+    purgeLegacyAuthStorage()
     void refresh()
   }, [refresh])
 

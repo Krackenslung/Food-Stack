@@ -26,15 +26,13 @@ import type {
 
 /** Thin typed wrappers over the contract. All paths are relative to the API base URL. */
 export const api = {
-  store: () => request<StoreInfo>('/store', { auth: false }),
+  store: () => request<StoreInfo>('/store'),
 
-  menu: (lang: Language) => request<MenuSection[]>(`/menu?lang=${lang}`, { auth: false }),
+  menu: (lang: Language) => request<MenuSection[]>(`/menu?lang=${lang}`),
 
-  product: (id: number, lang: Language) =>
-    request<ProductDetail>(`/products/${id}?lang=${lang}`, { auth: false }),
+  product: (id: number, lang: Language) => request<ProductDetail>(`/products/${id}?lang=${lang}`),
 
-  quote: (body: QuoteRequest) =>
-    request<Quote>('/cart/quote', { method: 'POST', body, auth: false }),
+  quote: (body: QuoteRequest) => request<Quote>('/cart/quote', { method: 'POST', body }),
 
   checkout: (body: CheckoutRequest) =>
     request<CheckoutResult>('/checkout', { method: 'POST', body }),
@@ -52,14 +50,12 @@ export const api = {
   cancelOrder: (id: number, reason?: string) =>
     request<{ status: OrderStatus }>(`/orders/${id}/cancel`, { method: 'POST', body: { reason } }),
 
-  login: (body: AuthRequest) =>
-    request<unknown>('/auth/login', { method: 'POST', body, auth: false }),
+  login: (body: AuthRequest) => request<unknown>('/auth/login', { method: 'POST', body }),
 
-  signup: (body: SignupRequest) =>
-    request<unknown>('/auth/signup', { method: 'POST', body, auth: false }),
+  signup: (body: SignupRequest) => request<unknown>('/auth/signup', { method: 'POST', body }),
 
   googleLogin: (idToken: string) =>
-    request<unknown>('/auth/google', { method: 'POST', body: { idToken }, auth: false }),
+    request<unknown>('/auth/google', { method: 'POST', body: { idToken } }),
 
   // ---- staff & admin ----
   kitchen: () => request<KitchenBoard>('/kitchen/orders'),

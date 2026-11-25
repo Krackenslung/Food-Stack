@@ -4,7 +4,9 @@
  * and the UI translates them from `errorCode`, never from `errorMessage`.
  */
 
-export const AUTH_TOKEN_KEY = 'foodstack-auth-token'
+/** Key the legacy HTML app used to keep a JWT in localStorage. Never read; only purged. */
+const LEGACY_AUTH_TOKEN_KEY = 'foodstack-auth-token'
+const LEGACY_ADMIN_SESSION_KEY = 'foodstack-admin-session'
 export const API_BASE_STORAGE_KEY = 'foodstack-api-base-url'
 
 export class ApiError extends Error {
@@ -26,8 +28,6 @@ type RequestOptions = {
   body?: unknown
   /** Multipart upload; the browser sets the boundary, so no Content-Type here. */
   form?: FormData
-  /** Set false to skip the Authorization header. */
-  auth?: boolean
   signal?: AbortSignal
 }
 
@@ -46,10 +46,15 @@ export function resolveApiBaseUrl(): string {
   return base.replace(/\/+$/, '')
 }
 
-export const tokenStore = {
-  read: () => safeStorage()?.getItem(AUTH_TOKEN_KEY)?.trim() || '',
-  save: (token: string) => safeStorage()?.setItem(AUTH_TOKEN_KEY, token.trim()),
-  clear: () => safeStorage()?.removeItem(AUTH_TOKEN_KEY),
+/**
+ * The session is the HttpOnly `auth_token` cookie, set by the API. The SPA never stores or sends a
+ * token: a stale Authorization header (left in localStorage by the old HTML app) would take
+ * priority over the cookie on the server and break sign-in with a 401.
+ */
+export function purgeLegacyAuthStorage(): void {
+  const storage = safeStorage()
+  storage?.removeItem(LEGACY_AUTH_TOKEN_KEY)
+  storage?.removeItem(LEGACY_ADMIN_SESSION_KEY)
 }
 
 async function parseJson(response: Response): Promise<unknown> {
@@ -67,12 +72,9 @@ function isEnvelope(payload: unknown): payload is Envelope<unknown> {
 }
 
 export async function request<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, form, auth = true, signal } = options
+  const { method = 'GET', body, form, signal } = options
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-
-  const token = auth ? tokenStore.read() : ''
-  if (token) headers.Authorization = `Bearer ${token}`
 
   let response: Response
   try {
