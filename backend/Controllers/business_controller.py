@@ -96,6 +96,7 @@ def ingredients_overview():
             _int("page", 1),
             _int("pageSize", 10),
             _lang(),
+            request.args.get("state"),
         )
     )
 

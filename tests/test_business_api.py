@@ -13,6 +13,7 @@ import pytest
 
 from backend.app_factory import create_app
 from backend.config import load_config
+from backend.Infrastructure.sql_business import SqlBusinessRepository
 from backend.Infrastructure.sql_repositories import SqlUserRepository
 from backend.Security.Auth import generate_token
 from backend.Services.container import build_sql_services
@@ -169,7 +170,9 @@ def test_category_create_update_reorder_and_validation(api, admin):
     after = api.get("/api/admin/categories", headers=admin).json["data"]["items"]
     assert [c["id"] for c in after] == flipped
     api.post("/api/admin/categories/reorder", json={"ids": ids}, headers=admin)
-    api.patch(f"/api/admin/categories/{category['id']}", json={"isVisible": False}, headers=admin)
+    # There is no delete endpoint (categories are never removed): retire the test row directly.
+    with SqlBusinessRepository()._tx() as cur:
+        cur.execute("UPDATE dbo.Categories SET Status = 0 WHERE Id = ?", category["id"])
 
 
 def test_ingredient_inventory_states_crud_and_soft_delete(api, admin):
@@ -204,6 +207,13 @@ def test_ingredient_inventory_states_crud_and_soft_delete(api, admin):
         ]["items"]
     }
     assert states[ingredient["id"]] == "out"
+    only_out = api.get(
+        "/api/admin/ingredients/overview?state=out&pageSize=500", headers=admin
+    ).json["data"]
+    assert ingredient["id"] in [i["id"] for i in only_out["items"]]
+    assert {i["state"] for i in only_out["items"]} == {"out"}
+    bad_state = api.get("/api/admin/ingredients/overview?state=weird", headers=admin)
+    assert bad_state.status_code == 422
 
     stats = api.get("/api/admin/ingredients/overview", headers=admin).json["data"]["stats"]
     assert stats["outOfStock"] >= 1 and Decimal(stats["inventoryValue"]) >= 0
@@ -274,6 +284,7 @@ def test_customer_segments_follow_the_configured_rules(api, admin):
     services.business._config = base
     data = api.get("/api/admin/customers?pageSize=2&page=1", headers=admin).json["data"]
     assert len(data["items"]) == 2 and data["total"] == data["segmentCounts"]["all"]
+    assert data["rules"] == {"vipMinSpend": "200", "newDays": 30, "inactiveDays": 60}
     stats = data["stats"]
     assert stats["total"] == data["total"] and 0 <= stats["repeatRate"] <= 100
     assert stats["newThisMonth"] >= 4 and Decimal(stats["avgOrderValue"]["value"]) > 0

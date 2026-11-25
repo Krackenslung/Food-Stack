@@ -201,7 +201,13 @@ class SqlBusinessRepository(_Base):
     # ---- ingredients ----------------------------------------------------------------------
 
     def ingredients_overview(
-        self, group: str | None, q: str | None, page: int, page_size: int, lang: str
+        self,
+        group: str | None,
+        q: str | None,
+        page: int,
+        page_size: int,
+        lang: str,
+        state_filter: str | None = None,
     ) -> dict:
         rows = self._query(
             "SELECT i.Id, i.Code, COALESCE(it.Name, i.Name) AS Name, i.Group_Name, i.Unit, i.Cost, "
@@ -211,7 +217,7 @@ class SqlBusinessRepository(_Base):
             " WHERE pi.Ingredient_Id = i.Id AND pi.Status = 1) AS UsedIn "
             "FROM dbo.Ingredients i "
             "LEFT JOIN dbo.Ingredient_Translations it ON it.Ingredient_Id = i.Id AND it.Lang = ? "
-            "WHERE i.Status = 1 ORDER BY COALESCE(it.Name, i.Name)",
+            "WHERE i.Status = 1 ORDER BY i.Id",
             lang,
         )
 
@@ -228,6 +234,7 @@ class SqlBusinessRepository(_Base):
             r
             for r in rows
             if (not group or group == "all" or r.Group_Name == group)
+            and (not state_filter or state(r) == state_filter)
             and (not needle or needle in r.Name.lower() or needle in r.Code.lower())
         ]
         blocked = self._query(

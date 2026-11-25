@@ -88,13 +88,16 @@ class BusinessService:
 
     # ---- ingredients ----------------------------------------------------------------------
 
-    def ingredients(self, group, q, page, page_size, lang) -> dict:
+    def ingredients(self, group, q, page, page_size, lang, state=None) -> dict:
+        if state not in (None, "", "all", "in", "low", "out"):
+            raise ValidationError("Unknown stock state.", error_code="VALIDATION_ERROR")
         return self._repo.ingredients_overview(
             group or None,
             (q or "").strip() or None,
             max(1, page),
             min(max(1, page_size), MAX_PAGE_SIZE),
             lang,
+            state if state in ("in", "low", "out") else None,
         )
 
     def get_ingredient(self, ingredient_id: int) -> dict:
@@ -133,7 +136,7 @@ class BusinessService:
             "new_days": self._config.customer_new_days,
             "inactive_days": self._config.customer_inactive_days,
         }
-        return self._repo.customers(
+        data = self._repo.customers(
             segment or None,
             (q or "").strip() or None,
             max(1, page),
@@ -141,6 +144,12 @@ class BusinessService:
             self._clock(),
             rules,
         )
+        data["rules"] = {
+            "vipMinSpend": str(rules["vip_min_spend"]),
+            "newDays": rules["new_days"],
+            "inactiveDays": rules["inactive_days"],
+        }
+        return data
 
     # ---- reports --------------------------------------------------------------------------
 
