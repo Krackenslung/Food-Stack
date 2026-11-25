@@ -16,7 +16,7 @@ PRODUCT_SELECT = (
     "c.Sort_Order FROM dbo.Products p JOIN dbo.Categories c ON c.Id = p.Category_Id "
     "LEFT JOIN dbo.Product_Translations pt ON pt.Product_Id = p.Id AND pt.Lang = ? "
     "LEFT JOIN dbo.Category_Translations ct ON ct.Category_Id = c.Id AND ct.Lang = ? "
-    "WHERE p.Status = 1 AND c.Status = 1 AND c.Slug IS NOT NULL "
+    "WHERE p.Status = 1 AND c.Status = 1 AND c.Is_Visible = 1 AND c.Slug IS NOT NULL "
 )
 
 ORDERABLE = "AND p.Publish_Status = 'active' AND p.Is_Available = 1 AND (p.Stock IS NULL OR p.Stock > 0) "

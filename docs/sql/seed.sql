@@ -416,3 +416,16 @@ BEGIN
     COMMIT TRANSACTION;
 END
 GO
+-- Starting inventory for the seed ingredients (migration 011); only rows nobody edited yet.
+UPDATE dbo.Ingredients SET Group_Name='proteins', Unit='pcs', Cost=1.20, Stock=140, Reorder_Threshold=40 WHERE Group_Name='other' AND Name=N'Angus beef patty';
+UPDATE dbo.Ingredients SET Group_Name='dairy',    Unit='pcs', Cost=0.18, Stock=18,  Reorder_Threshold=30 WHERE Group_Name='other' AND Name=N'Aged cheddar';
+UPDATE dbo.Ingredients SET Group_Name='proteins', Unit='kg',  Cost=9.80, Stock=4.2, Reorder_Threshold=2  WHERE Group_Name='other' AND Name=N'Crispy bacon';
+UPDATE dbo.Ingredients SET Group_Name='produce',  Unit='kg',  Cost=1.10, Stock=3,   Reorder_Threshold=1.5 WHERE Group_Name='other' AND Name=N'Caramelized onions';
+UPDATE dbo.Ingredients SET Group_Name='produce',  Unit='kg',  Cost=2.10, Stock=5,   Reorder_Threshold=1.5 WHERE Group_Name='other' AND Name=N'Pickles';
+UPDATE dbo.Ingredients SET Group_Name='produce',  Unit='kg',  Cost=3.40, Stock=2.5, Reorder_Threshold=1.5 WHERE Group_Name='other' AND Name LIKE N'Jalape%';
+UPDATE dbo.Ingredients SET Group_Name='grains',   Unit='kg',  Cost=1.30, Stock=20,  Reorder_Threshold=5  WHERE Group_Name='other' AND Name=N'Rice';
+UPDATE dbo.Ingredients SET Group_Name='grains',   Unit='kg',  Cost=1.80, Stock=0,   Reorder_Threshold=5  WHERE Group_Name='other' AND Name=N'Black beans';
+UPDATE dbo.Ingredients SET Group_Name='sauces',   Unit='kg',  Cost=6.50, Stock=3,   Reorder_Threshold=2  WHERE Group_Name='other' AND Name=N'Guacamole';
+UPDATE dbo.Ingredients SET Group_Name='sauces',   Unit='L',   Cost=2.60, Stock=9,   Reorder_Threshold=3  WHERE Group_Name='other' AND Name=N'Salsa';
+UPDATE dbo.Ingredients SET Group_Name='dairy',    Unit='kg',  Cost=3.20, Stock=1.1, Reorder_Threshold=2  WHERE Group_Name='other' AND Name=N'Sour cream';
+GO

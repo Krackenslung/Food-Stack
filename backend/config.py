@@ -58,6 +58,10 @@ class Config:
     stripe_secret_key: str
     stripe_webhook_secret: str
     google_client_id: str
+    # Customer segments (admin Customers screen); override through env.
+    vip_min_spend: Decimal = Decimal("200")
+    customer_new_days: int = 30
+    customer_inactive_days: int = 60
 
     @property
     def is_production(self):
@@ -113,4 +117,7 @@ def load_config(env=None):
         stripe_secret_key=_text(env, "STRIPE_SECRET_KEY"),
         stripe_webhook_secret=_text(env, "STRIPE_WEBHOOK_SECRET"),
         google_client_id=_text(env, "GOOGLE_CLIENT_ID"),
+        vip_min_spend=_decimal(env, "VIP_MIN_SPEND", "200"),
+        customer_new_days=int(_decimal(env, "CUSTOMER_NEW_DAYS", "30")),
+        customer_inactive_days=int(_decimal(env, "CUSTOMER_INACTIVE_DAYS", "60")),
     )

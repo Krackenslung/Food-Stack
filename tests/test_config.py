@@ -55,3 +55,22 @@ def test_production_with_everything_set_is_valid():
 def test_malformed_values_fail_fast(env):
     with pytest.raises(ConfigError):
         load_config(env)
+
+
+def test_customer_segment_rules_have_defaults_and_can_be_overridden():
+    config = load_config({})
+    assert (config.vip_min_spend, config.customer_new_days, config.customer_inactive_days) == (
+        Decimal("200"),
+        30,
+        60,
+    )
+    custom = load_config(
+        {"VIP_MIN_SPEND": "350.50", "CUSTOMER_NEW_DAYS": "14", "CUSTOMER_INACTIVE_DAYS": "90"}
+    )
+    assert (custom.vip_min_spend, custom.customer_new_days, custom.customer_inactive_days) == (
+        Decimal("350.50"),
+        14,
+        90,
+    )
+    with pytest.raises(ConfigError):
+        load_config({"VIP_MIN_SPEND": "lots"})

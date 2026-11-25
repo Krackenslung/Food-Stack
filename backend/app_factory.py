@@ -37,6 +37,7 @@ def register_blueprints(app):
     # Imported lazily so create_app() controls when env/config is read.
     from backend.Controllers.admin_controller import admin_bp
     from backend.Controllers.auth_controller import auth_bp
+    from backend.Controllers.business_controller import business_bp
     from backend.Controllers.category_controller import category_bp
     from backend.Controllers.ingredient_controller import ingredient_bp
     from backend.Controllers.order_controller import order_bp
@@ -63,6 +64,7 @@ def register_blueprints(app):
         payment_bp,
         auth_bp,
         admin_bp,
+        business_bp,
     ):
         app.register_blueprint(blueprint, url_prefix="/api")
 
