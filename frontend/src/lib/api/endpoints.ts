@@ -1,0 +1,184 @@
+import { request } from '../api-client'
+import type { Language } from '../language'
+import type {
+  AdminCategories,
+  AdminCategory,
+  AdminCategoryInput,
+  AdminCustomersPage,
+  AdminIngredient,
+  AdminIngredientDetail,
+  AdminIngredientInput,
+  AdminIngredientsPage,
+  AdminOrdersPage,
+  AdminProduct,
+  AdminProductInput,
+  AdminProductsPage,
+  AuthRequest,
+  CheckoutRequest,
+  CheckoutResult,
+  Dashboard,
+  DashboardRange,
+  KitchenBoard,
+  MenuSection,
+  OrderDetail,
+  OrderStatus,
+  OrderSummary,
+  Paged,
+  ProductDetail,
+  Quote,
+  QuoteRequest,
+  Report,
+  ReportRange,
+  SignupRequest,
+  StoreInfo,
+} from './types'
+
+/** Thin typed wrappers over the contract. All paths are relative to the API base URL. */
+export const api = {
+  store: () => request<StoreInfo>('/store'),
+
+  menu: (lang: Language) => request<MenuSection[]>(`/menu?lang=${lang}`),
+
+  product: (id: number, lang: Language) => request<ProductDetail>(`/products/${id}?lang=${lang}`),
+
+  quote: (body: QuoteRequest) => request<Quote>('/cart/quote', { method: 'POST', body }),
+
+  checkout: (body: CheckoutRequest) =>
+    request<CheckoutResult>('/checkout', { method: 'POST', body }),
+
+  myOrders: (params: { status?: string; page?: number; pageSize?: number }, lang: Language) => {
+    const query = new URLSearchParams({ lang })
+    if (params.status) query.set('status', params.status)
+    query.set('page', String(params.page ?? 1))
+    query.set('pageSize', String(params.pageSize ?? 5))
+    return request<Paged<OrderSummary>>(`/me/orders?${query}`)
+  },
+
+  order: (id: number, lang: Language) => request<OrderDetail>(`/orders/${id}?lang=${lang}`),
+
+  cancelOrder: (id: number, reason?: string) =>
+    request<{ status: OrderStatus }>(`/orders/${id}/cancel`, { method: 'POST', body: { reason } }),
+
+  login: (body: AuthRequest) => request<unknown>('/auth/login', { method: 'POST', body }),
+
+  signup: (body: SignupRequest) => request<unknown>('/auth/signup', { method: 'POST', body }),
+
+  googleLogin: (idToken: string) =>
+    request<unknown>('/auth/google', { method: 'POST', body: { idToken } }),
+
+  // ---- staff & admin ----
+  kitchen: () => request<KitchenBoard>('/kitchen/orders'),
+
+  setOrderStatus: (id: number, status: OrderStatus) =>
+    request<{ status: OrderStatus }>(`/orders/${id}/status`, { method: 'PATCH', body: { status } }),
+
+  refundOrder: (id: number, amount?: string) =>
+    request<{ refundId: string; amount: string; full: boolean; cancelled: boolean }>(
+      `/orders/${id}/refund`,
+      { method: 'POST', body: amount ? { amount } : {} },
+    ),
+
+  dashboard: (range: DashboardRange) => request<Dashboard>(`/admin/dashboard?range=${range}`),
+
+  adminOrders: (params: { status?: string; page?: number; pageSize?: number }, lang: Language) => {
+    const query = new URLSearchParams({ lang, page: String(params.page ?? 1) })
+    query.set('pageSize', String(params.pageSize ?? 10))
+    if (params.status && params.status !== 'all') query.set('status', params.status)
+    return request<AdminOrdersPage>(`/admin/orders?${query}`)
+  },
+
+  adminProducts: (
+    params: { category?: string; q?: string; page?: number; pageSize?: number },
+    lang: Language,
+  ) => {
+    const query = new URLSearchParams({ lang, page: String(params.page ?? 1) })
+    query.set('pageSize', String(params.pageSize ?? 10))
+    if (params.category && params.category !== 'all') query.set('category', params.category)
+    if (params.q) query.set('q', params.q)
+    return request<AdminProductsPage>(`/admin/products?${query}`)
+  },
+
+  adminProduct: (id: number) => request<AdminProduct>(`/admin/products/${id}`),
+
+  createProduct: (body: AdminProductInput) =>
+    request<AdminProduct>('/admin/products', { method: 'POST', body }),
+
+  updateProduct: (id: number, body: AdminProductInput) =>
+    request<AdminProduct>(`/admin/products/${id}`, { method: 'PUT', body }),
+
+  /** (proposed) quick toggle used by the products table. */
+  setProductAvailability: (id: number, isAvailable: boolean) =>
+    request<{ isAvailable: boolean }>(`/admin/products/${id}`, {
+      method: 'PATCH',
+      body: { isAvailable },
+    }),
+
+  /** Soft delete (Status = 0). */
+  deleteProduct: (id: number) => request<unknown>(`/admin/products/${id}`, { method: 'DELETE' }),
+
+  uploadProductImage: (id: number, file: File) => {
+    const form = new FormData()
+    form.append('image', file)
+    return request<{ imageUrl: string }>(`/admin/products/${id}/image`, { method: 'POST', form })
+  },
+
+  adminIngredients: (lang: Language) =>
+    request<AdminIngredient[]>(`/admin/ingredients?lang=${lang}`),
+
+  // ---- admin: categories, ingredients, customers, reports ----
+  adminCategories: (lang: Language) => request<AdminCategories>(`/admin/categories?lang=${lang}`),
+
+  adminCategory: (id: number) => request<AdminCategory>(`/admin/categories/${id}`),
+
+  createCategory: (body: AdminCategoryInput) =>
+    request<AdminCategory>('/admin/categories', { method: 'POST', body }),
+
+  updateCategory: (id: number, body: AdminCategoryInput) =>
+    request<AdminCategory>(`/admin/categories/${id}`, { method: 'PUT', body }),
+
+  setCategoryVisible: (id: number, isVisible: boolean) =>
+    request<{ isVisible: boolean }>(`/admin/categories/${id}`, {
+      method: 'PATCH',
+      body: { isVisible },
+    }),
+
+  reorderCategories: (ids: number[]) =>
+    request<{ ids: number[] }>('/admin/categories/reorder', { method: 'POST', body: { ids } }),
+
+  adminIngredientsPage: (
+    params: { group?: string; state?: string; q?: string; page?: number; pageSize?: number },
+    lang: Language,
+  ) => {
+    const query = new URLSearchParams({ lang, page: String(params.page ?? 1) })
+    query.set('pageSize', String(params.pageSize ?? 10))
+    if (params.group && params.group !== 'all') query.set('group', params.group)
+    if (params.state && params.state !== 'all') query.set('state', params.state)
+    if (params.q) query.set('q', params.q)
+    return request<AdminIngredientsPage>(`/admin/ingredients/overview?${query}`)
+  },
+
+  adminIngredient: (id: number) => request<AdminIngredientDetail>(`/admin/ingredients/${id}`),
+
+  createIngredient: (body: AdminIngredientInput) =>
+    request<AdminIngredientDetail>('/admin/ingredients', { method: 'POST', body }),
+
+  updateIngredient: (id: number, body: AdminIngredientInput) =>
+    request<AdminIngredientDetail>(`/admin/ingredients/${id}`, { method: 'PUT', body }),
+
+  /** Soft delete (Status = 0). */
+  deleteIngredient: (id: number) =>
+    request<unknown>(`/admin/ingredients/${id}`, { method: 'DELETE' }),
+
+  adminCustomers: (params: { segment?: string; q?: string; page?: number; pageSize?: number }) => {
+    const query = new URLSearchParams({ page: String(params.page ?? 1) })
+    query.set('pageSize', String(params.pageSize ?? 10))
+    if (params.segment && params.segment !== 'all') query.set('segment', params.segment)
+    if (params.q) query.set('q', params.q)
+    return request<AdminCustomersPage>(`/admin/customers?${query}`)
+  },
+
+  report: (range: ReportRange, lang: Language) =>
+    request<Report>(`/admin/reports?range=${range}&lang=${lang}`),
+
+  logout: () => request<unknown>('/auth/logout', { method: 'POST' }),
+}
