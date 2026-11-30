@@ -1,9 +1,13 @@
+"""Create the admin/staff/customer @foodstack.local test users (local databases only)."""
+
 import os
 import sys
 
+import bcrypt
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from backend.Models.user import User
+from backend.Infrastructure.SQLServerConnection import SQLServerConnection
 
 USERS = [
     ("Admin", "User", "admin@foodstack.local", "Admin123!", "admin"),
@@ -11,12 +15,22 @@ USERS = [
     ("Test", "Customer", "customer@foodstack.local", "Customer123!", "customer"),
 ]
 
-for name, lastname, email, password, role in USERS:
-    if User.get_by_email(email):
-        print(f"exists: {email}")
-        continue
-    u = User()
-    u.name, u.lastname, u.phoneNumber, u.email = name, lastname, "5551234567", email
-    u.password = password
-    u.role = role
-    print(f"created: {email} (id {u.add()})")
+with SQLServerConnection.get_connection() as conn:
+    cursor = conn.cursor()
+    for name, lastname, email, password, role in USERS:
+        if cursor.execute("SELECT 1 FROM Users WHERE email = ?", email).fetchone():
+            print(f"exists: {email}")
+            continue
+        password_hash = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+        new_id = cursor.execute(
+            "INSERT INTO Users (name, lastname, phone_number, email, password_hash, role, status) "
+            "OUTPUT INSERTED.id VALUES (?, ?, ?, ?, ?, ?, 1)",
+            name,
+            lastname,
+            "5551234567",
+            email,
+            password_hash,
+            role,
+        ).fetchone()[0]
+        print(f"created: {email} (id {new_id})")
+    conn.commit()
