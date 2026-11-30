@@ -1,9 +1,7 @@
 """Customer app API: store, menu, product detail, order detail, my orders, account.
 
-This blueprint is registered before the legacy ones. Three paths (GET /products/<id>,
-GET /orders/<id>, GET /session) also exist in the legacy controllers with a different response
-shape; when the SQL services are not enabled they fall through to the legacy handler so the old
-behaviour is unchanged.
+Every route needs the SQL services (USE_SQL_SERVICES=1); without them it answers
+503 NOT_CONFIGURED.
 """
 
 from flask import Blueprint, current_app, jsonify, make_response, request
@@ -26,14 +24,6 @@ def _need(attr: str):
     if service is None:
         raise AppError("This API is not available.", error_code="NOT_CONFIGURED", http_status=503)
     return service
-
-
-def _legacy(endpoint: str, **kwargs):
-    return current_app.view_functions[endpoint](**kwargs)
-
-
-def _enabled(attr: str) -> bool:
-    return _services() is not None and getattr(_services(), attr, None) is not None
 
 
 def _ok(data, status=200):
@@ -86,8 +76,6 @@ def menu():
 
 @public_bp.route("/products/<int:product_id>", methods=["GET"])
 def product(product_id):
-    if not _enabled("public"):
-        return _legacy("product_bp.get_product", product_id=product_id)
     return _ok(_need("public").product(product_id, _lang()))
 
 
@@ -114,8 +102,7 @@ def logout():
 
 @public_bp.route("/session", methods=["GET"])
 def session():
-    if not _enabled("account"):
-        return _legacy("user_bp.get_session")
+    _need("account")  # 503 before 401 when the API is not configured
     return _session_authenticated()
 
 
@@ -149,8 +136,7 @@ def my_orders():
 
 @public_bp.route("/orders/<int:order_id>", methods=["GET"])
 def order(order_id):
-    if not _enabled("admin"):
-        return _legacy("order_bp.get_by_id", id=order_id)
+    _need("admin")
     return _order_authenticated(order_id)
 
 

@@ -28,12 +28,6 @@ def test_days_can_be_ranges_or_lists():
     assert not wrapped.is_open(datetime(2026, 6, 3, 10, tzinfo=UTC))  # Wednesday is not
 
 
-def test_the_next_opening_skips_closed_days():
-    hours = parse_hours("mon-fri 09:00-17:00", "UTC")
-    saturday = datetime(2026, 6, 6, 12, tzinfo=UTC)
-    assert hours.opens_at(saturday) == datetime(2026, 6, 8, 9, tzinfo=UTC)
-
-
 @pytest.mark.parametrize(
     ("spec", "zone"),
     [

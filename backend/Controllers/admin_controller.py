@@ -1,7 +1,7 @@
 """Kitchen board, admin orders/products/dashboard. Thin: parse input, call AdminService, envelope.
 
-``GET /orders/<id>`` is intentionally not here: the legacy order controller owns that path until
-Phase 7 replaces it, so the order detail is exposed at ``/orders/<id>/detail`` for now.
+``GET /orders/<id>`` lives in the public controller (owner, staff or admin); the same detail is
+also exposed at ``/orders/<id>/detail``.
 """
 
 from flask import Blueprint, current_app, jsonify, request

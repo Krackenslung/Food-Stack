@@ -1,9 +1,7 @@
 {
   "nav": {
     "menu": "Menú",
-    "deals": "Ofertas",
     "trackOrder": "Rastrea tu pedido",
-    "locations": "Sucursales",
     "search": "Busca hamburguesas, burritos…",
     "cart": "Carrito",
     "account": "Cuenta",
@@ -69,22 +67,12 @@
     "es": "Español"
   },
   "pages": {
-    "landing": "Bienvenido a FoodStack",
-    "menu": "Menú",
     "product": "Producto",
     "cart": "Tu carrito",
-    "checkout": "Pago",
-    "tracking": "Seguimiento del pedido",
     "myOrders": "Mis pedidos",
-    "login": "Inicia sesión",
     "signup": "Crea tu cuenta",
-    "adminDashboard": "Panel",
     "kitchen": "Cocina",
-    "adminProducts": "Productos",
-    "productEditor": "Editor de producto",
-    "adminOrders": "Pedidos",
-    "notFound": "Página no encontrada",
-    "placeholder": "Esta pantalla se construye en una fase posterior."
+    "notFound": "Página no encontrada"
   },
   "landing": {
     "new": "Nuevo",

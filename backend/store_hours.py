@@ -1,7 +1,7 @@
 """Opening-hours rules driven by STORE_HOURS / STORE_TIMEZONE (e.g. "mon-sun 11:00-23:00")."""
 
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
@@ -21,16 +21,6 @@ class StoreHours:
     def is_open(self, moment: datetime) -> bool:
         local = moment.astimezone(self.tz)
         return local.weekday() in self.days and self.opens <= local.time() < self.closes
-
-    def opens_at(self, moment: datetime) -> datetime:
-        """Next opening time at or after ``moment`` (local to the store)."""
-        local = moment.astimezone(self.tz)
-        for offset in range(0, 8):
-            day = (local + timedelta(days=offset)).date()
-            candidate = datetime.combine(day, self.opens, tzinfo=self.tz)
-            if day.weekday() in self.days and candidate >= local:
-                return candidate
-        return local
 
 
 def _day_index(token: str) -> int:

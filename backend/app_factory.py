@@ -38,29 +38,11 @@ def register_blueprints(app):
     from backend.Controllers.admin_controller import admin_bp
     from backend.Controllers.auth_controller import auth_bp
     from backend.Controllers.business_controller import business_bp
-    from backend.Controllers.category_controller import category_bp
-    from backend.Controllers.ingredient_controller import ingredient_bp
-    from backend.Controllers.order_controller import order_bp
-    from backend.Controllers.order_product_controller import order_product_bp
-    from backend.Controllers.order_product_ingredient_controller import (
-        order_product_ingredient_bp,
-    )
     from backend.Controllers.payment_controller import payment_bp
-    from backend.Controllers.product_controller import product_bp
-    from backend.Controllers.product_ingredient_controller import product_ingredient_bp
     from backend.Controllers.public_controller import public_bp
-    from backend.Controllers.user_controller import user_bp
 
     for blueprint in (
-        public_bp,  # first: its paths win over the legacy ones when the SQL services are on
-        user_bp,
-        category_bp,
-        product_bp,
-        ingredient_bp,
-        order_bp,
-        product_ingredient_bp,
-        order_product_bp,
-        order_product_ingredient_bp,
+        public_bp,
         payment_bp,
         auth_bp,
         admin_bp,

@@ -464,8 +464,6 @@ export function seedProducts(): MockProduct[] {
   })
 }
 
-export const MOCK_PRODUCTS: MockProduct[] = seedProducts()
-
 /** Stable id per (product, ingredient slot): Product_Ingredients.Id in the real schema. */
 export function productIngredientId(productId: number, index: number): number {
   return productId * 100 + index + 1

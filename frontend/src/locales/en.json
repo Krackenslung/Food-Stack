@@ -1,9 +1,7 @@
 {
   "nav": {
     "menu": "Menu",
-    "deals": "Deals",
     "trackOrder": "Track order",
-    "locations": "Locations",
     "search": "Search burgers, burritos…",
     "cart": "Cart",
     "account": "Account",
@@ -69,22 +67,12 @@
     "es": "Español"
   },
   "pages": {
-    "landing": "Welcome to FoodStack",
-    "menu": "Menu",
     "product": "Product",
     "cart": "Your cart",
-    "checkout": "Checkout",
-    "tracking": "Order tracking",
     "myOrders": "My orders",
-    "login": "Log in",
     "signup": "Sign up",
-    "adminDashboard": "Dashboard",
     "kitchen": "Kitchen board",
-    "adminProducts": "Products",
-    "productEditor": "Product editor",
-    "adminOrders": "Orders",
-    "notFound": "Page not found",
-    "placeholder": "This screen is built in a later phase."
+    "notFound": "Page not found"
   },
   "landing": {
     "new": "New",

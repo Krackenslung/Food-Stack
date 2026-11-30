@@ -42,7 +42,7 @@ def test_a_valid_token_sets_the_same_httponly_session_cookie_as_password_login(g
 def test_the_cookie_authenticates_later_requests(google_client):
     google_client.post("/api/auth/google", json={"idToken": "good"})
     # The role guard accepts the cookie: a customer gets 403 (forbidden), not 401 (anonymous).
-    assert google_client.get("/api/orders").status_code == 403
+    assert google_client.get("/api/kitchen/orders").status_code == 403
 
 
 def test_bad_or_missing_tokens_are_rejected(google_client, users):
