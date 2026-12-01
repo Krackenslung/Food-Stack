@@ -7,6 +7,7 @@ from werkzeug.exceptions import HTTPException
 from backend.config import Config, load_config
 from backend.errors import AppError, RecordNotFoundException
 from backend.Services.container import Services
+from backend.Services.pey_payment_service import PeyPaymentService
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend" / "dist"  # built by `npm run build`
@@ -39,6 +40,7 @@ def register_blueprints(app):
     from backend.Controllers.auth_controller import auth_bp
     from backend.Controllers.business_controller import business_bp
     from backend.Controllers.payment_controller import payment_bp
+    from backend.Controllers.pey_controller import pey_bp
     from backend.Controllers.public_controller import public_bp
 
     for blueprint in (
@@ -47,6 +49,7 @@ def register_blueprints(app):
         auth_bp,
         admin_bp,
         business_bp,
+        pey_bp,
     ):
         app.register_blueprint(blueprint, url_prefix="/api")
 
@@ -127,6 +130,8 @@ def create_app(
     config: Config | None = None,
     frontend_dir: Path | None = None,
     services: Services | None = None,
+    *,
+    pey_service: PeyPaymentService | None = None,
 ):
     config = config or load_config()
 
@@ -134,6 +139,8 @@ def create_app(
     app.secret_key = config.flask_secret_key
     app.config["FOODSTACK"] = config
     app.extensions["foodstack_services"] = services or Services()
+    if config.pey_enabled and pey_service is not None:
+        app.extensions["foodstack_pey"] = pey_service
 
     register_blueprints(app)
     register_cors(app, config)

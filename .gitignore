@@ -15,3 +15,8 @@ frontend/playwright-report/
 *.log
 .pytest_cache/
 .ruff_cache/
+
+# Isolated, disposable Pey smoke artifacts
+pey-smoke*.sqlite3*
+pey-smoke*.png
+pey-smoke*.qr.txt

@@ -1,7 +1,10 @@
 """Environment-driven configuration, validated once at startup."""
 
+import base64
+import binascii
 import os
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
 from dotenv import load_dotenv
@@ -62,6 +65,11 @@ class Config:
     vip_min_spend: Decimal = Decimal("200")
     customer_new_days: int = 30
     customer_inactive_days: int = 60
+    pey_enabled: bool = False
+    pey_api_base_url: str = "https://api.pey.mx"
+    pey_api_key: str = field(default="", repr=False)
+    pey_webhook_secret: str = field(default="", repr=False)
+    pey_bank_account_id: str | None = None
 
     @property
     def is_production(self):
@@ -71,6 +79,39 @@ class Config:
     def payments_enabled(self):
         """Card payments need both keys: without the webhook secret nothing could ever confirm."""
         return bool(self.stripe_secret_key and self.stripe_webhook_secret)
+
+
+def _pey_config(env):
+    enabled = _text(env, "PEY_ENABLED", "0")
+    if enabled not in {"0", "1"}:
+        raise ConfigError("PEY_ENABLED must be 0 or 1.")
+    if enabled == "0":
+        return {}
+
+    base_url = _text(env, "PEY_API_BASE_URL", "https://api.pey.mx").rstrip("/")
+    api_key = _text(env, "PEY_API_KEY")
+    secret = _text(env, "PEY_WEBHOOK_SECRET")
+    bank_id = _text(env, "PEY_BANK_ACCOUNT_ID")
+    if base_url != "https://api.pey.mx":
+        raise ConfigError("PEY_API_BASE_URL must be the documented Pey origin.")
+    if not re.fullmatch(r"[!-~]{1,4096}", api_key) or not secret:
+        raise ConfigError("PEY_API_KEY and PEY_WEBHOOK_SECRET are required.")
+    try:
+        encoded = secret.removeprefix("whsec_")
+        decoded = base64.b64decode(encoded + "=" * (-len(encoded) % 4), validate=True)
+        if not decoded:
+            raise ValueError
+    except (ValueError, binascii.Error):
+        raise ConfigError("PEY_WEBHOOK_SECRET must be a Standard Webhooks secret.") from None
+    if bank_id and not re.fullmatch(r"[0-7][0-9A-HJKMNP-TV-Z]{25}", bank_id, re.IGNORECASE):
+        raise ConfigError("PEY_BANK_ACCOUNT_ID must be a Pey ULID.")
+    return {
+        "pey_enabled": True,
+        "pey_api_base_url": base_url,
+        "pey_api_key": api_key,
+        "pey_webhook_secret": secret,
+        "pey_bank_account_id": bank_id or None,
+    }
 
 
 def load_config(env=None):
@@ -120,4 +161,5 @@ def load_config(env=None):
         vip_min_spend=_decimal(env, "VIP_MIN_SPEND", "200"),
         customer_new_days=int(_decimal(env, "CUSTOMER_NEW_DAYS", "30")),
         customer_inactive_days=int(_decimal(env, "CUSTOMER_INACTIVE_DAYS", "60")),
+        **_pey_config(env),
     )
