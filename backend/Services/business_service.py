@@ -10,8 +10,8 @@ from decimal import Decimal
 
 from backend.config import Config
 from backend.errors import RecordNotFoundException, ValidationError
-from backend.Infrastructure.sql_business import SEGMENTS
 
+SEGMENTS = ("vip", "repeat", "new", "inactive")
 RANGE_DAYS = {"7d": 7, "30d": 30, "90d": 90}
 GROUPS = ("proteins", "dairy", "bakery", "produce", "grains", "sauces", "other")
 UNITS = ("pcs", "kg", "g", "L", "ml")

@@ -1,98 +1,78 @@
-"""Apply docs/sql migrations to a SQL Server database.
+"""Apply docs/sql/postgres migrations to a PostgreSQL database (local or a Neon dev branch).
 
-    python scripts/migrate.py --baseline --seed   # fresh DB: schema.sql + migrations + seed.sql
-    python scripts/migrate.py                     # apply pending migrations only
-    python scripts/migrate.py --status            # show applied / pending
-    python scripts/migrate.py --database FoodStack_scratch ...   # override DATABASE
+    python scripts/migrate.py --seed                     # apply pending migrations + catalog seed
+    python scripts/migrate.py                            # apply pending migrations only
+    python scripts/migrate.py --status                   # show applied / pending
+    python scripts/migrate.py --url postgresql://...     # override DATABASE_URL (e.g. a scratch DB)
 
-Safety: the runner refuses to run against a server that is not local unless
---i-know-this-is-not-local is passed. Production migrations are run by hand (see CLAUDE.md).
-Migrations are idempotent .sql files split on GO lines and tracked in Schema_Migrations.
+000_baseline.sql is the whole schema the SQL Server track reached at migration 011; later files
+(012+) are numbered, idempotent and tracked in Schema_Migrations. Each file runs in one
+transaction, so a failing migration leaves nothing half applied.
+
+Safety: the runner refuses any non-local server unless --i-know-this-is-not-local is passed AND
+the host is listed in MIGRATE_ALLOWED_HOSTS (comma separated). Production migrations are run
+by hand (see CLAUDE.md); never list a production host there.
 """
 
 import argparse
 import os
-import re
 import sys
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
-import pyodbc  # noqa: E402
+import psycopg  # noqa: E402
 from dotenv import load_dotenv  # noqa: E402
+from psycopg.conninfo import conninfo_to_dict, make_conninfo  # noqa: E402
 
-SQL_DIR = Path(__file__).resolve().parent.parent / "docs" / "sql"
+SQL_DIR = Path(__file__).resolve().parent.parent / "docs" / "sql" / "postgres"
 MIGRATIONS_DIR = SQL_DIR / "migrations"
-LOCAL_HOSTS = {"localhost", "127.0.0.1", "(local)", ".", "::1"}
-GO = re.compile(r"^\s*GO\s*$", re.IGNORECASE | re.MULTILINE)
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", ""}
 
 
-def split_batches(script: str) -> list[str]:
-    """Split a script on GO lines and drop empty batches."""
-    return [batch.strip() for batch in GO.split(script) if batch.strip()]
-
-
-def connect(database: str, *, allow_remote: bool) -> pyodbc.Connection:
+def target_url(url: str | None, *, allow_remote: bool) -> str:
     load_dotenv()
-    server = os.getenv("SQL_SERVER", "")
-    host = server.split(",")[0].split("\\")[0].strip().lower()
-    if host not in LOCAL_HOSTS and not allow_remote:
-        raise SystemExit(
-            f"Refusing to run against '{server}': not a local server. "
-            "Production migrations are run by hand."
-        )
-    driver = os.getenv("SQL_DRIVER") or "ODBC Driver 18 for SQL Server"
-    trust = (
-        "yes" if os.getenv("SQL_TRUST_SERVER_CERT", "").lower() in ("1", "true", "yes") else "no"
-    )
-    return pyodbc.connect(
-        f"DRIVER={{{driver}}};SERVER={server},1433;DATABASE={database};"
-        f"UID={os.getenv('SQL_USER')};PWD={os.getenv('SQL_PASSWORD')};"
-        f"TrustServerCertificate={trust};Encrypt=yes;Timeout=30;",
-        autocommit=True,
-    )
+    url = url or os.getenv("DATABASE_URL") or ""
+    if not url:
+        raise SystemExit("DATABASE_URL is not set (or pass --url).")
+    host = (conninfo_to_dict(url).get("host") or "").lower()
+    if host not in LOCAL_HOSTS:
+        allowed = {h.strip().lower() for h in os.getenv("MIGRATE_ALLOWED_HOSTS", "").split(",")}
+        if not allow_remote or host not in allowed:
+            raise SystemExit(
+                f"Refusing to run against '{host}': not a local server. Pass "
+                "--i-know-this-is-not-local and list the host in MIGRATE_ALLOWED_HOSTS "
+                "(scratch/dev databases only). Production migrations are run by hand."
+            )
+    # DDL is safest on a direct connection: Neon's pooler is the same host with "-pooler".
+    return make_conninfo(url, host=host.replace("-pooler", "")) if host else url
 
 
-def run_script(conn: pyodbc.Connection, script: str) -> None:
-    cursor = conn.cursor()
-    for batch in split_batches(script):
-        cursor.execute(batch)
-        while cursor.nextset():
-            pass
+def connect(url: str) -> psycopg.Connection:
+    return psycopg.connect(url, autocommit=True, connect_timeout=30)
 
 
-def ensure_database(database: str, *, allow_remote: bool) -> None:
-    master = connect("master", allow_remote=allow_remote)
-    master.cursor().execute(f"IF DB_ID(N'{database}') IS NULL CREATE DATABASE [{database}]")
-    master.close()
-
-
-def ensure_tracking(conn: pyodbc.Connection) -> None:
-    conn.cursor().execute(
-        "IF OBJECT_ID('dbo.Schema_Migrations') IS NULL "
-        "CREATE TABLE dbo.Schema_Migrations (Version NVARCHAR(100) NOT NULL PRIMARY KEY, "
-        "Applied_At DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME())"
+def ensure_tracking(conn: psycopg.Connection) -> None:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS Schema_Migrations (Version VARCHAR(100) NOT NULL PRIMARY KEY, "
+        "Applied_At TIMESTAMPTZ NOT NULL DEFAULT now())"
     )
 
 
-def applied_versions(conn: pyodbc.Connection) -> set[str]:
-    rows = conn.cursor().execute("SELECT Version FROM dbo.Schema_Migrations").fetchall()
-    return {row[0] for row in rows}
+def applied_versions(conn: psycopg.Connection) -> set[str]:
+    return {row[0] for row in conn.execute("SELECT Version FROM Schema_Migrations").fetchall()}
 
 
 def migration_files() -> list[Path]:
     return sorted(MIGRATIONS_DIR.glob("[0-9][0-9][0-9]_*.sql"))
 
 
-def baseline_script() -> str:
-    # schema.sql starts with CREATE DATABASE / USE FoodStack: the target DB is already selected.
-    text = (SQL_DIR / "schema.sql").read_text(encoding="utf-8")
-    text = re.sub(r"IF DB_ID\('FoodStack'\).*?;\s*GO", "", text, flags=re.IGNORECASE | re.DOTALL)
-    return re.sub(r"USE FoodStack;\s*GO", "", text, flags=re.IGNORECASE)
-
-
-def seed_script() -> str:
-    return (SQL_DIR / "seed.sql").read_text(encoding="utf-8").replace("USE FoodStack;", "")
+def run_file(conn: psycopg.Connection, script: str, version: str | None = None) -> None:
+    """Run one script (and record its version) inside a single transaction."""
+    with conn.transaction():
+        conn.execute(script)
+        if version:
+            conn.execute("INSERT INTO Schema_Migrations (Version) VALUES (%s)", (version,))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -100,28 +80,15 @@ def main(argv: list[str] | None = None) -> int:
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
     parser.add_argument(
-        "--baseline", action="store_true", help="create the database and base schema first"
-    )
-    parser.add_argument(
         "--seed", action="store_true", help="run seed.sql (only fills an empty catalog)"
     )
     parser.add_argument("--status", action="store_true", help="list applied and pending migrations")
-    parser.add_argument("--database", help="override the DATABASE env var")
+    parser.add_argument("--url", help="override the DATABASE_URL env var")
     parser.add_argument("--i-know-this-is-not-local", dest="remote", action="store_true")
     args = parser.parse_args(argv)
 
-    load_dotenv()
-    database = args.database or os.getenv("DATABASE") or "FoodStack"
-
-    if args.baseline and not args.status:
-        ensure_database(database, allow_remote=args.remote)
-    conn = connect(database, allow_remote=args.remote)
+    conn = connect(target_url(args.url, allow_remote=args.remote))
     ensure_tracking(conn)
-
-    if args.baseline and not args.status:
-        run_script(conn, baseline_script())
-        print(f"baseline schema applied to {database}")
-
     done = applied_versions(conn)
     files = migration_files()
 
@@ -134,12 +101,11 @@ def main(argv: list[str] | None = None) -> int:
         if path.stem in done:
             continue
         print(f"applying {path.name} ...")
-        run_script(conn, path.read_text(encoding="utf-8"))
-        conn.cursor().execute("INSERT INTO dbo.Schema_Migrations (Version) VALUES (?)", path.stem)
+        run_file(conn, path.read_text(encoding="utf-8"), path.stem)
     print("migrations up to date")
 
     if args.seed:
-        run_script(conn, seed_script())
+        run_file(conn, (SQL_DIR / "seed.sql").read_text(encoding="utf-8"))
         print("seed applied (skipped when Products already has rows)")
     return 0
 

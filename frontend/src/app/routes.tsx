@@ -16,6 +16,7 @@ import { IngredientsPage } from '../features/admin/IngredientsPage'
 import { ProductEditorPage } from '../features/admin/ProductEditorPage'
 import { ProductsPage } from '../features/admin/ProductsPage'
 import { ReportsPage } from '../features/admin/ReportsPage'
+import { DriverPage } from '../features/driver/DriverPage'
 import { KitchenPage } from '../features/kitchen/KitchenPage'
 import { AdminLayout } from './layouts/AdminLayout'
 import { CustomerLayout } from './layouts/CustomerLayout'
@@ -63,6 +64,10 @@ export const routes: RouteObject[] = [
       {
         element: <RequireRole roles={['staff', 'admin']} />,
         children: [{ path: '/kitchen', element: <KitchenPage /> }],
+      },
+      {
+        element: <RequireRole roles={['driver', 'admin']} />,
+        children: [{ path: '/driver', element: <DriverPage /> }],
       },
       {
         element: <RequireRole roles={['admin']} />,

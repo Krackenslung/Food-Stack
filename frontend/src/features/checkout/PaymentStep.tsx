@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { useLanguage } from '../../app/providers/LanguageProvider'
 import { Button, CreditCard, ErrorBanner, Input, Lock } from '../../design-system'
 import { request } from '../../lib/api-client'
-import { shouldMock } from '../../mocks/enable'
+import { shouldMock } from '../../lib/demoMode'
 import { apiErrorMessage } from '../shared/helpers'
 import './PaymentStep.css'
 

@@ -3,7 +3,7 @@ import { normalizeLanguage } from './language'
 import { isThemePreference } from './theme'
 import type { ThemePreference } from './theme'
 
-export type Role = 'customer' | 'staff' | 'admin'
+export type Role = 'customer' | 'staff' | 'driver' | 'admin'
 
 export type SessionUser = {
   id: number
@@ -15,7 +15,7 @@ export type SessionUser = {
   preferredTheme: ThemePreference | null
 }
 
-const ROLES: Role[] = ['customer', 'staff', 'admin']
+const ROLES: Role[] = ['customer', 'staff', 'driver', 'admin']
 
 function pick(raw: Record<string, unknown>, ...keys: string[]): unknown {
   for (const key of keys) if (raw[key] !== undefined && raw[key] !== null) return raw[key]

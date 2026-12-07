@@ -6,10 +6,7 @@ from backend.config import ConfigError, load_config
 
 PRODUCTION_ENV = {
     "APP_ENV": "production",
-    "SQL_SERVER": "s",
-    "DATABASE": "d",
-    "SQL_USER": "u",
-    "SQL_PASSWORD": "p",
+    "DATABASE_URL": "postgresql://u:p@h/d",
     "JWT_SECRET_KEY": "j",
     "FLASK_SECRET_KEY": "f",
 }
@@ -36,7 +33,7 @@ def test_production_requires_secrets_and_database():
         load_config({"APP_ENV": "production"})
     message = str(excinfo.value)
     assert "JWT_SECRET_KEY" in message
-    assert "SQL_SERVER" in message
+    assert "DATABASE_URL" in message
 
 
 def test_production_with_everything_set_is_valid():

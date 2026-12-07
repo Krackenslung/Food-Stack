@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Dashboard } from '../../lib/api/types'
-import { useMoney } from '../shared/queries'
+import { useCurrency, useMoney } from '../shared/queries'
 import './RevenueChart.css'
 
 /** Round up to a "nice" axis maximum (1, 2, 2.5, 5 x 10^n) so ticks read well. */
@@ -24,6 +24,7 @@ type Props = {
 export function RevenueChart({ series, language, range }: Props) {
   const { t } = useTranslation()
   const money = useMoney()
+  const currency = useCurrency()
   const [active, setActive] = useState<number | null>(null)
 
   const locale = language === 'es' ? 'es-MX' : 'en-US'
@@ -37,7 +38,7 @@ export function RevenueChart({ series, language, range }: Props) {
     notation: 'compact',
     maximumFractionDigits: 2,
     style: 'currency',
-    currency: 'USD',
+    currency,
   })
   const label = (date: string, long = false) =>
     new Date(`${date}T12:00:00`).toLocaleDateString(

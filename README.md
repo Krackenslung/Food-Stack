@@ -1,14 +1,13 @@
 # FoodStack
 
 Proyecto full-stack con:
-- Backend API en Flask + SQL Server.
+- Backend API en Flask + PostgreSQL (Neon).
 - Frontend estático (HTML/CSS/JS) servido por Flask en producción.
 
 ## 1. Requisitos locales
 
 - Python 3.11+
-- ODBC Driver 18 for SQL Server
-- SQL Server / Azure SQL con el esquema esperado por los modelos
+- PostgreSQL 16+ (local) o una base en Neon, con el esquema de `docs/sql/postgres/` (`python scripts/migrate.py --seed`)
 
 ## 2. Instalación local
 
@@ -24,10 +23,7 @@ pip install -r requirements.txt
 2. Completa credenciales reales de base de datos.
 
 Variables mínimas:
-- `SQL_SERVER`
-- `DATABASE`
-- `SQL_USER`
-- `SQL_PASSWORD`
+- `DATABASE_URL`
 - `JWT_SECRET_KEY` (recomendado)
 - `FLASK_SECRET_KEY` (recomendado)
 
@@ -123,7 +119,7 @@ Verifica en Azure:
 
 Script sugerido (manual, no se ejecuta automÃ¡ticamente):
 
-- `docs/sql/master_data_audit_cleanup.sql`
+- `docs/sql/legacy-sqlserver/master_data_audit_cleanup.sql` (T-SQL, solo referencia; no se ejecuta contra PostgreSQL)
 
 Incluye consultas para:
 - categorÃ­as y productos inconsistentes

@@ -30,11 +30,13 @@
       "ingredients": "Ingredientes",
       "customers": "Clientes",
       "reports": "Reportes",
-      "store": "Ver tienda"
+      "store": "Ver tienda",
+      "deliveries": "Entregas"
     },
     "roles": {
       "admin": "Administrador",
-      "staff": "Personal"
+      "staff": "Personal",
+      "driver": "Repartidor"
     },
     "logout": "Cerrar sesión"
   },
@@ -446,6 +448,12 @@
     "REORDER_INVALID": "No se pudo guardar el orden. Recarga la página e inténtalo de nuevo.",
     "SEGMENT_INVALID": "Ese segmento de clientes no existe.",
     "RANGE_INVALID": "Ese rango de fechas no está disponible."
+  },
+  "driver": {
+    "title": "Entregas",
+    "subtitle": "Aquí aparecerán tus pedidos a domicilio.",
+    "emptyTitle": "Aún no hay entregas",
+    "emptyBody": "Todavía no se pueden asignar pedidos. Vuelve pronto."
   },
   "kitchen": {
     "subtitle": "Tickets en vivo · se actualiza cada 10 segundos",

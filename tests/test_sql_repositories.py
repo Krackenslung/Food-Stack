@@ -1,10 +1,10 @@
 """Integration tests for the SQL repositories.
 
-They run only when TEST_DATABASE names a *local scratch database* that already has the schema,
-migrations and seed applied, e.g.:
+They run only when TEST_DATABASE_URL points to a *scratch database* (its name contains
+"scratch") that already has the schema and seed applied, e.g.:
 
-    python scripts/migrate.py --database FoodStack_scratch --baseline --seed
-    TEST_DATABASE=FoodStack_scratch pytest tests/test_sql_repositories.py
+    python scripts/migrate.py --url postgresql://.../foodstack_scratch --seed
+    TEST_DATABASE_URL=postgresql://.../foodstack_scratch pytest tests/test_sql_repositories.py
 
 Without it (CI, a fresh checkout) the whole module is skipped. Each test creates its own user and
 leaves rows behind; use a throwaway database.
@@ -26,10 +26,11 @@ from backend.Infrastructure.sql_repositories import (
 from backend.Services.auth_service import AuthService
 from backend.Services.checkout_service import CheckoutService
 from backend.Services.payment_service import PaymentService
+from tests.conftest import require_scratch
 from tests.fakes import FakeGateway, event
 
-DATABASE = os.getenv("TEST_DATABASE")
-pytestmark = pytest.mark.skipif(not DATABASE, reason="TEST_DATABASE is not set")
+DATABASE = os.getenv("TEST_DATABASE_URL")
+pytestmark = pytest.mark.skipif(not DATABASE, reason="TEST_DATABASE_URL is not set")
 
 OPEN_NOW = datetime(2026, 6, 1, 20, 0, tzinfo=UTC)  # 13:00 in Tijuana
 CONTACT = {"name": "Ana García", "phone": "+16195550148", "email": "ana@example.com"}
@@ -37,9 +38,7 @@ CONTACT = {"name": "Ana García", "phone": "+16195550148", "email": "ana@example
 
 @pytest.fixture(autouse=True)
 def scratch_database(monkeypatch):
-    if DATABASE.lower() == "foodstack" or "scratch" not in DATABASE.lower():
-        pytest.exit("TEST_DATABASE must be a scratch database (its name must contain 'scratch').")
-    monkeypatch.setenv("DATABASE", DATABASE)
+    monkeypatch.setenv("DATABASE_URL", require_scratch(DATABASE))
 
 
 @pytest.fixture

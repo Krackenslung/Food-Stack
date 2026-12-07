@@ -4,10 +4,7 @@ from backend.errors import ConflictError, RecordNotFoundException, ValidationErr
 
 PRODUCTION_ENV = {
     "APP_ENV": "production",
-    "SQL_SERVER": "s",
-    "DATABASE": "d",
-    "SQL_USER": "u",
-    "SQL_PASSWORD": "p",
+    "DATABASE_URL": "postgresql://u:p@h/d",
     "JWT_SECRET_KEY": "j",
     "FLASK_SECRET_KEY": "f",
 }

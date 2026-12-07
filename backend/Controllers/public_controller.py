@@ -6,8 +6,7 @@ Every route needs the SQL services (USE_SQL_SERVICES=1); without them it answers
 
 from flask import Blueprint, current_app, jsonify, make_response, request
 
-from backend.errors import AppError
-from backend.Infrastructure.sql_admin import lang_of
+from backend.Controllers._http import int_arg, json_body, ok, request_lang, require_service
 from backend.Security.Auth import require_auth
 
 public_bp = Blueprint("public_bp", __name__)
@@ -15,36 +14,8 @@ public_bp = Blueprint("public_bp", __name__)
 SESSION_SECONDS = 60 * 60 * 10
 
 
-def _services():
-    return current_app.extensions.get("foodstack_services")
-
-
 def _need(attr: str):
-    service = getattr(_services(), attr, None) if _services() else None
-    if service is None:
-        raise AppError("This API is not available.", error_code="NOT_CONFIGURED", http_status=503)
-    return service
-
-
-def _ok(data, status=200):
-    return jsonify({"status": 0, "data": data}), status
-
-
-def _lang():
-    header = request.headers.get("Accept-Language", "")[:2].lower()
-    return lang_of(request.args.get("lang") or header)
-
-
-def _int(name, default):
-    try:
-        return int(request.args.get(name, default))
-    except ValueError:
-        return default
-
-
-def _body() -> dict:
-    body = request.get_json(silent=True)
-    return body if isinstance(body, dict) else {}
+    return require_service(attr, message="This API is not available.")
 
 
 def _with_cookie(payload: dict, status=200):
@@ -66,17 +37,17 @@ def _with_cookie(payload: dict, status=200):
 
 @public_bp.route("/store", methods=["GET"])
 def store():
-    return _ok(_need("public").store())
+    return ok(_need("public").store())
 
 
 @public_bp.route("/menu", methods=["GET"])
 def menu():
-    return _ok(_need("public").menu(_lang()))
+    return ok(_need("public").menu(request_lang()))
 
 
 @public_bp.route("/products/<int:product_id>", methods=["GET"])
 def product(product_id):
-    return _ok(_need("public").product(product_id, _lang()))
+    return ok(_need("public").product(product_id, request_lang()))
 
 
 # ---- account ------------------------------------------------------------------------------
@@ -84,13 +55,13 @@ def product(product_id):
 
 @public_bp.route("/auth/login", methods=["POST"])
 def login():
-    body = _body()
+    body = json_body()
     return _with_cookie(_need("account").login(body.get("email"), body.get("password")))
 
 
 @public_bp.route("/auth/signup", methods=["POST"])
 def signup():
-    return _with_cookie(_need("account").signup(_body()), 201)
+    return _with_cookie(_need("account").signup(json_body()), 201)
 
 
 @public_bp.route("/auth/logout", methods=["POST"])
@@ -108,13 +79,13 @@ def session():
 
 @require_auth
 def _session_authenticated():
-    return _ok(_need("account").me(int(request.user_id)))
+    return ok(_need("account").me(int(request.user_id)))
 
 
 @public_bp.route("/me", methods=["PATCH"])
 @require_auth
 def update_me():
-    return _ok(_need("account").update_me(int(request.user_id), _body()))
+    return ok(_need("account").update_me(int(request.user_id), json_body()))
 
 
 # ---- orders -------------------------------------------------------------------------------
@@ -123,13 +94,13 @@ def update_me():
 @public_bp.route("/me/orders", methods=["GET"])
 @require_auth
 def my_orders():
-    return _ok(
+    return ok(
         _need("public").my_orders(
             int(request.user_id),
             request.args.get("status"),
-            _int("page", 1),
-            _int("pageSize", 5),
-            _lang(),
+            int_arg("page", 1),
+            int_arg("pageSize", 5),
+            request_lang(),
         )
     )
 
@@ -142,6 +113,8 @@ def order(order_id):
 
 @require_auth
 def _order_authenticated(order_id):
-    return _ok(
-        _need("admin").order_detail(order_id, _lang(), int(request.user_id), request.user_role)
+    return ok(
+        _need("admin").order_detail(
+            order_id, request_lang(), int(request.user_id), request.user_role
+        )
     )

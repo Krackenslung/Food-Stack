@@ -22,7 +22,7 @@ class BlobStorage:
 
     def upload_image(self, product_id: int, data: bytes, content_type: str) -> str:
         """Store the image and return its URL. The name is unique so old URLs keep working."""
-        from azure.storage.blob import ContentSettings, BlobServiceClient  # lazy: optional dep
+        from azure.storage.blob import BlobServiceClient, ContentSettings  # lazy: optional dep
 
         extension = CONTENT_TYPES[content_type]
         name = f"products/{product_id}-{uuid.uuid4().hex[:10]}.{extension}"

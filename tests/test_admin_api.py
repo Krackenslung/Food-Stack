@@ -1,6 +1,6 @@
 """HTTP-level tests of the kitchen/admin API over the real SQL repositories.
 
-Skipped unless TEST_DATABASE names a local scratch database (see test_sql_repositories.py).
+Skipped unless TEST_DATABASE_URL points to a scratch database (see test_sql_repositories.py).
 """
 
 import io
@@ -15,9 +15,10 @@ from backend.config import load_config
 from backend.Infrastructure.sql_repositories import SqlUserRepository
 from backend.Security.Auth import generate_token
 from backend.Services.container import build_sql_services
+from tests.conftest import require_scratch
 
-DATABASE = os.getenv("TEST_DATABASE")
-pytestmark = pytest.mark.skipif(not DATABASE, reason="TEST_DATABASE is not set")
+DATABASE = os.getenv("TEST_DATABASE_URL")
+pytestmark = pytest.mark.skipif(not DATABASE, reason="TEST_DATABASE_URL is not set")
 
 CONTACT = {"name": "Ana García", "phone": "+16195550148", "email": "ana@example.com"}
 
@@ -29,9 +30,7 @@ class FakeStorage:
 
 @pytest.fixture(autouse=True)
 def scratch(monkeypatch):
-    if "scratch" not in (DATABASE or "").lower():
-        pytest.exit("TEST_DATABASE must be a scratch database (its name must contain 'scratch').")
-    monkeypatch.setenv("DATABASE", DATABASE)
+    monkeypatch.setenv("DATABASE_URL", require_scratch(DATABASE))
 
 
 @pytest.fixture
@@ -54,6 +53,9 @@ def make_user(role="customer"):
         google_sub=uuid.uuid4().hex,
         avatar_url=None,
     )
+    if role != "customer":  # roles come only from the database; the token just carries it
+        with users._tx() as cur:
+            cur.execute("UPDATE Users SET role = ? WHERE id = ?", role, user.id)
     return user.id, {"Authorization": f"Bearer {generate_token(user.id, role)}"}
 
 
@@ -118,6 +120,20 @@ def test_the_kitchen_moves_an_order_through_the_state_machine(api):
         "ready",
         "completed",
     ]
+
+
+def test_a_driver_has_no_kitchen_or_admin_access(api):
+    _, customer = make_user("customer")
+    _, driver = make_user("driver")
+    order_id = place_order(api, customer)
+    assert api.get("/api/kitchen/orders", headers=driver).status_code == 403
+    assert api.get("/api/admin/products", headers=driver).status_code == 403
+    assert api.get("/api/admin/customers", headers=driver).status_code == 403
+    status = api.patch(
+        f"/api/orders/{order_id}/status", json={"status": "preparing"}, headers=driver
+    )
+    assert status.status_code == 403
+    assert api.get("/api/session", headers=driver).json["data"]["user"]["role"] == "driver"
 
 
 def test_roles_are_enforced(api):

@@ -9,11 +9,11 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from backend.errors import ConflictError, RecordNotFoundException
-from backend.Infrastructure.sql_admin import iso, lang_of, money
-from backend.Infrastructure.sql_repositories import _Base
+from backend.Infrastructure.sql_common import SqlBase, iso, money
+from backend.lang import lang_of
+from backend.Services.business_service import SEGMENTS
 
 VALID = "o.Status NOT IN ('cancelled', 'pending_payment')"
-SEGMENTS = ("vip", "repeat", "new", "inactive")
 
 
 def _num(value) -> Decimal:
@@ -42,7 +42,7 @@ def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:50]
 
 
-class SqlBusinessRepository(_Base):
+class SqlBusinessRepository(SqlBase):
     # ---- categories -----------------------------------------------------------------------
 
     def categories(self, lang: str, now: datetime) -> dict:
@@ -51,8 +51,8 @@ class SqlBusinessRepository(_Base):
             r.Category_Id: _num(r.Revenue)
             for r in self._query(
                 "SELECT p.Category_Id, SUM(op.Quantity * op.Price) AS Revenue "
-                "FROM dbo.Order_Products op JOIN dbo.Orders o ON o.Id = op.Order_Id "
-                f"JOIN dbo.Products p ON p.Id = op.Product_Id WHERE {VALID} AND o.Created_At >= ? "
+                "FROM Order_Products op JOIN Orders o ON o.Id = op.Order_Id "
+                f"JOIN Products p ON p.Id = op.Product_Id WHERE {VALID} AND o.Created_At >= ? "
                 "GROUP BY p.Category_Id",
                 since,
             )
@@ -60,16 +60,16 @@ class SqlBusinessRepository(_Base):
         total_sales = sum(sales.values(), Decimal("0"))
         rows = self._query(
             "SELECT c.Id, c.Slug, COALESCE(ct.Name, c.Name) AS Name, c.Sort_Order, c.Is_Visible "
-            "FROM dbo.Categories c "
-            "LEFT JOIN dbo.Category_Translations ct ON ct.Category_Id = c.Id AND ct.Lang = ? "
+            "FROM Categories c "
+            "LEFT JOIN Category_Translations ct ON ct.Category_Id = c.Id AND ct.Lang = ? "
             "WHERE c.Status = 1 AND c.Slug IS NOT NULL ORDER BY c.Sort_Order, c.Id",
             lang,
         )
         products: dict[int, list] = {}
         for r in self._query(
             "SELECT p.Category_Id, COALESCE(pt.Name, p.Name) AS Name, p.Image "
-            "FROM dbo.Products p "
-            "LEFT JOIN dbo.Product_Translations pt ON pt.Product_Id = p.Id AND pt.Lang = ? "
+            "FROM Products p "
+            "LEFT JOIN Product_Translations pt ON pt.Product_Id = p.Id AND pt.Lang = ? "
             "WHERE p.Status = 1 ORDER BY p.Id",
             lang,
         ):
@@ -109,7 +109,7 @@ class SqlBusinessRepository(_Base):
 
     def category_names(self, category_id: int) -> dict | None:
         row = self._query(
-            "SELECT Id, Slug, Name, Is_Visible FROM dbo.Categories WHERE Id = ? AND Status = 1",
+            "SELECT Id, Slug, Name, Is_Visible FROM Categories WHERE Id = ? AND Status = 1",
             category_id,
         )
         if not row:
@@ -117,7 +117,7 @@ class SqlBusinessRepository(_Base):
         names = {
             r.Lang: r.Name
             for r in self._query(
-                "SELECT Lang, Name FROM dbo.Category_Translations WHERE Category_Id = ?",
+                "SELECT Lang, Name FROM Category_Translations WHERE Category_Id = ?",
                 category_id,
             )
         }
@@ -132,17 +132,17 @@ class SqlBusinessRepository(_Base):
         with self._tx() as cur:
             if category_id is None:
                 slug = slugify(names["en"]) or "category"
-                taken = cur.execute("SELECT 1 FROM dbo.Categories WHERE Slug = ?", slug).fetchone()
+                taken = cur.execute("SELECT 1 FROM Categories WHERE Slug = ?", slug).fetchone()
                 if taken:
                     raise ConflictError(
                         "That category already exists.", error_code="CATEGORY_TAKEN"
                     )
                 last = cur.execute(
-                    "SELECT COALESCE(MAX(Sort_Order), 0) FROM dbo.Categories WHERE Status = 1"
+                    "SELECT COALESCE(MAX(Sort_Order), 0) FROM Categories WHERE Status = 1"
                 ).fetchone()[0]
                 category_id = cur.execute(
-                    "INSERT INTO dbo.Categories (Name, Slug, Sort_Order, Is_Visible) "
-                    "OUTPUT INSERTED.Id VALUES (?, ?, ?, ?)",
+                    "INSERT INTO Categories (Name, Slug, Sort_Order, Is_Visible) "
+                    "VALUES (?, ?, ?, ?) RETURNING Id",
                     names["en"],
                     slug,
                     last + 1,
@@ -150,7 +150,7 @@ class SqlBusinessRepository(_Base):
                 ).fetchone()[0]
             else:
                 n = cur.execute(
-                    "UPDATE dbo.Categories SET Name = ?, Is_Visible = ? WHERE Id = ? AND Status = 1",
+                    "UPDATE Categories SET Name = ?, Is_Visible = ? WHERE Id = ? AND Status = 1",
                     names["en"],
                     int(visible),
                     category_id,
@@ -159,13 +159,11 @@ class SqlBusinessRepository(_Base):
                     raise RecordNotFoundException(f"Category {category_id} not found.")
             for lang in ("en", "es"):
                 cur.execute(
-                    "MERGE dbo.Category_Translations AS t USING (SELECT ? AS Id, ? AS Lang) AS s "
-                    "ON t.Category_Id = s.Id AND t.Lang = s.Lang "
-                    "WHEN MATCHED THEN UPDATE SET Name = ? "
-                    "WHEN NOT MATCHED THEN INSERT (Category_Id, Lang, Name) VALUES (s.Id, s.Lang, ?);",
+                    "INSERT INTO Category_Translations (Category_Id, Lang, Name) "
+                    "VALUES (?, ?, ?) ON CONFLICT (Category_Id, Lang) DO UPDATE "
+                    "SET Name = EXCLUDED.Name",
                     category_id,
                     lang,
-                    names[lang],
                     names[lang],
                 )
         return category_id
@@ -173,7 +171,7 @@ class SqlBusinessRepository(_Base):
     def set_category_visible(self, category_id: int, value: bool) -> None:
         with self._tx() as cur:
             n = cur.execute(
-                "UPDATE dbo.Categories SET Is_Visible = ? WHERE Id = ? AND Status = 1",
+                "UPDATE Categories SET Is_Visible = ? WHERE Id = ? AND Status = 1",
                 int(value),
                 category_id,
             ).rowcount
@@ -184,7 +182,7 @@ class SqlBusinessRepository(_Base):
         return [
             r.Id
             for r in self._query(
-                "SELECT Id FROM dbo.Categories WHERE Status = 1 AND Slug IS NOT NULL "
+                "SELECT Id FROM Categories WHERE Status = 1 AND Slug IS NOT NULL "
                 "ORDER BY Sort_Order, Id"
             )
         ]
@@ -193,7 +191,7 @@ class SqlBusinessRepository(_Base):
         with self._tx() as cur:
             for position, category_id in enumerate(ids, start=1):
                 cur.execute(
-                    "UPDATE dbo.Categories SET Sort_Order = ? WHERE Id = ? AND Status = 1",
+                    "UPDATE Categories SET Sort_Order = ? WHERE Id = ? AND Status = 1",
                     position,
                     category_id,
                 )
@@ -212,11 +210,11 @@ class SqlBusinessRepository(_Base):
         rows = self._query(
             "SELECT i.Id, i.Code, COALESCE(it.Name, i.Name) AS Name, i.Group_Name, i.Unit, i.Cost, "
             "i.Stock, i.Reorder_Threshold, i.Extra_Price, "
-            "(SELECT COUNT(DISTINCT pi.Product_Id) FROM dbo.Product_Ingredients pi "
-            " JOIN dbo.Products p ON p.Id = pi.Product_Id AND p.Status = 1 "
+            "(SELECT COUNT(DISTINCT pi.Product_Id) FROM Product_Ingredients pi "
+            " JOIN Products p ON p.Id = pi.Product_Id AND p.Status = 1 "
             " WHERE pi.Ingredient_Id = i.Id AND pi.Status = 1) AS UsedIn "
-            "FROM dbo.Ingredients i "
-            "LEFT JOIN dbo.Ingredient_Translations it ON it.Ingredient_Id = i.Id AND it.Lang = ? "
+            "FROM Ingredients i "
+            "LEFT JOIN Ingredient_Translations it ON it.Ingredient_Id = i.Id AND it.Lang = ? "
             "WHERE i.Status = 1 ORDER BY i.Id",
             lang,
         )
@@ -238,9 +236,9 @@ class SqlBusinessRepository(_Base):
             and (not needle or needle in r.Name.lower() or needle in r.Code.lower())
         ]
         blocked = self._query(
-            "SELECT COUNT(DISTINCT pi.Product_Id) FROM dbo.Product_Ingredients pi "
-            "JOIN dbo.Ingredients i ON i.Id = pi.Ingredient_Id AND i.Status = 1 AND i.Stock = 0 "
-            "JOIN dbo.Products p ON p.Id = pi.Product_Id AND p.Status = 1 "
+            "SELECT COUNT(DISTINCT pi.Product_Id) FROM Product_Ingredients pi "
+            "JOIN Ingredients i ON i.Id = pi.Ingredient_Id AND i.Status = 1 AND i.Stock = 0 "
+            "JOIN Products p ON p.Id = pi.Product_Id AND p.Status = 1 "
             "WHERE pi.Status = 1 AND pi.Default_Ingredients > 0"
         )[0][0]
         start = (page - 1) * page_size
@@ -279,7 +277,7 @@ class SqlBusinessRepository(_Base):
     def ingredient(self, ingredient_id: int) -> dict | None:
         rows = self._query(
             "SELECT Id, Name, Group_Name, Unit, Cost, Stock, Reorder_Threshold, Extra_Price "
-            "FROM dbo.Ingredients WHERE Id = ? AND Status = 1",
+            "FROM Ingredients WHERE Id = ? AND Status = 1",
             ingredient_id,
         )
         if not rows:
@@ -288,7 +286,7 @@ class SqlBusinessRepository(_Base):
         names = {
             t.Lang: t.Name
             for t in self._query(
-                "SELECT Lang, Name FROM dbo.Ingredient_Translations WHERE Ingredient_Id = ?",
+                "SELECT Lang, Name FROM Ingredient_Translations WHERE Ingredient_Id = ?",
                 ingredient_id,
             )
         }
@@ -315,21 +313,22 @@ class SqlBusinessRepository(_Base):
         with self._tx() as cur:
             if ingredient_id is None:
                 if cur.execute(
-                    "SELECT 1 FROM dbo.Ingredients WHERE Status = 1 AND Name = ?",
+                    "SELECT 1 FROM Ingredients WHERE Status = 1 AND Name = ?",
                     data["names"]["en"],
                 ).fetchone():
                     raise ConflictError(
                         "That ingredient already exists.", error_code="INGREDIENT_TAKEN"
                     )
                 ingredient_id = cur.execute(
-                    "INSERT INTO dbo.Ingredients (Name, Group_Name, Unit, Cost, Stock, "
-                    "Reorder_Threshold, Extra_Price) OUTPUT INSERTED.Id VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO Ingredients (Name, Group_Name, Unit, Cost, Stock, "
+                    "Reorder_Threshold, Extra_Price) VALUES (?, ?, ?, ?, ?, ?, "
+                    "?) RETURNING Id",
                     data["names"]["en"],
                     *values,
                 ).fetchone()[0]
             else:
                 n = cur.execute(
-                    "UPDATE dbo.Ingredients SET Name = ?, Group_Name = ?, Unit = ?, Cost = ?, "
+                    "UPDATE Ingredients SET Name = ?, Group_Name = ?, Unit = ?, Cost = ?, "
                     "Stock = ?, Reorder_Threshold = ?, Extra_Price = ? WHERE Id = ? AND Status = 1",
                     data["names"]["en"],
                     *values,
@@ -339,13 +338,11 @@ class SqlBusinessRepository(_Base):
                     raise RecordNotFoundException(f"Ingredient {ingredient_id} not found.")
             for lang in ("en", "es"):
                 cur.execute(
-                    "MERGE dbo.Ingredient_Translations AS t USING (SELECT ? AS Id, ? AS Lang) AS s "
-                    "ON t.Ingredient_Id = s.Id AND t.Lang = s.Lang "
-                    "WHEN MATCHED THEN UPDATE SET Name = ? "
-                    "WHEN NOT MATCHED THEN INSERT (Ingredient_Id, Lang, Name) VALUES (s.Id, s.Lang, ?);",
+                    "INSERT INTO Ingredient_Translations (Ingredient_Id, Lang, Name) "
+                    "VALUES (?, ?, ?) ON CONFLICT (Ingredient_Id, Lang) DO UPDATE "
+                    "SET Name = EXCLUDED.Name",
                     ingredient_id,
                     lang,
-                    data["names"][lang],
                     data["names"][lang],
                 )
         return ingredient_id
@@ -353,7 +350,7 @@ class SqlBusinessRepository(_Base):
     def soft_delete_ingredient(self, ingredient_id: int) -> None:
         with self._tx() as cur:
             n = cur.execute(
-                "UPDATE dbo.Ingredients SET Status = 0 WHERE Id = ? AND Status = 1", ingredient_id
+                "UPDATE Ingredients SET Status = 0 WHERE Id = ? AND Status = 1", ingredient_id
             ).rowcount
             if n == 0:
                 raise RecordNotFoundException(f"Ingredient {ingredient_id} not found.")
@@ -367,20 +364,21 @@ class SqlBusinessRepository(_Base):
             "WITH agg AS (SELECT u.id AS Id, u.name AS Name, u.lastname AS Lastname, "
             "u.email AS Email, u.created_at AS Joined, COUNT(o.Id) AS Orders, "
             "COALESCE(SUM(o.Total), 0) AS Spent, MAX(o.Created_At) AS LastOrder "
-            "FROM dbo.Users u LEFT JOIN dbo.Orders o ON o.User_Id = u.id AND " + VALID + " "
+            "FROM Users u LEFT JOIN Orders o ON o.User_Id = u.id AND " + VALID + " "
             "WHERE u.role = 'customer' AND u.status = 1 "
             "GROUP BY u.id, u.name, u.lastname, u.email, u.created_at), "
             "seg AS (SELECT *, CASE "
-            "WHEN (Orders > 0 AND LastOrder < DATEADD(day, -?, ?)) "
-            "  OR (Orders = 0 AND Joined < DATEADD(day, -?, ?)) THEN 'inactive' "
+            "WHEN (Orders > 0 AND LastOrder < ?::timestamptz - make_interval(days => ?)) "
+            "  OR (Orders = 0 AND Joined < ?::timestamptz - make_interval(days => ?)) "
+            "THEN 'inactive' "
             "WHEN Spent >= ? THEN 'vip' WHEN Orders > 1 THEN 'repeat' ELSE 'new' END AS Segment "
             "FROM agg) "
         )
         params = [
+            now,
             rules["inactive_days"],
             now,
             rules["new_days"],
-            now,
             rules["vip_min_spend"],
         ]
         return sql, params
@@ -399,14 +397,16 @@ class SqlBusinessRepository(_Base):
             extra.append(segment)
         if q:
             where.append(
-                "(Name LIKE ? OR Lastname LIKE ? OR Email LIKE ? OR CONCAT(Name, ' ', Lastname) LIKE ?)"
+                "(Name ILIKE ? OR Lastname ILIKE ? OR Email ILIKE ? OR CONCAT(Name, ' ', Lastname) "
+                "ILIKE ?)"
             )
             extra += [f"%{q}%"] * 4
         clause = (" WHERE " + " AND ".join(where)) if where else ""
         total = self._query(cte + f"SELECT COUNT(*) FROM seg{clause}", *params, *extra)[0][0]
         rows = self._query(
             cte
-            + f"SELECT * FROM seg{clause} ORDER BY Spent DESC, Id OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",
+            + f"SELECT * FROM seg{clause} ORDER BY Spent DESC, Id OFFSET ? ROWS FETCH NEXT ? ROWS "
+            "ONLY",
             *params,
             *extra,
             (page - 1) * page_size,
@@ -415,12 +415,13 @@ class SqlBusinessRepository(_Base):
 
         month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         new_month = self._query(
-            "SELECT COUNT(*) FROM dbo.Users WHERE role = 'customer' AND status = 1 AND created_at >= ?",
+            "SELECT COUNT(*) FROM Users WHERE role = 'customer' AND status = 1 AND created_at >= ?",
             month_start,
         )[0][0]
         repeat_base, repeat = self._query(
             cte
-            + "SELECT COUNT(CASE WHEN Orders > 0 THEN 1 END), COUNT(CASE WHEN Orders > 1 THEN 1 END) FROM seg",
+            + "SELECT COUNT(CASE WHEN Orders > 0 THEN 1 END), COUNT(CASE WHEN Orders > 1 THEN 1 "
+            "END) FROM seg",
             *params,
         )[0]
         cur_start, prev_start = now - timedelta(days=30), now - timedelta(days=60)
@@ -429,7 +430,7 @@ class SqlBusinessRepository(_Base):
             "COUNT(CASE WHEN o.Created_At >= ? THEN 1 END), "
             "COALESCE(SUM(CASE WHEN o.Created_At < ? THEN o.Total END), 0), "
             "COUNT(CASE WHEN o.Created_At < ? THEN 1 END) "
-            f"FROM dbo.Orders o WHERE {VALID} AND o.Created_At >= ?",
+            f"FROM Orders o WHERE {VALID} AND o.Created_At >= ?",
             cur_start,
             cur_start,
             cur_start,
@@ -438,9 +439,7 @@ class SqlBusinessRepository(_Base):
         )[0]
         aov = _num(avg[0]) / avg[1] if avg[1] else Decimal(0)
         prev_aov = _num(avg[2]) / avg[3] if avg[3] else Decimal(0)
-        overall = self._query(f"SELECT COALESCE(AVG(o.Total), 0) FROM dbo.Orders o WHERE {VALID}")[
-            0
-        ][0]
+        overall = self._query(f"SELECT COALESCE(AVG(o.Total), 0) FROM Orders o WHERE {VALID}")[0][0]
         return {
             "items": [
                 {
@@ -485,7 +484,7 @@ class SqlBusinessRepository(_Base):
                 "THEN o.Total END), 0), "
                 "COUNT(CASE WHEN o.Status NOT IN ('cancelled','pending_payment') THEN 1 END), "
                 "COUNT(CASE WHEN o.Status = 'cancelled' THEN 1 END) "
-                "FROM dbo.Orders o WHERE o.Created_At >= ? AND o.Created_At < ?",
+                "FROM Orders o WHERE o.Created_At >= ? AND o.Created_At < ?",
                 a,
                 b,
             )[0]
@@ -500,7 +499,7 @@ class SqlBusinessRepository(_Base):
             r.Day: (_num(r.Revenue), r.N)
             for r in self._query(
                 "SELECT CAST(o.Created_At AS DATE) AS Day, SUM(o.Total) AS Revenue, COUNT(*) AS N "
-                f"FROM dbo.Orders o WHERE {VALID} AND o.Created_At >= ? "
+                f"FROM Orders o WHERE {VALID} AND o.Created_At >= ? "
                 "GROUP BY CAST(o.Created_At AS DATE)",
                 start,
             )
@@ -513,11 +512,12 @@ class SqlBusinessRepository(_Base):
         peak = max(series, key=lambda s: Decimal(s["revenue"]))
 
         cat_rows = self._query(
-            "SELECT c.Id, COALESCE(ct.Name, c.Name) AS Name, SUM(op.Quantity * op.Price) AS Revenue "
-            "FROM dbo.Order_Products op JOIN dbo.Orders o ON o.Id = op.Order_Id "
-            "JOIN dbo.Products p ON p.Id = op.Product_Id "
-            "JOIN dbo.Categories c ON c.Id = p.Category_Id "
-            "LEFT JOIN dbo.Category_Translations ct ON ct.Category_Id = c.Id AND ct.Lang = ? "
+            "SELECT c.Id, COALESCE(ct.Name, c.Name) AS Name, SUM(op.Quantity * op.Price) AS "
+            "Revenue "
+            "FROM Order_Products op JOIN Orders o ON o.Id = op.Order_Id "
+            "JOIN Products p ON p.Id = op.Product_Id "
+            "JOIN Categories c ON c.Id = p.Category_Id "
+            "LEFT JOIN Category_Translations ct ON ct.Category_Id = c.Id AND ct.Lang = ? "
             f"WHERE {VALID} AND o.Created_At >= ? "
             "GROUP BY c.Id, ct.Name, c.Name ORDER BY Revenue DESC",
             lang,
@@ -529,24 +529,25 @@ class SqlBusinessRepository(_Base):
             r.Id: _num(r.Revenue)
             for r in self._query(
                 "SELECT p.Id, SUM(op.Quantity * op.Price) AS Revenue "
-                "FROM dbo.Order_Products op JOIN dbo.Orders o ON o.Id = op.Order_Id "
-                "JOIN dbo.Products p ON p.Id = op.Product_Id "
+                "FROM Order_Products op JOIN Orders o ON o.Id = op.Order_Id "
+                "JOIN Products p ON p.Id = op.Product_Id "
                 f"WHERE {VALID} AND o.Created_At >= ? AND o.Created_At < ? GROUP BY p.Id",
                 prev_start,
                 start,
             )
         }
         top = self._query(
-            "SELECT TOP 5 p.Id, p.Sku, COALESCE(pt.Name, p.Name) AS Name, p.Image, "
+            "SELECT p.Id, p.Sku, COALESCE(pt.Name, p.Name) AS Name, p.Image, "
             "COALESCE(ct.Name, c.Name) AS CatName, SUM(op.Quantity) AS Units, "
             "SUM(op.Quantity * op.Price) AS Revenue "
-            "FROM dbo.Order_Products op JOIN dbo.Orders o ON o.Id = op.Order_Id "
-            "JOIN dbo.Products p ON p.Id = op.Product_Id "
-            "JOIN dbo.Categories c ON c.Id = p.Category_Id "
-            "LEFT JOIN dbo.Product_Translations pt ON pt.Product_Id = p.Id AND pt.Lang = ? "
-            "LEFT JOIN dbo.Category_Translations ct ON ct.Category_Id = c.Id AND ct.Lang = ? "
+            "FROM Order_Products op JOIN Orders o ON o.Id = op.Order_Id "
+            "JOIN Products p ON p.Id = op.Product_Id "
+            "JOIN Categories c ON c.Id = p.Category_Id "
+            "LEFT JOIN Product_Translations pt ON pt.Product_Id = p.Id AND pt.Lang = ? "
+            "LEFT JOIN Category_Translations ct ON ct.Category_Id = c.Id AND ct.Lang = ? "
             f"WHERE {VALID} AND o.Created_At >= ? "
-            "GROUP BY p.Id, p.Sku, pt.Name, p.Name, p.Image, ct.Name, c.Name ORDER BY Revenue DESC",
+            "GROUP BY p.Id, p.Sku, pt.Name, p.Name, p.Image, ct.Name, c.Name ORDER BY Revenue DESC "
+            "LIMIT 5",
             lang,
             lang,
             start,

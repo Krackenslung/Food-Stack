@@ -9,18 +9,17 @@ import pytest
 from backend.app_factory import create_app
 from backend.config import load_config
 from backend.Services.container import build_sql_services
+from tests.conftest import require_scratch
 
-DATABASE = os.getenv("TEST_DATABASE")
-pytestmark = pytest.mark.skipif(not DATABASE, reason="TEST_DATABASE is not set")
+DATABASE = os.getenv("TEST_DATABASE_URL")
+pytestmark = pytest.mark.skipif(not DATABASE, reason="TEST_DATABASE_URL is not set")
 
 CONTACT = {"name": "Ana García", "phone": "+16195550148", "email": "ana@example.com"}
 
 
 @pytest.fixture(autouse=True)
 def scratch(monkeypatch):
-    if "scratch" not in (DATABASE or "").lower():
-        pytest.exit("TEST_DATABASE must be a scratch database (its name must contain 'scratch').")
-    monkeypatch.setenv("DATABASE", DATABASE)
+    monkeypatch.setenv("DATABASE_URL", require_scratch(DATABASE))
 
 
 @pytest.fixture

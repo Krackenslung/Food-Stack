@@ -4,41 +4,16 @@
 also exposed at ``/orders/<id>/detail``.
 """
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, request
 
-from backend.errors import AppError
-from backend.Infrastructure.sql_admin import lang_of
+from backend.Controllers._http import int_arg, json_body, ok, request_lang, require_service
 from backend.Security.Auth import require_auth, require_roles
 
 admin_bp = Blueprint("admin_bp", __name__)
 
 
 def _service():
-    services = current_app.extensions.get("foodstack_services")
-    if services is None or services.admin is None:
-        raise AppError("Admin API is not available.", error_code="NOT_CONFIGURED", http_status=503)
-    return services.admin
-
-
-def _ok(data, status=200):
-    return jsonify({"status": 0, "data": data}), status
-
-
-def _lang():
-    header = request.headers.get("Accept-Language", "")[:2].lower()
-    return lang_of(request.args.get("lang") or header)
-
-
-def _int(name, default):
-    try:
-        return int(request.args.get(name, default))
-    except ValueError:
-        return default
-
-
-def _body() -> dict:
-    body = request.get_json(silent=True)
-    return body if isinstance(body, dict) else {}
+    return require_service("admin", message="Admin API is not available.")
 
 
 # ---- kitchen & status ---------------------------------------------------------------------
@@ -48,21 +23,23 @@ def _body() -> dict:
 @require_auth
 @require_roles("staff", "admin")
 def kitchen():
-    return _ok(_service().kitchen(_lang()))
+    return ok(_service().kitchen(request_lang()))
 
 
 @admin_bp.route("/orders/<int:order_id>/status", methods=["PATCH"])
 @require_auth
 @require_roles("staff", "admin")
 def set_status(order_id):
-    target = _body().get("status")
-    return _ok(_service().set_status(order_id, target, request.user_role, int(request.user_id)))
+    target = json_body().get("status")
+    return ok(_service().set_status(order_id, target, request.user_role, int(request.user_id)))
 
 
 @admin_bp.route("/orders/<int:order_id>/detail", methods=["GET"])
 @require_auth
 def order_detail(order_id):
-    return _ok(_service().order_detail(order_id, _lang(), int(request.user_id), request.user_role))
+    return ok(
+        _service().order_detail(order_id, request_lang(), int(request.user_id), request.user_role)
+    )
 
 
 # ---- admin ----------------------------------------------------------------------------------
@@ -72,16 +49,16 @@ def order_detail(order_id):
 @require_auth
 @require_roles("admin")
 def dashboard():
-    return _ok(_service().dashboard(request.args.get("range", "7d"), _lang()))
+    return ok(_service().dashboard(request.args.get("range", "7d"), request_lang()))
 
 
 @admin_bp.route("/admin/orders", methods=["GET"])
 @require_auth
 @require_roles("admin")
 def admin_orders():
-    return _ok(
+    return ok(
         _service().orders_page(
-            request.args.get("status"), _int("page", 1), _int("pageSize", 10), _lang()
+            request.args.get("status"), int_arg("page", 1), int_arg("pageSize", 10), request_lang()
         )
     )
 
@@ -90,20 +67,20 @@ def admin_orders():
 @require_auth
 @require_roles("admin")
 def ingredients():
-    return _ok(_service().ingredients(_lang()))
+    return ok(_service().ingredients(request_lang()))
 
 
 @admin_bp.route("/admin/products", methods=["GET"])
 @require_auth
 @require_roles("admin")
 def products():
-    return _ok(
+    return ok(
         _service().products_page(
             request.args.get("category"),
             request.args.get("q"),
-            _int("page", 1),
-            _int("pageSize", 10),
-            _lang(),
+            int_arg("page", 1),
+            int_arg("pageSize", 10),
+            request_lang(),
         )
     )
 
@@ -112,35 +89,35 @@ def products():
 @require_auth
 @require_roles("admin")
 def create_product():
-    return _ok(_service().save_product(None, _body()), 201)
+    return ok(_service().save_product(None, json_body()), 201)
 
 
 @admin_bp.route("/admin/products/<int:product_id>", methods=["GET"])
 @require_auth
 @require_roles("admin")
 def get_product(product_id):
-    return _ok(_service().get_product(product_id))
+    return ok(_service().get_product(product_id))
 
 
 @admin_bp.route("/admin/products/<int:product_id>", methods=["PUT"])
 @require_auth
 @require_roles("admin")
 def update_product(product_id):
-    return _ok(_service().save_product(product_id, _body()))
+    return ok(_service().save_product(product_id, json_body()))
 
 
 @admin_bp.route("/admin/products/<int:product_id>", methods=["PATCH"])
 @require_auth
 @require_roles("admin")
 def toggle_product(product_id):
-    return _ok(_service().set_available(product_id, _body().get("isAvailable")))
+    return ok(_service().set_available(product_id, json_body().get("isAvailable")))
 
 
 @admin_bp.route("/admin/products/<int:product_id>", methods=["DELETE"])
 @require_auth
 @require_roles("admin")
 def delete_product(product_id):
-    return _ok(_service().delete_product(product_id))
+    return ok(_service().delete_product(product_id))
 
 
 @admin_bp.route("/admin/products/<int:product_id>/image", methods=["POST"])
@@ -149,8 +126,8 @@ def delete_product(product_id):
 def upload_image(product_id):
     file = request.files.get("image")
     if file is None:
-        return _ok(_service().upload_image(product_id, b"", ""), 200)
-    return _ok(_service().upload_image(product_id, file.read(MAX_READ + 1), file.mimetype or ""))
+        return ok(_service().upload_image(product_id, b"", ""), 200)
+    return ok(_service().upload_image(product_id, file.read(MAX_READ + 1), file.mimetype or ""))
 
 
 MAX_READ = 5 * 1024 * 1024

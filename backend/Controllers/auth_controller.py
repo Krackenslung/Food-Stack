@@ -1,9 +1,10 @@
 """POST /api/auth/google: exchange a Google ID token for the same FoodStack session that
 password login creates (HttpOnly cookie)."""
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify
 
-from backend.errors import AppError, ValidationError
+from backend.Controllers._http import json_body, require_service
+from backend.errors import ValidationError
 
 auth_bp = Blueprint("auth_bp", __name__)
 
@@ -12,18 +13,17 @@ SESSION_SECONDS = 60 * 60 * 10
 
 @auth_bp.route("/auth/google", methods=["POST"])
 def google_login():
-    services = current_app.extensions.get("foodstack_services")
-    if services is None or services.auth is None:
-        raise AppError(
-            "Google sign-in is not available.", error_code="GOOGLE_NOT_CONFIGURED", http_status=503
-        )
+    auth = require_service(
+        "auth",
+        message="Google sign-in is not available.",
+        error_code="GOOGLE_NOT_CONFIGURED",
+    )
 
-    body = request.get_json(silent=True)
-    token = body.get("idToken") if isinstance(body, dict) else None
+    token = json_body().get("idToken")
     if not isinstance(token, str) or not token.strip():
         raise ValidationError("idToken is required.", error_code="ID_TOKEN_REQUIRED")
 
-    result = services.auth.login_with_google(token.strip())
+    result = auth.login_with_google(token.strip())
 
     response = jsonify({"status": 0, "data": {"user": result["user"]}})
     response.set_cookie(

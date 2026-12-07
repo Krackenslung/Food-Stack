@@ -2,7 +2,7 @@ import type { Language } from './language'
 
 const LOCALES: Record<Language, string> = { en: 'en-US', es: 'es-MX' }
 
-/** Currency comes from the backend config (STRIPE_CURRENCY), e.g. "USD". */
+/** Currency comes from the store settings (GET /store), e.g. "USD". */
 export function formatMoney(amount: number | string, language: Language, currency = 'USD'): string {
   return new Intl.NumberFormat(LOCALES[language], { style: 'currency', currency }).format(
     Number(amount),

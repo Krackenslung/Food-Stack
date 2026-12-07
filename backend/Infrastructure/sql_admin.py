@@ -8,26 +8,14 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from backend.errors import RecordNotFoundException, ValidationError
-from backend.Infrastructure.sql_repositories import _Base
+from backend.Infrastructure.sql_common import SqlBase, iso, money
+from backend.lang import LANGS
 
 ACTIVE = ("received", "preparing", "ready")
 ALL_STATUSES = ("pending_payment", "received", "preparing", "ready", "completed", "cancelled")
-LANGS = ("en", "es")
 
 
-def iso(value: datetime | None) -> str | None:
-    return None if value is None else value.replace(tzinfo=UTC).isoformat().replace("+00:00", "Z")
-
-
-def money(value) -> str:
-    return str(Decimal(str(value)).quantize(Decimal("0.01")))
-
-
-def lang_of(lang: str | None) -> str:
-    return lang if lang in LANGS else "en"
-
-
-class SqlAdminRepository(_Base):
+class SqlAdminRepository(SqlBase):
     # ---- order pieces ---------------------------------------------------------------------
 
     def lines_for(self, order_ids: list[int], lang: str) -> dict[int, list[dict]]:
@@ -40,11 +28,11 @@ class SqlAdminRepository(_Base):
             f"SELECT op.Id, op.Order_Id, op.Product_Id, op.Quantity, op.Price, op.Notes, "
             f"COALESCE(pt.Name, p.Name) AS Name, p.Image, "
             f"op.Price * op.Quantity + COALESCE((SELECT SUM(opi.Quantity * opi.Unit_Extra_Price) "
-            f"  FROM dbo.Order_Product_Ingredients opi JOIN dbo.Product_Ingredients pi "
+            f"  FROM Order_Product_Ingredients opi JOIN Product_Ingredients pi "
             f"  ON pi.Id = opi.Product_Ingredient_Id WHERE opi.Order_Product_Id = op.Id "
             f"  AND opi.Quantity > pi.Default_Ingredients), 0) AS LineTotal "
-            f"FROM dbo.Order_Products op JOIN dbo.Products p ON p.Id = op.Product_Id "
-            f"LEFT JOIN dbo.Product_Translations pt ON pt.Product_Id = p.Id AND pt.Lang = ? "
+            f"FROM Order_Products op JOIN Products p ON p.Id = op.Product_Id "
+            f"LEFT JOIN Product_Translations pt ON pt.Product_Id = p.Id AND pt.Lang = ? "
             f"WHERE op.Order_Id IN ({marks}) ORDER BY op.Id",
             lang,
             *order_ids,
@@ -67,10 +55,11 @@ class SqlAdminRepository(_Base):
             for r in self._query(
                 f"SELECT opi.Order_Product_Id, opi.Product_Ingredient_Id, opi.Quantity, "
                 f"pi.Default_Ingredients, COALESCE(it.Name, i.Name) AS Name "
-                f"FROM dbo.Order_Product_Ingredients opi "
-                f"JOIN dbo.Product_Ingredients pi ON pi.Id = opi.Product_Ingredient_Id "
-                f"JOIN dbo.Ingredients i ON i.Id = pi.Ingredient_Id "
-                f"LEFT JOIN dbo.Ingredient_Translations it ON it.Ingredient_Id = i.Id AND it.Lang = ? "
+                f"FROM Order_Product_Ingredients opi "
+                f"JOIN Product_Ingredients pi ON pi.Id = opi.Product_Ingredient_Id "
+                f"JOIN Ingredients i ON i.Id = pi.Ingredient_Id "
+                "LEFT JOIN Ingredient_Translations it ON it.Ingredient_Id = i.Id AND it.Lang "
+                "= ? "
                 f"WHERE opi.Order_Product_Id IN ({marks}) ORDER BY pi.Sort_Order, pi.Id",
                 lang,
                 *by_line,
@@ -123,11 +112,11 @@ class SqlAdminRepository(_Base):
         rows = self._query(
             "SELECT o.Id, o.Order_Number, o.Status, o.Fulfillment_Type, o.Contact_Name, "
             "o.Created_At, "
-            "COALESCE((SELECT MAX(h.Created_At) FROM dbo.Order_Status_History h "
+            "COALESCE((SELECT MAX(h.Created_At) FROM Order_Status_History h "
             "  WHERE h.Order_Id = o.Id AND h.To_Status = o.Status), o.Created_At) AS Since, "
-            "COALESCE((SELECT MAX(p.Prep_Time_Max) FROM dbo.Order_Products op "
-            "  JOIN dbo.Products p ON p.Id = op.Product_Id WHERE op.Order_Id = o.Id), 0) AS Target "
-            "FROM dbo.Orders o WHERE o.Status IN ('received','preparing','ready') "
+            "COALESCE((SELECT MAX(p.Prep_Time_Max) FROM Order_Products op "
+            "  JOIN Products p ON p.Id = op.Product_Id WHERE op.Order_Id = o.Id), 0) AS Target "
+            "FROM Orders o WHERE o.Status IN ('received','preparing','ready') "
             "OR (o.Status = 'completed' AND o.Updated_At >= ?) ORDER BY o.Created_At",
             today,
         )
@@ -148,16 +137,16 @@ class SqlAdminRepository(_Base):
         ]
 
     def prep_max(self, product_id: int) -> int:
-        rows = self._query("SELECT Prep_Time_Max FROM dbo.Products WHERE Id = ?", product_id)
+        rows = self._query("SELECT Prep_Time_Max FROM Products WHERE Id = ?", product_id)
         return rows[0][0] if rows else 0
 
     def count_status(self, status: str) -> int:
-        return self._query("SELECT COUNT(*) FROM dbo.Orders WHERE Status = ?", status)[0][0]
+        return self._query("SELECT COUNT(*) FROM Orders WHERE Status = ?", status)[0][0]
 
     def avg_prep_seconds(self, since: datetime) -> int | None:
         row = self._query(
-            "SELECT AVG(CAST(DATEDIFF(SECOND, r.Created_At, d.Created_At) AS FLOAT)) "
-            "FROM dbo.Order_Status_History r JOIN dbo.Order_Status_History d "
+            "SELECT AVG(EXTRACT(EPOCH FROM (d.Created_At - r.Created_At))) "
+            "FROM Order_Status_History r JOIN Order_Status_History d "
             "ON d.Order_Id = r.Order_Id AND d.To_Status = 'ready' "
             "WHERE r.To_Status = 'received' AND d.Created_At >= ?",
             since.replace(tzinfo=None),
@@ -168,7 +157,7 @@ class SqlAdminRepository(_Base):
 
     def orders_page(self, status: str | None, page: int, page_size: int, lang: str) -> dict:
         counts = {s: 0 for s in ALL_STATUSES}
-        for r in self._query("SELECT Status, COUNT(*) AS N FROM dbo.Orders GROUP BY Status"):
+        for r in self._query("SELECT Status, COUNT(*) AS N FROM Orders GROUP BY Status"):
             key = "received" if r.Status == "pending" else r.Status
             counts[key] = counts.get(key, 0) + r.N
         counts["all"] = sum(counts.values())
@@ -176,9 +165,9 @@ class SqlAdminRepository(_Base):
         where, params = ("", [])
         if status and status != "all":
             where, params = ("WHERE Status = ?", [status])
-        total = self._query(f"SELECT COUNT(*) FROM dbo.Orders {where}", *params)[0][0]
+        total = self._query(f"SELECT COUNT(*) FROM Orders {where}", *params)[0][0]
         rows = self._query(
-            f"SELECT {self.ORDER_ROW} FROM dbo.Orders {where} ORDER BY Created_At DESC, Id DESC "
+            f"SELECT {self.ORDER_ROW} FROM Orders {where} ORDER BY Created_At DESC, Id DESC "
             f"OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",
             *params,
             (page - 1) * page_size,
@@ -194,8 +183,8 @@ class SqlAdminRepository(_Base):
 
     def order_detail(self, order_id: int, lang: str) -> dict | None:
         rows = self._query(
-            "SELECT o.*, pc.Code AS Promo FROM dbo.Orders o "
-            "LEFT JOIN dbo.Promo_Codes pc ON pc.Id = o.Promo_Code_Id WHERE o.Id = ?",
+            "SELECT o.*, pc.Code AS Promo FROM Orders o "
+            "LEFT JOIN Promo_Codes pc ON pc.Id = o.Promo_Code_Id WHERE o.Id = ?",
             order_id,
         )
         if not rows:
@@ -203,7 +192,7 @@ class SqlAdminRepository(_Base):
         r = rows[0]
         lines = self.lines_for([order_id], lang)[order_id]
         history = self._query(
-            "SELECT From_Status, To_Status, Created_At FROM dbo.Order_Status_History "
+            "SELECT From_Status, To_Status, Created_At FROM Order_Status_History "
             "WHERE Order_Id = ? ORDER BY Created_At, Id",
             order_id,
         )
@@ -254,7 +243,7 @@ class SqlAdminRepository(_Base):
 
         def period(a, b):
             row = self._query(
-                f"SELECT COALESCE(SUM(Total), 0), COUNT(*) FROM dbo.Orders "
+                f"SELECT COALESCE(SUM(Total), 0), COUNT(*) FROM Orders "
                 f"WHERE {valid} AND Created_At >= ? AND Created_At < ?",
                 a,
                 b,
@@ -271,7 +260,8 @@ class SqlAdminRepository(_Base):
             r.Day: (Decimal(str(r.Revenue)), r.N)
             for r in self._query(
                 f"SELECT CAST(Created_At AS DATE) AS Day, SUM(Total) AS Revenue, COUNT(*) AS N "
-                f"FROM dbo.Orders WHERE {valid} AND Created_At >= ? GROUP BY CAST(Created_At AS DATE)",
+                f"FROM Orders WHERE {valid} AND Created_At >= ? GROUP BY CAST(Created_At AS "
+                "DATE)",
                 start,
             )
         }
@@ -282,25 +272,25 @@ class SqlAdminRepository(_Base):
             series.append({"date": day.isoformat(), "revenue": money(rev), "orders": n})
 
         best = self._query(
-            f"SELECT TOP 5 p.Id, COALESCE(pt.Name, p.Name) AS Name, p.Image, "
+            f"SELECT p.Id, COALESCE(pt.Name, p.Name) AS Name, p.Image, "
             f"SUM(op.Quantity) AS Sold, SUM(op.Quantity * op.Price) AS Revenue "
-            f"FROM dbo.Order_Products op JOIN dbo.Orders o ON o.Id = op.Order_Id "
-            f"JOIN dbo.Products p ON p.Id = op.Product_Id "
-            f"LEFT JOIN dbo.Product_Translations pt ON pt.Product_Id = p.Id AND pt.Lang = ? "
+            f"FROM Order_Products op JOIN Orders o ON o.Id = op.Order_Id "
+            f"JOIN Products p ON p.Id = op.Product_Id "
+            f"LEFT JOIN Product_Translations pt ON pt.Product_Id = p.Id AND pt.Lang = ? "
             f"WHERE o.{valid} AND o.Created_At >= ? "
-            f"GROUP BY p.Id, pt.Name, p.Name, p.Image ORDER BY Sold DESC",
+            f"GROUP BY p.Id, pt.Name, p.Name, p.Image ORDER BY Sold DESC LIMIT 5",
             lang,
             start,
         )
         recent = self._query(
-            f"SELECT TOP 5 {self.ORDER_ROW} FROM dbo.Orders ORDER BY Created_At DESC, Id DESC"
+            f"SELECT {self.ORDER_ROW} FROM Orders ORDER BY Created_At DESC, Id DESC LIMIT 5"
         )
         prep = self.avg_prep_seconds(datetime.combine(start, datetime.min.time(), UTC)) or 0
         prev_prep = (
             self.avg_prep_seconds(datetime.combine(prev_start, datetime.min.time(), UTC)) or prep
         )
         in_kitchen = self._query(
-            "SELECT COUNT(*) FROM dbo.Orders WHERE Status IN ('received', 'preparing')"
+            "SELECT COUNT(*) FROM Orders WHERE Status IN ('received', 'preparing')"
         )[0][0]
         avg_ticket = (revenue / orders) if orders else Decimal("0")
         prev_ticket = (prev_revenue / prev_orders) if prev_orders else Decimal("0")
@@ -337,8 +327,9 @@ class SqlAdminRepository(_Base):
         return [
             {"id": r.Id, "name": r.Name}
             for r in self._query(
-                "SELECT i.Id, COALESCE(it.Name, i.Name) AS Name FROM dbo.Ingredients i "
-                "LEFT JOIN dbo.Ingredient_Translations it ON it.Ingredient_Id = i.Id AND it.Lang = ? "
+                "SELECT i.Id, COALESCE(it.Name, i.Name) AS Name FROM Ingredients i "
+                "LEFT JOIN Ingredient_Translations it ON it.Ingredient_Id = i.Id AND it.Lang = "
+                "? "
                 "WHERE i.Status = 1 ORDER BY Name",
                 lang,
             )
@@ -354,23 +345,23 @@ class SqlAdminRepository(_Base):
             params.append(category)
         if q:
             where.append(
-                "(p.Name LIKE ? OR p.Sku LIKE ? OR EXISTS (SELECT 1 FROM "
-                "dbo.Product_Translations x WHERE x.Product_Id = p.Id AND x.Name LIKE ?))"
+                "(p.Name ILIKE ? OR p.Sku ILIKE ? OR EXISTS (SELECT 1 FROM "
+                "Product_Translations x WHERE x.Product_Id = p.Id AND x.Name ILIKE ?))"
             )
             like = f"%{q}%"
             params += [like, like, like]
         clause = " AND ".join(where)
         base = (
-            "FROM dbo.Products p JOIN dbo.Categories c ON c.Id = p.Category_Id "
-            "LEFT JOIN dbo.Product_Translations pt ON pt.Product_Id = p.Id AND pt.Lang = ? "
-            "LEFT JOIN dbo.Category_Translations ct ON ct.Category_Id = c.Id AND ct.Lang = ? "
+            "FROM Products p JOIN Categories c ON c.Id = p.Category_Id "
+            "LEFT JOIN Product_Translations pt ON pt.Product_Id = p.Id AND pt.Lang = ? "
+            "LEFT JOIN Category_Translations ct ON ct.Category_Id = c.Id AND ct.Lang = ? "
         )
         total = self._query(f"SELECT COUNT(*) {base} WHERE {clause}", *params)[0][0]
         rows = self._query(
             f"SELECT p.Id, p.Sku, COALESCE(pt.Name, p.Name) AS Name, p.Image, c.Id AS CatId, "
             f"c.Slug, COALESCE(ct.Name, c.Name) AS CatName, p.Price, p.Stock, "
             f"p.Low_Stock_Threshold, p.Publish_Status, p.Is_Available, "
-            f"(SELECT COUNT(*) FROM dbo.Product_Ingredients pi WHERE pi.Product_Id = p.Id "
+            f"(SELECT COUNT(*) FROM Product_Ingredients pi WHERE pi.Product_Id = p.Id "
             f"  AND pi.Status = 1) AS Ingredients {base} WHERE {clause} "
             f"ORDER BY c.Sort_Order, p.Id OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",
             *params,
@@ -379,7 +370,7 @@ class SqlAdminRepository(_Base):
         )
         live = self._query(
             "SELECT p.Publish_Status, p.Is_Available, p.Stock, p.Low_Stock_Threshold, c.Slug "
-            "FROM dbo.Products p JOIN dbo.Categories c ON c.Id = p.Category_Id "
+            "FROM Products p JOIN Categories c ON c.Id = p.Category_Id "
             "WHERE p.Status = 1 AND c.Status = 1"
         )
         counts = {"all": len(live)}
@@ -420,7 +411,7 @@ class SqlAdminRepository(_Base):
         }
 
     def product(self, product_id: int) -> dict | None:
-        rows = self._query("SELECT * FROM dbo.Products WHERE Id = ? AND Status = 1", product_id)
+        rows = self._query("SELECT * FROM Products WHERE Id = ? AND Status = 1", product_id)
         if not rows:
             return None
         p = rows[0]
@@ -428,7 +419,7 @@ class SqlAdminRepository(_Base):
             lang: {"name": p.Name, "description": p.Description or ""} for lang in LANGS
         }
         for t in self._query(
-            "SELECT Lang, Name, Description FROM dbo.Product_Translations WHERE Product_Id = ?",
+            "SELECT Lang, Name, Description FROM Product_Translations WHERE Product_Id = ?",
             product_id,
         ):
             translations[t.Lang] = {"name": t.Name, "description": t.Description or ""}
@@ -444,8 +435,8 @@ class SqlAdminRepository(_Base):
             }
             for r in self._query(
                 "SELECT pi.Id, pi.Ingredient_Id, pi.Default_Ingredients, pi.Max_Ingredients, "
-                "pi.Is_Removable, i.Name, i.Extra_Price FROM dbo.Product_Ingredients pi "
-                "JOIN dbo.Ingredients i ON i.Id = pi.Ingredient_Id "
+                "pi.Is_Removable, i.Name, i.Extra_Price FROM Product_Ingredients pi "
+                "JOIN Ingredients i ON i.Id = pi.Ingredient_Id "
                 "WHERE pi.Product_Id = ? AND pi.Status = 1 ORDER BY pi.Sort_Order, pi.Id",
                 product_id,
             )
@@ -475,7 +466,7 @@ class SqlAdminRepository(_Base):
         with self._tx() as cur:
             if (
                 cur.execute(
-                    "SELECT 1 FROM dbo.Categories WHERE Id = ? AND Status = 1", data["categoryId"]
+                    "SELECT 1 FROM Categories WHERE Id = ? AND Status = 1", data["categoryId"]
                 ).fetchone()
                 is None
             ):
@@ -498,23 +489,24 @@ class SqlAdminRepository(_Base):
             )
             if product_id is None:
                 product_id = cur.execute(
-                    "INSERT INTO dbo.Products (Category_Id, Name, Description, Price, Cost, Stock, "
+                    "INSERT INTO Products (Category_Id, Name, Description, Price, Cost, Stock, "
                     "Low_Stock_Threshold, Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, "
-                    "Is_Featured, Allow_Customization, Publish_Status, Status) OUTPUT INSERTED.Id "
-                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)",
+                    "Is_Featured, Allow_Customization, Publish_Status, Status) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1) RETURNING Id",
                     *values,
                 ).fetchone()[0]
                 cur.execute(
-                    "UPDATE dbo.Products SET Sku = CONCAT('SKU-', RIGHT(CONCAT('0000', Id), 4)) "
+                    "UPDATE Products SET Sku = CONCAT('SKU-', RIGHT(CONCAT('0000', Id), 4)) "
                     "WHERE Id = ?",
                     product_id,
                 )
             else:
                 updated = cur.execute(
-                    "UPDATE dbo.Products SET Category_Id=?, Name=?, Description=?, Price=?, Cost=?, "
+                    "UPDATE Products SET Category_Id=?, Name=?, Description=?, Price=?, "
+                    "Cost=?, "
                     "Stock=?, Low_Stock_Threshold=?, Prep_Time_Min=?, Prep_Time_Max=?, Calories=?, "
                     "Is_Available=?, Is_Featured=?, Allow_Customization=?, Publish_Status=?, "
-                    "Updated_At=SYSUTCDATETIME() WHERE Id = ? AND Status = 1",
+                    "Updated_At=now() WHERE Id = ? AND Status = 1",
                     *values,
                     product_id,
                 ).rowcount
@@ -523,15 +515,11 @@ class SqlAdminRepository(_Base):
 
             for lang, text in (("en", en), ("es", es)):
                 cur.execute(
-                    "MERGE dbo.Product_Translations AS t USING (SELECT ? AS P, ? AS L) AS s "
-                    "ON t.Product_Id = s.P AND t.Lang = s.L "
-                    "WHEN MATCHED THEN UPDATE SET Name = ?, Description = ? "
-                    "WHEN NOT MATCHED THEN INSERT (Product_Id, Lang, Name, Description) "
-                    "VALUES (s.P, s.L, ?, ?);",
+                    "INSERT INTO Product_Translations (Product_Id, Lang, Name, Description) "
+                    "VALUES (?, ?, ?, ?) ON CONFLICT (Product_Id, Lang) DO UPDATE "
+                    "SET Name = EXCLUDED.Name, Description = EXCLUDED.Description",
                     product_id,
                     lang,
-                    text["name"],
-                    text["description"],
                     text["name"],
                     text["description"],
                 )
@@ -545,16 +533,16 @@ class SqlAdminRepository(_Base):
         existing = [
             r.Id
             for r in cur.execute(
-                "SELECT Id FROM dbo.Product_Ingredients WHERE Product_Id = ? AND Status = 1",
+                "SELECT Id FROM Product_Ingredients WHERE Product_Id = ? AND Status = 1",
                 product_id,
             ).fetchall()
         ]
         for gone in set(existing) - set(keep):
-            cur.execute("UPDATE dbo.Product_Ingredients SET Status = 0 WHERE Id = ?", gone)
+            cur.execute("UPDATE Product_Ingredients SET Status = 0 WHERE Id = ?", gone)
         for index, row in enumerate(rows):
             if (
                 cur.execute(
-                    "SELECT 1 FROM dbo.Ingredients WHERE Id = ? AND Status = 1", row["ingredientId"]
+                    "SELECT 1 FROM Ingredients WHERE Id = ? AND Status = 1", row["ingredientId"]
                 ).fetchone()
                 is None
             ):
@@ -562,7 +550,8 @@ class SqlAdminRepository(_Base):
             args = (row["default"], row["max"], int(row["removable"]), index + 1)
             if row.get("id") and row["id"] in existing:
                 cur.execute(
-                    "UPDATE dbo.Product_Ingredients SET Ingredient_Id = ?, Default_Ingredients = ?, "
+                    "UPDATE Product_Ingredients SET Ingredient_Id = ?, Default_Ingredients = "
+                    "?, "
                     "Max_Ingredients = ?, Is_Removable = ?, Sort_Order = ? WHERE Id = ?",
                     row["ingredientId"],
                     *args,
@@ -570,7 +559,7 @@ class SqlAdminRepository(_Base):
                 )
             else:
                 cur.execute(
-                    "INSERT INTO dbo.Product_Ingredients (Product_Id, Ingredient_Id, "
+                    "INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, "
                     "Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order) "
                     "VALUES (?,?,?,?,?,?)",
                     product_id,
@@ -579,7 +568,7 @@ class SqlAdminRepository(_Base):
                 )
             # Extra price lives on the shared Ingredients row.
             cur.execute(
-                "UPDATE dbo.Ingredients SET Extra_Price = ? WHERE Id = ?",
+                "UPDATE Ingredients SET Extra_Price = ? WHERE Id = ?",
                 row["extraPrice"],
                 row["ingredientId"],
             )
@@ -587,7 +576,7 @@ class SqlAdminRepository(_Base):
     def set_available(self, product_id: int, value: bool) -> None:
         with self._tx() as cur:
             n = cur.execute(
-                "UPDATE dbo.Products SET Is_Available = ?, Updated_At = SYSUTCDATETIME() "
+                "UPDATE Products SET Is_Available = ?, Updated_At = now() "
                 "WHERE Id = ? AND Status = 1",
                 int(value),
                 product_id,
@@ -598,8 +587,7 @@ class SqlAdminRepository(_Base):
     def soft_delete(self, product_id: int) -> None:
         with self._tx() as cur:
             n = cur.execute(
-                "UPDATE dbo.Products SET Status = 0, Updated_At = SYSUTCDATETIME() "
-                "WHERE Id = ? AND Status = 1",
+                "UPDATE Products SET Status = 0, Updated_At = now() WHERE Id = ? AND Status = 1",
                 product_id,
             ).rowcount
             if n == 0:
@@ -608,8 +596,7 @@ class SqlAdminRepository(_Base):
     def set_image(self, product_id: int, url: str) -> None:
         with self._tx() as cur:
             n = cur.execute(
-                "UPDATE dbo.Products SET Image = ?, Updated_At = SYSUTCDATETIME() "
-                "WHERE Id = ? AND Status = 1",
+                "UPDATE Products SET Image = ?, Updated_At = now() WHERE Id = ? AND Status = 1",
                 url,
                 product_id,
             ).rowcount

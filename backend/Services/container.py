@@ -33,6 +33,25 @@ class Services:
     account: AccountService | None = None
 
 
+def _wire_core(
+    config: Config,
+    catalog: CatalogRepository,
+    orders: OrderRepository,
+    gateway: PaymentGateway | None,
+    users: UserRepository | None,
+    google: GoogleVerifier | None,
+) -> tuple[CheckoutService, PaymentService | None, AuthService | None]:
+    """Checkout, payments and auth. Card payments are enabled only when both Stripe keys are
+    configured or a gateway is injected; Google sign-in only with a client id or a verifier."""
+    if gateway is None and config.payments_enabled:
+        gateway = StripeGateway(config.stripe_secret_key, config.stripe_webhook_secret)
+    payments = PaymentService(gateway, orders) if gateway is not None else None
+    if google is None and config.google_client_id:
+        google = GoogleTokenVerifier(config.google_client_id)
+    auth = AuthService(google, users) if users is not None and google is not None else None
+    return CheckoutService(config, catalog, orders, payments), payments, auth
+
+
 def build_services(
     config: Config,
     catalog: CatalogRepository,
@@ -43,15 +62,8 @@ def build_services(
 ) -> Services:
     """Wire the services around real (or fake) repositories. Card payments are enabled only when
     both Stripe keys are configured or a gateway is injected."""
-    if gateway is None and config.payments_enabled:
-        gateway = StripeGateway(config.stripe_secret_key, config.stripe_webhook_secret)
-    payments = PaymentService(gateway, orders) if gateway is not None else None
-    if google is None and config.google_client_id:
-        google = GoogleTokenVerifier(config.google_client_id)
-    auth = AuthService(google, users) if users is not None and google is not None else None
-    return Services(
-        checkout=CheckoutService(config, catalog, orders, payments), payments=payments, auth=auth
-    )
+    checkout, payments, auth = _wire_core(config, catalog, orders, gateway, users, google)
+    return Services(checkout=checkout, payments=payments, auth=auth)
 
 
 def build_sql_services(config: Config) -> Services:
@@ -66,10 +78,16 @@ def build_sql_services(config: Config) -> Services:
     )
 
     orders = SqlOrderRepository()
-    services = build_services(config, SqlCatalogRepository(), orders, users=SqlAccountRepository())
-    repo = SqlPublicRepository()
-    services.admin = AdminService(repo, orders, services.payments, BlobStorage.from_env())
-    services.business = BusinessService(SqlBusinessRepository(), config)
-    services.public = PublicService(repo, config, payments_enabled=services.payments is not None)
-    services.account = AccountService(SqlAccountRepository())
-    return services
+    public_repo = SqlPublicRepository()
+    checkout, payments, auth = _wire_core(
+        config, SqlCatalogRepository(), orders, None, SqlAccountRepository(), None
+    )
+    return Services(
+        checkout=checkout,
+        payments=payments,
+        auth=auth,
+        admin=AdminService(public_repo, orders, payments, BlobStorage.from_env()),
+        business=BusinessService(SqlBusinessRepository(), config),
+        public=PublicService(public_repo, config, payments_enabled=payments is not None),
+        account=AccountService(SqlAccountRepository()),
+    )

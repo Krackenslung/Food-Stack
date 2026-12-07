@@ -30,11 +30,13 @@
       "ingredients": "Ingredients",
       "customers": "Customers",
       "reports": "Reports",
-      "store": "View store"
+      "store": "View store",
+      "deliveries": "Deliveries"
     },
     "roles": {
       "admin": "Administrator",
-      "staff": "Staff"
+      "staff": "Staff",
+      "driver": "Delivery driver"
     },
     "logout": "Log out"
   },
@@ -446,6 +448,12 @@
     "REORDER_INVALID": "The order couldn't be saved. Reload the page and try again.",
     "SEGMENT_INVALID": "That customer segment isn't supported.",
     "RANGE_INVALID": "That date range isn't supported."
+  },
+  "driver": {
+    "title": "Deliveries",
+    "subtitle": "Your delivery orders will show up here.",
+    "emptyTitle": "No deliveries yet",
+    "emptyBody": "Order assignment isn't available yet. Check back soon."
   },
   "kitchen": {
     "subtitle": "Live tickets · refreshes every 10 seconds",

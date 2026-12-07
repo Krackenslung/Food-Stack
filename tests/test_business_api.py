@@ -1,6 +1,6 @@
 """HTTP tests of the admin Categories / Ingredients / Customers / Reports API (scratch DB only).
 
-Skipped unless TEST_DATABASE names a local scratch database (see test_sql_repositories.py).
+Skipped unless TEST_DATABASE_URL points to a scratch database (see test_sql_repositories.py).
 """
 
 import os
@@ -17,9 +17,10 @@ from backend.Infrastructure.sql_business import SqlBusinessRepository
 from backend.Infrastructure.sql_repositories import SqlUserRepository
 from backend.Security.Auth import generate_token
 from backend.Services.container import build_sql_services
+from tests.conftest import require_scratch
 
-DATABASE = os.getenv("TEST_DATABASE")
-pytestmark = pytest.mark.skipif(not DATABASE, reason="TEST_DATABASE is not set")
+DATABASE = os.getenv("TEST_DATABASE_URL")
+pytestmark = pytest.mark.skipif(not DATABASE, reason="TEST_DATABASE_URL is not set")
 
 PLACED: list[int] = []
 CONTACT = {"name": "Ana García", "phone": "+16195550148", "email": "ana@example.com"}
@@ -27,9 +28,7 @@ CONTACT = {"name": "Ana García", "phone": "+16195550148", "email": "ana@example
 
 @pytest.fixture(autouse=True)
 def scratch(monkeypatch):
-    if "scratch" not in (DATABASE or "").lower():
-        pytest.exit("TEST_DATABASE must be a scratch database (its name must contain 'scratch').")
-    monkeypatch.setenv("DATABASE", DATABASE)
+    monkeypatch.setenv("DATABASE_URL", require_scratch(DATABASE))
 
 
 @pytest.fixture
@@ -172,7 +171,7 @@ def test_category_create_update_reorder_and_validation(api, admin):
     api.post("/api/admin/categories/reorder", json={"ids": ids}, headers=admin)
     # There is no delete endpoint (categories are never removed): retire the test row directly.
     with SqlBusinessRepository()._tx() as cur:
-        cur.execute("UPDATE dbo.Categories SET Status = 0 WHERE Id = ?", category["id"])
+        cur.execute("UPDATE Categories SET Status = 0 WHERE Id = ?", category["id"])
 
 
 def test_ingredient_inventory_states_crud_and_soft_delete(api, admin):

@@ -4,5 +4,6 @@ import type { Role } from '../../lib/auth'
 export const HOME_BY_ROLE: Record<Role, string> = {
   customer: '/',
   staff: '/kitchen',
+  driver: '/driver',
   admin: '/admin',
 }

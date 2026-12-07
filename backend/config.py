@@ -14,10 +14,7 @@ from backend.store_hours import HoursError, parse_hours
 load_dotenv()
 
 REQUIRED_IN_PRODUCTION = (
-    "SQL_SERVER",
-    "DATABASE",
-    "SQL_USER",
-    "SQL_PASSWORD",
+    "DATABASE_URL",
     "JWT_SECRET_KEY",
     "FLASK_SECRET_KEY",
 )

@@ -8,6 +8,7 @@ import {
   Package,
   Receipt,
   Sliders,
+  Truck,
   Users,
   Utensils,
   Zap,
@@ -36,6 +37,16 @@ function buildGroups(
   // Staff only work the kitchen board.
   if (role === 'staff') {
     return [{ title: t('admin.groups.overview'), items: [kitchen] }]
+  }
+
+  // Drivers only see their deliveries.
+  if (role === 'driver') {
+    return [
+      {
+        title: t('admin.groups.overview'),
+        items: [{ to: '/driver', label: t('admin.items.deliveries'), icon: Truck }],
+      },
+    ]
   }
 
   return [
@@ -71,7 +82,8 @@ export function AdminLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const role: Role = user?.role ?? 'staff'
-  const { data: board } = useKitchenBoard()
+  // The kitchen endpoint is staff/admin only; a driver would just get a 403.
+  const { data: board } = useKitchenBoard(role !== 'driver')
   const kitchenCount = board ? board.columns.received.length : 0
 
   return (
@@ -82,7 +94,7 @@ export function AdminLayout() {
         user={{
           initials: initialsOf(user),
           name: user ? `${user.name} ${user.lastname}`.trim() : '',
-          roleLabel: t(role === 'admin' ? 'admin.roles.admin' : 'admin.roles.staff'),
+          roleLabel: t(`admin.roles.${role === 'customer' ? 'staff' : role}`),
         }}
         logoutLabel={t('admin.logout')}
         onLogout={() => {

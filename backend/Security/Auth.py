@@ -15,7 +15,7 @@ def generate_token(user_id, role):
         "user_id": user_id,
         "role": role,
         "exp": datetime.datetime.utcnow() + datetime.timedelta(minutes=TOKEN_DURATION_MINUTES),
-        "iat": datetime.datetime.utcnow()
+        "iat": datetime.datetime.utcnow(),
     }
     return jwt.encode(payload, SECRET_KEY, algorithm="HS256")
 
@@ -51,10 +51,7 @@ def require_auth(f):
         token = _read_auth_token()
 
         if not token:
-            return jsonify({
-                "status": 1,
-                "errorMessage": "Not authenticated"
-            }), 401
+            return jsonify({"status": 1, "errorMessage": "Not authenticated"}), 401
 
         try:
             decoded = decode_token(token)
@@ -62,26 +59,14 @@ def require_auth(f):
             request.user_role = str(decoded.get("role") or "").lower()
 
             if not request.user_id:
-                return jsonify({
-                    "status": 1,
-                    "errorMessage": "Invalid Session"
-                }), 401
+                return jsonify({"status": 1, "errorMessage": "Invalid Session"}), 401
 
         except ExpiredSignatureError:
-            return jsonify({
-                "status": 1,
-                "errorMessage": "Session Expired"
-            }), 401
+            return jsonify({"status": 1, "errorMessage": "Session Expired"}), 401
         except InvalidTokenError:
-            return jsonify({
-                "status": 1,
-                "errorMessage": "Invalid Session"
-            }), 401
+            return jsonify({"status": 1, "errorMessage": "Invalid Session"}), 401
         except Exception:
-            return jsonify({
-                "status": 1,
-                "errorMessage": "Authentication error"
-            }), 401
+            return jsonify({"status": 1, "errorMessage": "Authentication error"}), 401
 
         return f(*args, **kwargs)
 
@@ -96,10 +81,7 @@ def require_roles(*allowed_roles):
         def wrapper(*args, **kwargs):
             current_role = str(getattr(request, "user_role", "") or "").lower()
             if current_role not in normalized_roles:
-                return jsonify({
-                    "status": 1,
-                    "errorMessage": "Forbidden"
-                }), 403
+                return jsonify({"status": 1, "errorMessage": "Forbidden"}), 403
             return f(*args, **kwargs)
 
         return wrapper

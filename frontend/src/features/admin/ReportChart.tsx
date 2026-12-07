@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Report } from '../../lib/api/types'
-import { useMoney } from '../shared/queries'
+import { useCurrency, useMoney } from '../shared/queries'
 import { niceMax } from './RevenueChart'
 import './ReportChart.css'
 
@@ -16,6 +16,7 @@ type Props = {
 export function ReportChart({ series, peakDate, locale }: Props) {
   const { t } = useTranslation()
   const money = useMoney()
+  const currency = useCurrency()
   const [active, setActive] = useState<number | null>(null)
 
   const top = niceMax(Math.max(...series.map((point) => Number(point.revenue))))
@@ -24,7 +25,7 @@ export function ReportChart({ series, peakDate, locale }: Props) {
     notation: 'compact',
     maximumFractionDigits: 1,
     style: 'currency',
-    currency: 'USD',
+    currency,
   })
   // Thin the x labels so they never touch: about 14 labels at most.
   const every = Math.max(1, Math.ceil(series.length / 14))

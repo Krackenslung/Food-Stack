@@ -44,10 +44,15 @@ export function useQuote(args: {
   })
 }
 
+/** Store currency from `GET /store`; 'USD' only until the store info has loaded. */
+export function useCurrency(): string {
+  const { data: store } = useStoreInfo()
+  return store?.currency ?? 'USD'
+}
+
 /** Money formatter bound to the active language and the store currency. */
 export function useMoney() {
   const { language } = useLanguage()
-  const { data: store } = useStoreInfo()
-  const currency = store?.currency ?? 'USD'
+  const currency = useCurrency()
   return (amount: number | string) => formatMoney(amount, language, currency)
 }

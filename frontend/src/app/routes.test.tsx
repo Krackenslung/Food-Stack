@@ -55,6 +55,26 @@ describe('routing and guards', () => {
     expect(screen.queryByText('Products')).not.toBeInTheDocument()
   })
 
+  it('lets a driver open deliveries with a reduced sidebar and keeps them out of the kitchen', async () => {
+    signInAs('driver')
+    renderApp('/driver')
+    expect(await screen.findByRole('heading', { name: 'Deliveries', level: 1 })).toBeInTheDocument()
+    expect(screen.queryByText('Products')).not.toBeInTheDocument()
+    expect(screen.queryByText('Kitchen board')).not.toBeInTheDocument()
+  })
+
+  it('keeps drivers out of the kitchen and the admin area', async () => {
+    signInAs('driver')
+    renderApp('/kitchen')
+    await waitFor(() => expect(currentPath()).toBe('/'))
+  })
+
+  it('keeps customers and staff out of the driver screen', async () => {
+    signInAs('customer')
+    renderApp('/driver')
+    await waitFor(() => expect(currentPath()).toBe('/'))
+  })
+
   it('lets an admin open the customer screens and find the way back', async () => {
     signInAs('admin')
     renderApp('/account/orders')

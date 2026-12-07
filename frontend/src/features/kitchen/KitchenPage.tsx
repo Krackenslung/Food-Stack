@@ -28,11 +28,12 @@ const COLUMNS: KitchenStatus[] = ['received', 'preparing', 'ready', 'completed']
 const POLL_MS = 10_000
 
 /** Shared with the admin sidebar badge so both use one polled request. */
-export function useKitchenBoard() {
+export function useKitchenBoard(enabled = true) {
   return useQuery({
     queryKey: ['kitchen'],
     queryFn: api.kitchen,
     refetchInterval: POLL_MS,
+    enabled,
   })
 }
 
