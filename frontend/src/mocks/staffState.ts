@@ -5,7 +5,7 @@
  * in the real schema. Table state is derived from the orders linked to the table, so the kitchen
  * display, the floor and the point of sale always agree.
  */
-import type { OrderHistoryEntry, OrderStatus } from '../lib/api/types'
+import type { OrderHistoryEntry, OrderStatus, Quote } from '../lib/api/types'
 import { db } from './db'
 import type { MockApproval, MockOrder, MockStaff, MockTable } from './db'
 import { consumeStock, ensureDemoOrders } from './orders'
@@ -26,12 +26,13 @@ type NewOrder = {
   table?: number
   posWaiting?: MockOrder['posWaiting']
   consumeStock?: boolean
+  quote?: Quote
 }
 
 /** Append an order to `orders` (the caller saves). Same shape as the seeded kitchen orders. */
 export function pushOrder(orders: MockOrder[], spec: NewOrder, now = Date.now()): MockOrder {
   const items = spec.items.map((item) => ({ ...item, ingredients: [] }))
-  const quote = quoteCart(items, 'pickup', undefined, false)
+  const quote = spec.quote ?? quoteCart(items, 'pickup', undefined, false)
   const createdAt = now - spec.minutesAgo * 60_000
 
   const history: OrderHistoryEntry[] = []

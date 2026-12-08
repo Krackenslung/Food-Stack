@@ -530,6 +530,8 @@ export type PosPaymentMethod = 'cash' | 'card' | 'payLink'
 export type PosChargeRequest = {
   items: { productId: number; quantity: number }[]
   method: PosPaymentMethod
+  /** Total shown at confirmation. MSW rejects a different current total before creating an order. */
+  expectedTotal: string
 }
 
 export type PosChargeResult = { orderId: number; orderNumber: string; total: string }

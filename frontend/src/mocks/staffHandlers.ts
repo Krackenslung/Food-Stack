@@ -14,6 +14,7 @@ import type {
   PosChargeRequest,
   PosPaymentMethod,
   PosWaitingItem,
+  Quote,
   ShiftOverview,
   TableDetail,
   TableLineStatus,
@@ -245,15 +246,20 @@ export const staffHandlers = [
   http.post(route('/staff/pos/charge'), async ({ request }) => {
     const access = guard(STAFF)
     if (access.error) return access.error
-    const body = (await request.json().catch(() => ({}))) as Partial<PosChargeRequest>
-    const items = validItems(body.items)
+    const body = (await request.json().catch(() => null)) as Partial<PosChargeRequest> | null
+    const items = validItems(body?.items)
     if (!items || items.length === 0) return fail('The order is empty.', 'CART_EMPTY', 422)
-    const method = body.method as PosPaymentMethod
+    const method = body?.method as PosPaymentMethod
     if (!['cash', 'card', 'payLink'].includes(method)) {
       return fail('Unknown payment method.', 'VALIDATION_ERROR', 422)
     }
+    const expectedTotal = body?.expectedTotal
+    if (typeof expectedTotal !== 'string' || !/^\d+\.\d{2}$/.test(expectedTotal)) {
+      return fail('A confirmed total is required.', 'VALIDATION_ERROR', 422)
+    }
+    let quote: Quote
     try {
-      quoteCart(
+      quote = quoteCart(
         items.map((item) => ({ ...item, ingredients: [] })),
         'pickup',
         undefined,
@@ -262,10 +268,14 @@ export const staffHandlers = [
     } catch (error) {
       return validationFailure(error)
     }
+    if (quote.total !== expectedTotal) {
+      return fail('The quote changed. Confirm the new total.', 'POS_QUOTE_CHANGED', 409)
+    }
     ensureStaff()
     const orders = db.orders()
     const order = pushOrder(orders, {
       items,
+      quote,
       name: 'Walk-in customer',
       status: 'received',
       minutesAgo: 0,

@@ -15,8 +15,14 @@ import {
   Stepper,
   Trash,
 } from '../../design-system'
+import { ApiError } from '../../lib/api-client'
 import { api } from '../../lib/api/endpoints'
-import type { MenuProduct, PosPaymentMethod, PosWaitingItem } from '../../lib/api/types'
+import type {
+  MenuProduct,
+  PosChargeRequest,
+  PosPaymentMethod,
+  PosWaitingItem,
+} from '../../lib/api/types'
 import { PageHeader, SearchBox } from '../admin/shared/AdminParts'
 import { apiErrorMessage } from '../shared/helpers'
 import { useMenu, useMoney } from '../shared/queries'
@@ -61,6 +67,7 @@ export function PosPage() {
         fulfillmentType: 'pickup',
       }),
     enabled: items.length > 0,
+    staleTime: 0,
     retry: false,
   })
   // The public menu hides sold-out products; the 86'd list brings them back as disabled tiles.
@@ -89,8 +96,7 @@ export function PosPage() {
       : undefined
 
   const charge = useMutation({
-    mutationFn: (snapshot: { items: PosItem[]; method: PosPaymentMethod }) =>
-      api.posCharge(snapshot),
+    mutationFn: api.posCharge,
     onSuccess: (result, snapshot) => {
       toast.show(t('pos.charged', { number: result.orderNumber, total: money(result.total) }))
       // Keep anything added while the charge was in flight.
@@ -98,7 +104,15 @@ export function PosPage() {
       setOrder((current) => (basketKeyOf(toItems(current)) === charged ? {} : current))
       refresh()
     },
-    onError: (failure) => toast.show(apiErrorMessage(failure, t)),
+    onError: async (failure, snapshot: PosChargeRequest) => {
+      toast.show(apiErrorMessage(failure, t))
+      if (failure instanceof ApiError && failure.errorCode === 'POS_QUOTE_CHANGED') {
+        await queryClient.invalidateQueries({
+          queryKey: ['pos-quote', basketKeyOf(snapshot.items)],
+          exact: true,
+        })
+      }
+    },
   })
 
   const collect = useMutation({
@@ -350,7 +364,11 @@ export function PosPage() {
           size="L"
           icon={ArrowRight}
           disabled={!canCharge}
-          onClick={() => charge.mutate({ items, method })}
+          onClick={() => {
+            if (usableQuote && canCharge) {
+              charge.mutate({ items, method, expectedTotal: usableQuote.total })
+            }
+          }}
           className="fs-pos__charge"
         >
           {usableQuote

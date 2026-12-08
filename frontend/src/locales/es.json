@@ -443,6 +443,7 @@
     "EMAIL_TAKEN": "Ese correo ya está registrado. Intenta iniciar sesión.",
     "STORE_CLOSED": "La tienda está cerrada por ahora.",
     "CART_EMPTY": "Tu carrito está vacío.",
+    "POS_QUOTE_CHANGED": "El total cambió. Revisa y confirma el importe actualizado.",
     "DELIVERY_ADDRESS_REQUIRED": "Escribe una dirección de entrega.",
     "PAYMENT_METHOD_UNAVAILABLE": "Ese método de pago aún no está disponible.",
     "PRODUCT_NOT_FOUND": "Uno de los productos ya no está en el menú.",

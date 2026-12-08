@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
+import { db } from '../../mocks/db'
 import { quoteCart } from '../../mocks/pricing'
 import { server } from '../../test/msw'
 import { setupMockApi } from '../../test/msw'
@@ -277,7 +278,63 @@ describe('point of sale quote binding (S2)', () => {
     )
     await userEvent.click(chargeButton())
     await waitFor(() => expect(charged).toBeDefined())
-    expect(charged).toEqual({ items: last, method: 'cash' })
+    expect(charged).toEqual({ items: last, method: 'cash', expectedTotal: shownTotal?.slice(1) })
+  })
+
+  it('requests a new quote when returning to a previously priced basket', async () => {
+    signInAs('staff')
+    const pending = gateQuotes()
+    renderApp('/staff/pos')
+    await userEvent.click(
+      await screen.findByRole('button', { name: /^Overkill Double Burger/ }, { timeout: 4000 }),
+    )
+    await waitFor(() => expect(pending).toHaveLength(1))
+    pending[0].release()
+    expect(await screen.findByRole('button', { name: 'Charge $15.65' })).toBeEnabled()
+
+    await userEvent.click(screen.getByRole('button', { name: /^Chicken Burrito/ }))
+    await waitFor(() => expect(pending).toHaveLength(2))
+    pending[1].release()
+    await waitFor(() => expect(chargeButton()).toBeEnabled())
+
+    db.saveProducts(
+      db.products().map((product) => (product.id === 1 ? { ...product, price: '22.99' } : product)),
+    )
+    await userEvent.click(screen.getAllByRole('button', { name: /^Decrease/ })[1])
+    expect(chargeButton()).toBeDisabled()
+    expect(total()).toBe('–')
+    await waitFor(() => expect(pending).toHaveLength(3))
+    pending[2].release()
+    expect(await screen.findByRole('button', { name: 'Charge $26.45' })).toBeEnabled()
+  })
+
+  it('rejects a price change at charge time and requires confirmation of the new total', async () => {
+    signInAs('staff')
+    renderApp('/staff/pos')
+    await screen.findByText('Bill requested', {}, { timeout: 4000 })
+    await userEvent.click(screen.getByRole('button', { name: /^Overkill Double Burger/ }))
+    const charge = await screen.findByRole('button', { name: 'Charge $15.65' })
+    db.saveProducts(
+      db.products().map((product) => (product.id === 1 ? { ...product, price: '22.99' } : product)),
+    )
+    const previousOrders = db.orders()
+    const previousProducts = db.products()
+
+    await userEvent.click(charge)
+
+    expect(
+      await screen.findByText('The total changed. Review and confirm the updated amount.'),
+    ).toBeInTheDocument()
+    const updatedCharge = await screen.findByRole('button', { name: 'Charge $26.45' })
+    await waitFor(() => expect(updatedCharge).toBeEnabled())
+    expect(db.orders()).toEqual(previousOrders)
+    expect(db.products()).toEqual(previousProducts)
+
+    await userEvent.click(updatedCharge)
+    expect(await screen.findByText(/charged.*\$26\.45/)).toBeInTheDocument()
+    const orders = db.orders()
+    expect(orders).toHaveLength(previousOrders.length + 1)
+    expect(orders.at(-1)?.quote.total).toBe('26.45')
   })
 
   it('keeps Charge disabled when the quote fails', async () => {
