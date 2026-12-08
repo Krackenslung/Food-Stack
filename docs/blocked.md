@@ -39,3 +39,16 @@ Nothing here was decided by the agents. Each row says what is blocked, why, and 
 | Real Google Geocoding/Routes and Uber Direct sandbox runs (request and webhook shapes follow public docs only) | Real provider calls are a hard limit | Accounts, keys and authorization |
 | Driver `rating` mismatch: Lot 2 mock returns 4.9, Flask returns 0 | Ratings are out of scope; changing the Lot 2 mock was not part of Lot 7 | Decision: hide the rating, or keep it presentation-only |
 | Rider records: no admin screen creates `Riders` rows; Flask creates one for a `driver` user on first use only as coded in `sql_delivery.py` (unverified) | No Figma frame for rider management | Design and scope decision |
+
+## Found in the Round 2 audit remediation (see `docs/audit-remediation.md`)
+
+| Item | Why | What unblocks it |
+|---|---|---|
+| P1.3 rate limiter behind the App Service proxy (unchanged; see the row above) | Which proxy headers to trust depends on the real Azure topology; auth-adjacent | Martín/JL: ProxyFix with an agreed hop count, gateway limiting, or `RATE_LIMIT_ENABLED=0` until then. Before merging to `main` |
+| Delivery of unpaid orders (`pay_at_counter`, `unpaid`): dispatch now refuses them (409 `DELIVERY_ORDER_NOT_ELIGIBLE`) as an interim rule | Pay on delivery is blocked, so such an order dead-ended at the driver | Payment policy for delivery orders (pay on delivery, CoDi, MXN) |
+| Rider eligibility without a fresh location (excluded when store coordinates are set; documented by a test, not changed) | Dispatch rule; the SPA now sends location, but denial or missing GPS still excludes the rider | Decision: keep, or rank riders without a position last |
+| Stuck "pending courier" reservation (Uber call failed or timed out): only an automatic re-dispatch retries it (same idempotency key); no staff path cancels it and hands it to an own rider | Cancelling blindly after an ambiguous timeout can leave a live Uber courier | Decision on a reconcile/cancel action, plus an Uber sandbox run |
+| Uber `idempotency_key` body field and webhook `id` dedupe follow the public docs only | Real provider calls are a hard limit | Uber Direct sandbox account and authorization |
+| Colour contrast on new screens (S1 filters 2.48:1, D2 CTA 2.75:1, dark sidebar 2.31:1) | Figma tokens; same as the open Roadmap item | Design decision on token pairs |
+| Line endings: worktree CRLF from system `core.autocrlf=true` makes the literal `npm run format:check` fail locally (CI unaffected) | A `.gitattributes` affects every clone | Decision: add `* text=auto eol=lf`, or `core.autocrlf=input` per machine |
+| Multi-connection test of the `FOR UPDATE` dispatch and webhook locks; migration 013 including the new `Provider_Event_Id` | Needs a database | Authorized Neon scratch branch |

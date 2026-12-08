@@ -126,3 +126,35 @@ SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is f
 | 7 Delivery dispatch | `5c721d1` | coded, passing on fakes and fake HTTP; migration 013 never applied |
 
 End-to-end verification against real services: none, for any lot.
+
+## Round 2: audit remediation (Codex audit of `94cd24c`)
+
+Full matrix of the 16 findings, root causes, files and tests: [audit-remediation.md](audit-remediation.md). Blocked decisions: [blocked.md](blocked.md). Lot commits 0–7 were not rewritten.
+
+| SHA | Commit |
+|---|---|
+| `b5d6183` | delivery dispatch consistency and promo validation (P1.5–P1.8, P2.3 backend) |
+| `944f207` | stale POS quote and staff label-in-name (P1.2, P2.2 names) |
+| `88749f0` | mobile signup overflow at 390px (P2.1) |
+| `e004807` | WhatsApp screen tests under full-suite load (P1.1) |
+| `2d90484` | demo-only gating, driver location, W5 states, print pages (P1.4, P1.6 frontend, P2.5, P3.1, P3.3) |
+| `c12bd35` | MSW quote and checkout read the admin promo codes (P2.3 mock) |
+| `5b7ba33` | Playwright regression coverage on the mock API |
+| next commit | remediation docs (P3.2) |
+
+### Round 2 verification (at `5b7ba33`, run by Opus; Node 24.15.0, Python 3.11.9)
+
+| Check | Before (audit of `94cd24c`) | After Round 2 |
+|---|---|---|
+| `ruff check .` | pass | pass |
+| `ruff format --check .` | pass (83 files) | pass (83 files) |
+| `pytest` | 398 passed, 35 skipped | **425 passed, 37 skipped** (+2 skips: new SQL tests, no `TEST_DATABASE_URL`) |
+| `npm run lint` | pass | pass |
+| `npm run typecheck` | pass | pass |
+| `npm run format:check` (literal) | fails on CRLF files (env) | fails on 152 CRLF-only files (env, see audit-remediation.md) |
+| `npx prettier --check --end-of-line auto .` | pass | pass |
+| `npm test` | 180/181 twice (Codex), 181 (Claude) | **207/207 in 19 files, three consecutive runs** |
+| `npm run build` | pass (chunk-size warning) | pass (same warning) |
+| `npm run e2e` (MSW, Chrome) | 26 passed, 1 skipped | **51 passed, 1 skipped** (skip = known colour-contrast fixme) |
+
+Capability levels after Round 2: every fix is **coded and passing on fakes or MSW**; the frontend fixes are also checked **in the browser on MSW** (Playwright). **End to end against real services: none.** SQL integration tests (including the two new ones) and migration 013 were not run: no authorized scratch database.
