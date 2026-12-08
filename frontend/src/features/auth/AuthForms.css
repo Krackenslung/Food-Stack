@@ -6,8 +6,13 @@
 
 .fs-auth-form__row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-12);
+}
+
+/* Both name fields must be able to shrink below their input's intrinsic width. */
+.fs-auth-form__row > * {
+  min-width: 0;
 }
 
 .fs-auth-form__switch {
