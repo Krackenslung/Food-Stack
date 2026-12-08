@@ -42,6 +42,7 @@ export {
   Users,
   Utensils,
   X,
+  TicketPercent,
   Zap,
 } from 'lucide-react'
 

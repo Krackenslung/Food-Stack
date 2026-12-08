@@ -205,3 +205,76 @@ describe('access', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Reports' })).toBeNull())
   })
 })
+
+describe('promo codes screen', () => {
+  it('is admin only and lists the seeded FOODSTACK20 code', async () => {
+    signInAs('staff')
+    const { unmount } = renderApp('/admin/promo-codes')
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Promo codes' })).toBeNull())
+    unmount()
+
+    signInAs('admin')
+    renderApp('/admin/promo-codes')
+    expect(
+      await screen.findByRole('heading', { name: 'Promo codes', level: 1 }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('FOODSTACK20')).toBeInTheDocument()
+    expect(screen.getByText('20% off')).toBeInTheDocument()
+    expect(screen.getByText('First order only')).toBeInTheDocument()
+    expect(screen.getByText('Active')).toBeInTheDocument()
+  })
+
+  it('shows validation errors and the API error, then creates a code', async () => {
+    signInAs('admin')
+    renderApp('/admin/promo-codes')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add promo code' }))
+    const dialog = await screen.findByRole('dialog', { name: 'New promo code' })
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+    expect(await within(dialog).findByText(/Use 3 to 32 letters/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/Enter a valid number/)).toBeInTheDocument()
+
+    // The API refuses a code that already exists (deleted ones too): its message is shown.
+    await userEvent.type(within(dialog).getByLabelText('Code'), 'foodstack20')
+    await userEvent.type(within(dialog).getByLabelText('Percent off'), '15')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+    expect(await within(dialog).findByText(/already exists/)).toBeInTheDocument()
+
+    const code = within(dialog).getByLabelText('Code')
+    await userEvent.clear(code)
+    await userEvent.type(code, 'summer15')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByText('SUMMER15')).toBeInTheDocument()
+    expect(screen.getByText('15% off')).toBeInTheDocument()
+  })
+
+  it('edits a code into a fixed amount with a limit', async () => {
+    signInAs('admin')
+    renderApp('/admin/promo-codes')
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit FOODSTACK20' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit promo code' })
+    await waitFor(() => expect(within(dialog).getByLabelText('Code')).toHaveValue('FOODSTACK20'))
+    await userEvent.click(within(dialog).getByLabelText('Fixed amount'))
+    const amount = within(dialog).getByLabelText('Amount off')
+    await userEvent.clear(amount)
+    await userEvent.type(amount, '5')
+    await userEvent.type(within(dialog).getByLabelText('Max redemptions (optional)'), '10')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByText('$5.00')).toBeInTheDocument()
+    expect(screen.getByText('0 of 10')).toBeInTheDocument()
+  })
+
+  it('deletes a code after a second click confirms it, and it leaves the list', async () => {
+    signInAs('admin')
+    renderApp('/admin/promo-codes')
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit FOODSTACK20' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit promo code' })
+    await waitFor(() => expect(within(dialog).getByLabelText('Code')).toHaveValue('FOODSTACK20'))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Click again to delete' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByText('No promo codes found')).toBeInTheDocument()
+  })
+})

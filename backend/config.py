@@ -37,6 +37,17 @@ def _decimal(env, name, default):
     return value
 
 
+def _positive_int(env, name, default):
+    raw = _text(env, name, str(default))
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ConfigError(f"{name} must be a whole number, got {raw!r}.") from exc
+    if value < 1:
+        raise ConfigError(f"{name} must be at least 1, got {raw!r}.")
+    return value
+
+
 def _text(env, name, default=""):
     return (env.get(name) or default).strip()
 
@@ -67,6 +78,10 @@ class Config:
     pey_api_key: str = field(default="", repr=False)
     pey_webhook_secret: str = field(default="", repr=False)
     pey_bank_account_id: str | None = None
+    # In-memory, per-process rate limits (see backend/Security/rate_limit.py).
+    rate_limit_enabled: bool = True
+    rate_limit_auth_per_minute: int = 20
+    rate_limit_checkout_per_minute: int = 10
 
     @property
     def is_production(self):
@@ -158,5 +173,8 @@ def load_config(env=None):
         vip_min_spend=_decimal(env, "VIP_MIN_SPEND", "200"),
         customer_new_days=int(_decimal(env, "CUSTOMER_NEW_DAYS", "30")),
         customer_inactive_days=int(_decimal(env, "CUSTOMER_INACTIVE_DAYS", "60")),
+        rate_limit_enabled=_text(env, "RATE_LIMIT_ENABLED", "1") != "0",
+        rate_limit_auth_per_minute=_positive_int(env, "RATE_LIMIT_AUTH_PER_MINUTE", 20),
+        rate_limit_checkout_per_minute=_positive_int(env, "RATE_LIMIT_CHECKOUT_PER_MINUTE", 10),
         **_pey_config(env),
     )

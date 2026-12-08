@@ -18,6 +18,8 @@ from backend.store_hours import StoreHours, parse_hours
 
 EMAIL = re.compile(r"^\S+@\S+\.\S+$")
 MAX_NOTES = 200
+MAX_ADDRESS = 300  # Orders.Delivery_Address
+CONTACT_LIMITS = {"name": 150, "phone": 30, "email": 200}  # Orders.Contact_*
 MIN_SCHEDULE_LEAD = timedelta(minutes=15)
 
 
@@ -64,6 +66,11 @@ class CheckoutService:
         if not isinstance(raw_items, list) or not raw_items:
             raise ValidationError("The cart is empty.", error_code="CART_EMPTY")
 
+        if not all(isinstance(item, dict) for item in raw_items):
+            raise ValidationError(
+                "Every cart item must be an object.", error_code="ITEM_INVALID", http_status=400
+            )
+
         fulfillment = body.get("fulfillmentType", "pickup")
         products = self._catalog.get_products(
             [item.get("productId") for item in raw_items if isinstance(item.get("productId"), int)]
@@ -105,7 +112,8 @@ class CheckoutService:
         }
 
     def _price_input(self, raw: dict, products: dict[int, CatalogProduct]) -> dict:
-        product = products.get(raw.get("productId"))
+        product_id = raw.get("productId")
+        product = products.get(product_id) if isinstance(product_id, (int, float, str)) else None
         if product is None:
             raise ValidationError("Unknown product.", error_code="PRODUCT_NOT_FOUND")
         if not product.orderable:
@@ -118,9 +126,17 @@ class CheckoutService:
             raise ValidationError("Notes are too long.", error_code="NOTES_TOO_LONG")
 
         by_id = {i.product_ingredient_id: i for i in product.ingredients}
+        raw_choices = raw.get("ingredients") or []
+        if not isinstance(raw_choices, list) or not all(isinstance(c, dict) for c in raw_choices):
+            raise ValidationError(
+                "ingredients must be a list of objects.",
+                error_code="INGREDIENTS_INVALID",
+                http_status=400,
+            )
         choices = []
-        for choice in raw.get("ingredients") or []:
-            rule = by_id.get(choice.get("productIngredientId"))
+        for choice in raw_choices:
+            choice_id = choice.get("productIngredientId")
+            rule = by_id.get(choice_id) if isinstance(choice_id, (int, float, str)) else None
             if rule is None:
                 raise ValidationError("Unknown ingredient.", error_code="INGREDIENT_NOT_FOUND")
             choices.append(
@@ -166,6 +182,12 @@ class CheckoutService:
                 "fulfillmentType is invalid.", error_code="FULFILLMENT_TYPE_INVALID"
             )
         address = str(body.get("deliveryAddress") or "").strip()
+        if len(address) > MAX_ADDRESS:
+            raise ValidationError(
+                "The delivery address is too long.",
+                error_code="DELIVERY_ADDRESS_TOO_LONG",
+                http_status=400,
+            )
         if fulfillment == "delivery" and not address:
             raise ValidationError(
                 "A delivery address is required.", error_code="DELIVERY_ADDRESS_REQUIRED"
@@ -221,10 +243,20 @@ class CheckoutService:
     @staticmethod
     def _validate_contact(body: dict) -> dict:
         contact = body.get("contact") or {}
+        if not isinstance(contact, dict):
+            raise ValidationError("Contact details are incomplete.", error_code="CONTACT_INVALID")
         name = str(contact.get("name") or "").strip()
         phone = str(contact.get("phone") or "").strip()
         email = str(contact.get("email") or "").strip()
-        if not name or not phone or not EMAIL.match(email):
+        if (
+            not name
+            or not phone
+            or not EMAIL.match(email)
+            or any(
+                len(v) > CONTACT_LIMITS[k]
+                for k, v in (("name", name), ("phone", phone), ("email", email))
+            )
+        ):
             raise ValidationError("Contact details are incomplete.", error_code="CONTACT_INVALID")
         return {"name": name, "phone": phone, "email": email}
 

@@ -1,6 +1,6 @@
 /**
- * Mock of the Categories, Ingredients, Customers and Reports endpoints. It mirrors
- * backend/Services/business_service.py: same validation, same state and segment rules, same
+ * Mock of the Categories, Ingredients, Customers, Reports and Promo-code endpoints. It mirrors
+ * backend/Services/business_service.py and promo_admin_service.py: same validation, same state and segment rules, same
  * response shapes. Reports and the demo customers are deterministic (no Math.random), so the
  * charts and tables do not jump between reloads.
  *
@@ -14,7 +14,10 @@ import type {
   AdminCustomerRow,
   AdminIngredientInput,
   AdminIngredientRow,
+  AdminPromo,
+  AdminPromoInput,
   CustomerSegment,
+  PromoState,
   IngredientState,
   Report,
   ReportRange,
@@ -22,7 +25,7 @@ import type {
 import { INGREDIENT_GROUPS, INGREDIENT_UNITS } from '../lib/api/types'
 import type { Language } from '../lib/language'
 import { db } from './db'
-import type { MockCategory, MockIngredientStock } from './db'
+import type { MockCategory, MockIngredientStock, MockPromo } from './db'
 import { ensureDemoOrders, productOf, statusOf } from './orders'
 import { ADMIN, fail, guard, langOf, ok, route } from './adminHandlers'
 
@@ -345,6 +348,131 @@ function buildReport(range: ReportRange, lang: Language): Report {
   }
 }
 
+// ---- promo codes --------------------------------------------------------------------------------
+
+const PROMO_CODE = /^[A-Z0-9][A-Z0-9_-]{2,31}$/
+const MAX_MONEY = 99_999_999.99
+const MAX_INT = 2_147_483_647
+
+const present = (value: unknown) =>
+  value !== null && value !== undefined && !(typeof value === 'string' && !value.trim())
+
+/** A finite number from a JSON number or string (null for anything else), like the service. */
+function numeric(value: unknown): number | null {
+  if (typeof value !== 'string' && typeof value !== 'number') return null
+  const text = String(value).trim()
+  if (!text) return null
+  const number = Number(text)
+  return Number.isFinite(number) ? number : null
+}
+
+function instant(value: unknown): { ok: true; value: string | null } | { ok: false } {
+  if (!present(value)) return { ok: true, value: null }
+  const time = Date.parse(String(value).trim())
+  return Number.isNaN(time) ? { ok: false } : { ok: true, value: new Date(time).toISOString() }
+}
+
+/** Same rules and error codes, in the same order, as PromoAdminService._validate. */
+function checkedPromo(body: Partial<AdminPromoInput>) {
+  const code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : ''
+  if (!PROMO_CODE.test(code)) {
+    return {
+      error: invalid('Use 3-32 letters, numbers, dashes or underscores.', 'PROMO_CODE_INVALID'),
+    }
+  }
+  if (present(body.percentOff) === present(body.amountOff)) {
+    return {
+      error: invalid('Set either a percentage or a fixed amount.', 'PROMO_DISCOUNT_REQUIRED'),
+    }
+  }
+  let percentOff: string | null = null
+  let amountOff: string | null = null
+  if (present(body.percentOff)) {
+    const percent = numeric(body.percentOff)
+    if (percent === null || !(percent > 0 && percent <= 100)) {
+      return {
+        error: invalid('The percentage must be above 0 and at most 100.', 'PROMO_PERCENT_RANGE'),
+      }
+    }
+    percentOff = money(percent)
+  } else {
+    const amount = numeric(body.amountOff)
+    if (amount === null || !(amount > 0 && amount <= MAX_MONEY)) {
+      return { error: invalid('The amount must be greater than 0.', 'PROMO_AMOUNT_INVALID') }
+    }
+    amountOff = money(amount)
+  }
+  let minSubtotal: string | null = null
+  if (present(body.minSubtotal)) {
+    const minimum = numeric(body.minSubtotal)
+    if (minimum === null || !(minimum >= 0 && minimum <= MAX_MONEY)) {
+      return {
+        error: invalid('The minimum subtotal cannot be negative.', 'PROMO_MIN_SUBTOTAL_INVALID'),
+      }
+    }
+    minSubtotal = money(minimum)
+  }
+  let maxRedemptions: number | null = null
+  if (present(body.maxRedemptions)) {
+    const max = body.maxRedemptions
+    if (typeof max !== 'number' || !Number.isInteger(max) || max < 1 || max > MAX_INT) {
+      return {
+        error: invalid(
+          'Max redemptions must be a whole number of at least 1.',
+          'PROMO_MAX_REDEMPTIONS_INVALID',
+        ),
+      }
+    }
+    maxRedemptions = max
+  }
+  if (body.firstOrderOnly !== undefined && typeof body.firstOrderOnly !== 'boolean') {
+    return { error: invalid('firstOrderOnly must be true or false.', 'VALIDATION_ERROR') }
+  }
+  const starts = instant(body.startsAt)
+  const expires = instant(body.expiresAt)
+  if (!starts.ok || !expires.ok) {
+    return { error: invalid('Not a valid date.', 'PROMO_DATES_INVALID') }
+  }
+  if (starts.value && expires.value && Date.parse(starts.value) >= Date.parse(expires.value)) {
+    return { error: invalid('The start must be before the expiry.', 'PROMO_DATES_INVALID') }
+  }
+  return {
+    value: {
+      code,
+      percentOff,
+      amountOff,
+      minSubtotal,
+      firstOrderOnly: body.firstOrderOnly === true,
+      maxRedemptions,
+      startsAt: starts.value,
+      expiresAt: expires.value,
+    },
+  }
+}
+
+function promoState(row: MockPromo, now = Date.now()): PromoState {
+  if (row.expiresAt && Date.parse(row.expiresAt) <= now) return 'expired'
+  if (row.maxRedemptions !== null && row.timesRedeemed >= row.maxRedemptions) return 'exhausted'
+  if (row.startsAt && Date.parse(row.startsAt) > now) return 'scheduled'
+  return 'active'
+}
+
+const promoJson = (row: MockPromo): AdminPromo => ({
+  id: row.id,
+  code: row.code,
+  percentOff: row.percentOff,
+  amountOff: row.amountOff,
+  minSubtotal: row.minSubtotal,
+  firstOrderOnly: row.firstOrderOnly,
+  maxRedemptions: row.maxRedemptions,
+  timesRedeemed: row.timesRedeemed,
+  startsAt: row.startsAt,
+  expiresAt: row.expiresAt,
+  state: promoState(row),
+})
+
+const promoNotFound = (id: number) => fail(`Promo code ${id} not found.`, 'PROMO_NOT_FOUND', 404)
+
 // ---- handlers -----------------------------------------------------------------------------------
 
 const asPage = <T>(items: T[], page: number, pageSize: number) => ({
@@ -532,6 +660,74 @@ export const businessHandlers = [
     db.saveIngredients(
       stored.map((row) => (row.id === target.id ? { ...row, deleted: true } : row)),
     )
+    return ok({ id: target.id })
+  }),
+
+  // ---- promo codes ----
+  http.get(route('/admin/promo-codes'), ({ request }) => {
+    const access = guard(ADMIN)
+    if (access.error) return access.error
+    const url = new URL(request.url)
+    const q = (url.searchParams.get('q') ?? '').trim().toLowerCase()
+    const page = Math.max(1, Number(url.searchParams.get('page')) || 1)
+    const pageSize = Math.min(100, Math.max(1, Number(url.searchParams.get('pageSize')) || 10))
+    const rows = db
+      .promos()
+      .filter((row) => !row.deleted && (!q || row.code.toLowerCase().includes(q)))
+      .sort((a, b) => b.id - a.id)
+    return ok({ ...asPage(rows.map(promoJson), page, pageSize) })
+  }),
+
+  http.post(route('/admin/promo-codes'), async ({ request }) => {
+    const access = guard(ADMIN)
+    if (access.error) return access.error
+    const checked = checkedPromo((await request.json()) as Partial<AdminPromoInput>)
+    if (checked.error) return checked.error
+    const stored = db.promos()
+    // The table's UNIQUE key also covers soft-deleted rows, like the real adapter.
+    if (stored.some((row) => row.code === checked.value.code)) {
+      return fail('That promo code already exists.', 'PROMO_CODE_TAKEN', 409)
+    }
+    const created: MockPromo = {
+      id: Math.max(0, ...stored.map((row) => row.id)) + 1,
+      timesRedeemed: 0,
+      deleted: false,
+      ...checked.value,
+    }
+    db.savePromos([...stored, created])
+    return ok(promoJson(created), 201)
+  }),
+
+  http.get(route('/admin/promo-codes/:id'), ({ params }) => {
+    const access = guard(ADMIN)
+    if (access.error) return access.error
+    const found = db.promos().find((row) => row.id === Number(params.id) && !row.deleted)
+    return found ? ok(promoJson(found)) : promoNotFound(Number(params.id))
+  }),
+
+  http.put(route('/admin/promo-codes/:id'), async ({ params, request }) => {
+    const access = guard(ADMIN)
+    if (access.error) return access.error
+    const checked = checkedPromo((await request.json()) as Partial<AdminPromoInput>)
+    if (checked.error) return checked.error
+    const stored = db.promos()
+    const target = stored.find((row) => row.id === Number(params.id) && !row.deleted)
+    if (!target) return promoNotFound(Number(params.id))
+    if (stored.some((row) => row.code === checked.value.code && row.id !== target.id)) {
+      return fail('That promo code already exists.', 'PROMO_CODE_TAKEN', 409)
+    }
+    const updated = { ...target, ...checked.value }
+    db.savePromos(stored.map((row) => (row.id === target.id ? updated : row)))
+    return ok(promoJson(updated))
+  }),
+
+  http.delete(route('/admin/promo-codes/:id'), ({ params }) => {
+    const access = guard(ADMIN)
+    if (access.error) return access.error
+    const stored = db.promos()
+    const target = stored.find((row) => row.id === Number(params.id) && !row.deleted)
+    if (!target) return promoNotFound(Number(params.id))
+    db.savePromos(stored.map((row) => (row.id === target.id ? { ...row, deleted: true } : row)))
     return ok({ id: target.id })
   }),
 

@@ -10,6 +10,7 @@ import { OrderTrackingPage } from '../features/orders/OrderTrackingPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { AdminOrdersPage } from '../features/admin/AdminOrdersPage'
 import { CategoriesPage } from '../features/admin/CategoriesPage'
+import { PromoCodesPage } from '../features/admin/PromoCodesPage'
 import { CustomersPage } from '../features/admin/CustomersPage'
 import { DashboardPage } from '../features/admin/DashboardPage'
 import { IngredientsPage } from '../features/admin/IngredientsPage'
@@ -121,6 +122,7 @@ export const routes: RouteObject[] = [
           { path: '/admin/categories', element: <CategoriesPage /> },
           { path: '/admin/ingredients', element: <IngredientsPage /> },
           { path: '/admin/customers', element: <CustomersPage /> },
+          { path: '/admin/promo-codes', element: <PromoCodesPage /> },
           { path: '/admin/reports', element: <ReportsPage /> },
           { path: '/admin/shift', element: <ShiftPage /> },
           { path: '/admin/whatsapp', element: <WhatsAppPage /> },

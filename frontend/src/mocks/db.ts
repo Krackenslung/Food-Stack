@@ -151,6 +151,21 @@ export type MockIngredientStock = {
   deleted: boolean
 }
 
+/** Promo-code screen (mirrors Promo_Codes; money and percents are strings, like the API). */
+export type MockPromo = {
+  id: number
+  code: string
+  percentOff: string | null
+  amountOff: string | null
+  minSubtotal: string | null
+  firstOrderOnly: boolean
+  maxRedemptions: number | null
+  timesRedeemed: number
+  startsAt: string | null
+  expiresAt: string | null
+  deleted: boolean
+}
+
 // Starting inventory, mirroring docs/sql/migrations/011_admin_screens.sql (matched by English name).
 const INVENTORY: Record<string, [IngredientGroup, IngredientUnit, string, string, string]> = {
   'Angus beef patty': ['proteins', 'pcs', '1.20', '140', '40'],
@@ -175,6 +190,25 @@ function seedCategories(): MockCategory[] {
     visible: true,
     sort: index + 1,
   }))
+}
+
+// The FOODSTACK20 promo that docs/sql/postgres/seed.sql inserts.
+function seedPromos(): MockPromo[] {
+  return [
+    {
+      id: 1,
+      code: 'FOODSTACK20',
+      percentOff: '20.00',
+      amountOff: null,
+      minSubtotal: null,
+      firstOrderOnly: true,
+      maxRedemptions: null,
+      timesRedeemed: 0,
+      startsAt: null,
+      expiresAt: null,
+      deleted: false,
+    },
+  ]
 }
 
 function seedIngredients(): MockIngredientStock[] {
@@ -207,6 +241,7 @@ const KEYS = {
   products: 'foodstack-mock-products',
   categories: 'foodstack-mock-categories',
   ingredients: 'foodstack-mock-ingredients',
+  promos: 'foodstack-mock-promos',
   staff: 'foodstack-mock-staff',
   driver: 'foodstack-mock-driver',
   whatsapp: 'foodstack-mock-whatsapp',
@@ -288,6 +323,9 @@ export const db = {
 
   ingredients: (): MockIngredientStock[] => read(KEYS.ingredients, seedIngredients()),
   saveIngredients: (rows: MockIngredientStock[]) => write(KEYS.ingredients, rows),
+
+  promos: (): MockPromo[] => read(KEYS.promos, seedPromos()),
+  savePromos: (rows: MockPromo[]) => write(KEYS.promos, rows),
 
   /** null until the staff screens seed their demo floor. */
   staff: (): MockStaff | null => read<MockStaff | null>(KEYS.staff, null),

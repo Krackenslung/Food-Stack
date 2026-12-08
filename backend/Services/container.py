@@ -16,6 +16,7 @@ from backend.Services.ports import (
     PaymentGateway,
     UserRepository,
 )
+from backend.Services.promo_admin_service import PromoAdminService
 from backend.Services.public_service import PublicService
 
 
@@ -29,6 +30,7 @@ class Services:
     auth: AuthService | None = None
     admin: AdminService | None = None
     business: BusinessService | None = None
+    promos: PromoAdminService | None = None
     public: PublicService | None = None
     account: AccountService | None = None
 
@@ -70,6 +72,7 @@ def build_sql_services(config: Config) -> Services:
     """Wire the services over the SQL repositories (used by app.py when the database is set up)."""
     from backend.Infrastructure.blob_storage import BlobStorage
     from backend.Infrastructure.sql_business import SqlBusinessRepository
+    from backend.Infrastructure.sql_promos import SqlPromoRepository
     from backend.Infrastructure.sql_public import SqlPublicRepository
     from backend.Infrastructure.sql_repositories import (
         SqlAccountRepository,
@@ -88,6 +91,7 @@ def build_sql_services(config: Config) -> Services:
         auth=auth,
         admin=AdminService(public_repo, orders, payments, BlobStorage.from_env()),
         business=BusinessService(SqlBusinessRepository(), config),
+        promos=PromoAdminService(SqlPromoRepository()),
         public=PublicService(public_repo, config, payments_enabled=payments is not None),
         account=AccountService(SqlAccountRepository()),
     )

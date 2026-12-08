@@ -332,3 +332,34 @@ def test_report_aggregates_orders_and_validates_the_range(api, admin):
     assert (
         api.get("/api/admin/reports?range=1y", headers=admin).json["errorCode"] == "RANGE_INVALID"
     )
+
+
+def test_promo_code_crud_soft_delete_and_uniqueness_on_sql(api, admin):
+    code = f"T{uuid.uuid4().hex[:8]}".upper()
+    body = {"code": code.lower(), "percentOff": "15", "minSubtotal": "10", "maxRedemptions": 3}
+    created = api.post("/api/admin/promo-codes", json=body, headers=admin)
+    assert created.status_code == 201, created.json
+    promo = created.json["data"]
+    assert (promo["code"], promo["percentOff"], promo["amountOff"]) == (code, "15.00", None)
+
+    clash = api.post("/api/admin/promo-codes", json={**body, "code": code.title()}, headers=admin)
+    assert (clash.status_code, clash.json["errorCode"]) == (409, "PROMO_CODE_TAKEN")
+
+    listed = api.get(f"/api/admin/promo-codes?q={code[1:6]}", headers=admin).json["data"]
+    assert [i["id"] for i in listed["items"]] == [promo["id"]]
+
+    switched = api.put(
+        f"/api/admin/promo-codes/{promo['id']}",
+        json={"code": code, "amountOff": "4", "firstOrderOnly": True},
+        headers=admin,
+    ).json["data"]
+    assert (switched["amountOff"], switched["percentOff"], switched["firstOrderOnly"]) == (
+        "4.00",
+        None,
+        True,
+    )
+
+    assert api.delete(f"/api/admin/promo-codes/{promo['id']}", headers=admin).status_code == 200
+    assert api.get(f"/api/admin/promo-codes/{promo['id']}", headers=admin).status_code == 404
+    again = api.post("/api/admin/promo-codes", json=body, headers=admin)
+    assert again.json["errorCode"] == "PROMO_CODE_TAKEN"  # the UNIQUE key keeps deleted codes

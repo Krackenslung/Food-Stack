@@ -118,6 +118,31 @@ class CatalogRepository(Protocol):
         ...
 
 
+class PromoAdminRepository(Protocol):
+    """Admin CRUD over ``Promo_Codes``. Reads return live rows only (Status = 1)."""
+
+    def list_promos(
+        self, q: str | None, page: int, page_size: int
+    ) -> tuple[list[PromoRecord], int]:
+        """Newest first, filtered by a code substring. Returns (page of rows, total)."""
+        ...
+
+    def find_promo(self, promo_id: int) -> PromoRecord | None: ...
+
+    def promo_code_exists(self, code: str, exclude_id: int | None = None) -> bool:
+        """Case-insensitive, over every row (the UNIQUE key also covers soft-deleted ones)."""
+        ...
+
+    def save_promo(self, promo_id: int | None, data: dict) -> int | None:
+        """Insert (``promo_id`` None) or update the editable fields. Returns the id, or None
+        when updating a row that does not exist. Raises ConflictError(PROMO_CODE_TAKEN)."""
+        ...
+
+    def soft_delete_promo(self, promo_id: int) -> bool:
+        """Status = 0. False when the row does not exist."""
+        ...
+
+
 class OrderRepository(Protocol):
     def create_order(self, draft: dict) -> OrderRecord:
         """Insert the order (status/payment fields from ``draft``) with its lines and a

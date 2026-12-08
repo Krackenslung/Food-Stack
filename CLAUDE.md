@@ -8,7 +8,7 @@ FoodStack is a restaurant ordering platform with four surfaces: a customer web a
 
 The menu has exactly **4 categories: Burgers, Burritos, Sides, Beverages**. Do not add tacos, shakes or other categories (milkshakes belong to Beverages).
 
-**Status (Dec 2026):** the customer screens and the admin screens A1–A9 are built, and every endpoint below exists in Flask except promo-code CRUD. Figma has since gained screens that are **not built in this repo**: the staff screens S1–S4, the WhatsApp admin screens A10/A11, the hackathon web screens W1/W5 and the salaried Driver App D1–D8 (pages `06` and `07`). [update.md](update.md) lists everything still open and is the work order for batch mode. Card payments (Stripe) and Google sign-in are implemented and tested on fakes but have not had a real run. **Phase 10 (hackathon) is active:** Pey CoDi payments. See [docs/phase-10.md](docs/phase-10.md).
+**Status (Dec 2026):** the customer screens and the admin screens A1–A9 are built, and every endpoint below exists in Flask (promo-code CRUD was added in batch Lot 6). Figma has since gained screens that are **not built in this repo**: the staff screens S1–S4, the WhatsApp admin screens A10/A11, the hackathon web screens W1/W5 and the salaried Driver App D1–D8 (pages `06` and `07`). [update.md](update.md) lists everything still open and is the work order for batch mode. Card payments (Stripe) and Google sign-in are implemented and tested on fakes but have not had a real run. **Phase 10 (hackathon) is active:** Pey CoDi payments. See [docs/phase-10.md](docs/phase-10.md).
 
 **Database: migrating from SQL Server to PostgreSQL (Neon), branch `feat/postgres-migration`.** The code, schema (`docs/sql/postgres/`), seed, `migrate.py` and tests are converted and green on a Neon dev branch (`dev-postgres-migration`, child of `production`). The old T-SQL files live in `docs/sql/legacy-sqlserver/` for reference only. Production is not migrated yet: see the Roadmap.
 
@@ -223,7 +223,7 @@ Paging: `?page=1&pageSize=20` → `{items, page, pageSize, total}`. Content endp
 | `GET/POST /admin/categories` · `GET/PUT/PATCH /admin/categories/:id` · `POST /admin/categories/reorder` | admin | `PATCH {isVisible}`; reorder takes `{ids}` of every live category |
 | `GET /admin/ingredients` · `GET /admin/ingredients/overview?group=&state=&q=` · `POST /admin/ingredients` · `GET/PUT/DELETE /admin/ingredients/:id` | admin | state `in\|low\|out` from `Reorder_Threshold` |
 | `GET /admin/customers?segment=&q=` · `GET /admin/reports?range=7d\|30d\|90d` | admin | KPIs, segment rules in force; reports with change vs the previous period |
-| *Not built:* `GET/POST/PUT /admin/promo-codes[/:id]` | admin | |
+| `GET/POST /admin/promo-codes` · `GET/PUT/DELETE /admin/promo-codes/:id` | admin | DELETE soft-deletes; `PROMO_CODE_TAKEN` also covers deleted codes (`Code` is UNIQUE across all rows). Built in batch Lot 6 |
 
 ## Database (PostgreSQL, Neon)
 
@@ -284,8 +284,8 @@ Open:
 - [ ] **Phase 10 – Pey CoDi** (active). Done: Pey client, service, webhook receiver and isolated rehearsal, tested on fakes; one real 0.01 MXN payment reconciled via API. Pending: migration 012 approval and SQL adapter, `codi` in checkout, MXN catalog/config decision, webhook on the stable Oracle/Caddy hostname. Sub-deliverables 10.4–10.9 are in `docs/phase-10.md`.
 - [ ] **Stripe real run:** run against a Stripe test account with `stripe listen` (code is done on fakes and PostgreSQL).
 - [ ] **Google real run:** run with a real Google Web client (origins `http://localhost:5173` + production URL).
-- [ ] **Promo-code admin CRUD** (`/admin/promo-codes`).
-- [ ] **Security hardening:** CSRF double-submit on cookie-authenticated writes; rate limits on `/auth/*`, `/checkout`, `/payments/*`, `/pey/*`; request schemas on every POST/PUT; security headers (CSP allowing `js.stripe.com`, `accounts.google.com`).
+- [x] **Promo-code admin CRUD** (`/admin/promo-codes`, batch Lot 6): service `promo_admin_service.py`, adapter `sql_promos.py` (never run against a database yet), fake, MSW mirror, admin page built from the Ingredients/Categories pattern. **No Figma frame: needs design review.**
+- [ ] **Security hardening:** done in batch Lot 6: security headers (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Content-Security-Policy-Report-Only` allowing `self`, `js.stripe.com`, `accounts.google.com`); request validation limited to inputs that used to raise a 500 (`tests/test_request_validation.py`); in-memory per-process sliding-window rate limits on `/auth/*` and `/checkout` (`Security/rate_limit.py`, `RATE_LIMIT_ENABLED`, `RATE_LIMIT_AUTH_PER_MINUTE`, `RATE_LIMIT_CHECKOUT_PER_MINUTE`; never on the webhooks; `create_app(..., rate_limiter=)` is the test hook). Still open: CSRF double-submit, enforcing the CSP, schemas on every POST/PUT, a shared rate-limit store, and **ProxyFix before deploying** (without it the limiter keys on the Azure front-end address, so all clients share one bucket; see `docs/blocked.md`).
 - [ ] **Colour contrast:** fails from Figma tokens (white on `brand-500` 2.75:1, `brand-600` text 3.4:1, `ink-500` on `surface-muted` 4.46:1, dark sidebar labels). Tracked by `test.fixme` in `e2e/a11y.spec.ts`; needs a design decision.
 - [ ] **Animation polish**, and checking the mobile admin layouts against Figma.
 - [ ] **Flagged in Phase 9:** Customers/Categories row actions (edit, more) have no defined behaviour; "Send promo" is a stub; the Categories screen allows creating a 5th category (remove the tile if the 4-category rule must be enforced).

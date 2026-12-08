@@ -405,6 +405,30 @@ export type AdminIngredientInput = {
 
 export type AdminIngredientDetail = AdminIngredientInput & { id: number }
 
+/** Promo-code admin (backend/Services/promo_admin_service.py). Money and percents are strings. */
+export type PromoState = 'active' | 'scheduled' | 'expired' | 'exhausted'
+
+export type AdminPromoInput = {
+  code: string
+  /** Exactly one of percentOff / amountOff is set. */
+  percentOff: string | null
+  amountOff: string | null
+  minSubtotal: string | null
+  firstOrderOnly: boolean
+  maxRedemptions: number | null
+  /** ISO-8601 instants, or null. */
+  startsAt: string | null
+  expiresAt: string | null
+}
+
+export type AdminPromo = AdminPromoInput & {
+  id: number
+  timesRedeemed: number
+  state: PromoState
+}
+
+export type AdminPromosPage = { items: AdminPromo[]; page: number; pageSize: number; total: number }
+
 export type CustomerSegment = 'vip' | 'repeat' | 'new' | 'inactive'
 
 export type AdminCustomerRow = {

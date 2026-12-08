@@ -6,6 +6,7 @@ from werkzeug.exceptions import HTTPException
 
 from backend.config import Config, load_config
 from backend.errors import AppError, RecordNotFoundException
+from backend.Security.rate_limit import SlidingWindowLimiter, register_rate_limits
 from backend.Services.container import Services
 from backend.Services.pey_payment_service import PeyPaymentService
 
@@ -71,6 +72,32 @@ def register_cors(app, config):
         return response
 
 
+# Report-Only on purpose: the inline theme script in index.html would break an enforcing policy.
+CONTENT_SECURITY_POLICY_REPORT_ONLY = "; ".join(
+    [
+        "default-src 'self'",
+        "script-src 'self' https://js.stripe.com https://accounts.google.com",
+        "frame-src 'self' https://js.stripe.com https://accounts.google.com",
+        "connect-src 'self' https://api.stripe.com https://accounts.google.com",
+        "img-src 'self' data: https:",
+        "style-src 'self' 'unsafe-inline' https://accounts.google.com",
+        "frame-ancestors 'none'",
+    ]
+)
+
+
+def register_security_headers(app):
+    @app.after_request
+    def add_security_headers(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy-Report-Only"] = (
+            CONTENT_SECURITY_POLICY_REPORT_ONLY
+        )
+        return response
+
+
 def register_error_handlers(app, config):
     @app.errorhandler(RecordNotFoundException)
     def handle_not_found_record(error):
@@ -132,6 +159,7 @@ def create_app(
     services: Services | None = None,
     *,
     pey_service: PeyPaymentService | None = None,
+    rate_limiter: SlidingWindowLimiter | None = None,
 ):
     config = config or load_config()
 
@@ -144,6 +172,8 @@ def create_app(
 
     register_blueprints(app)
     register_cors(app, config)
+    register_security_headers(app)
+    register_rate_limits(app, config, rate_limiter)
     register_error_handlers(app, config)
 
     @app.route("/api/test")

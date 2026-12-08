@@ -70,7 +70,7 @@ SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is f
 - Deviations: pill uses the mock floor label ("Table T5 · Zona Río"); Figma's Open Payments / ILP values replaced by mock data (`Wallet`, `@ana`, `pay_…`); browser and phone status bars not drawn; staff cannot open `/pay/done` (same guard as tracking).
 - Not verified: print preview, 390px layout.
 
-### Lot 5: Fidelity and responsive pass — done (with design decisions left)
+### Lot 5: Fidelity and responsive pass — done (with design decisions left) · `7340dd3`
 
 - Implementer: Sonnet subagent (first pass, then a second pass requested by Opus because design context was missing for M3–M8 and M4–M8 had not been compared with the app). Reviewed by Opus: diff (16 files, CSS plus `ProductModal.tsx`, `CheckoutPage.tsx`, locales and one test), product modal checked at 390px in the dev server (the first screenshot caught the opening animation; the settled frame is correct).
 - Figma: Sonnet `get_design_context` + `get_screenshot` on web modal `19:555` and M1 `28:1002`, M2 `28:1154`, M3 `28:1239`, M4 `94:803`, M5 `95:874`, M6 `95:1111`, M7 `96:1008`, M8 `96:1071`. Frame mapping: M3 is order tracking, M4 cart, M5 checkout, M6 my orders, M7 login, M8 signup.
@@ -87,3 +87,12 @@ SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is f
 | M6 `95:1111` my orders | Title size, one scrolling chip row, card grid and thumbnails | Relative dates ("Today · …"), chip counts, header avatar and search |
 | M7 `96:1008` login | Top bar wraps | Photo hero and sheet layout; copy differs |
 | M8 `96:1071` signup | First/last name side by side | Photo hero; signup not opened in the browser (session was signed in) |
+
+### Lot 6: Backend (promo CRUD, headers, validation, rate limits) — done
+
+- Implementer: Sonnet subagent. Reviewed by Opus: diff (backend services touched only for validation; pricing and promo application unchanged; SQL uses `?`, `RETURNING Id`, `LIMIT`, `ILIKE`), CSP header is Report-Only, webhooks excluded from limits, checks re-run.
+- Opus scoping decision: CLAUDE.md makes "a public API contract" ask-first, so request validation only turns inputs that used to raise a 500 into a 400/422 with a stable `errorCode`; nothing accepted today is rejected. Items that would need that are in `docs/blocked.md`.
+- Figma: none (no frame for the promo page; built from the Ingredients/Categories pattern, flagged for design review).
+- Files: new `backend/Services/promo_admin_service.py`, `backend/Infrastructure/sql_promos.py`, `backend/Security/rate_limit.py`, `tests/test_promo_admin.py`, `tests/test_request_validation.py`, `tests/test_security_headers_and_rate_limit.py`, `frontend/src/features/admin/PromoCodesPage.{tsx,css}`; changed `backend/app_factory.py`, `backend/config.py`, `backend/Controllers/business_controller.py`, `backend/Services/{ports,container,checkout_service,payment_service,admin_service,account_service}.py`, `tests/{fakes,test_business_api}.py`, `.env.example`, `frontend/src/{app/routes.tsx,app/layouts/AdminLayout.tsx,design-system/icons.ts,lib/api/types.ts,lib/api/endpoints.ts,locales/en.json,locales/es.json,mocks/businessHandlers.ts,mocks/db.ts,features/admin/businessScreens.test.tsx}`.
+- Checks: `ruff check .` pass · `ruff format --check .` pass (71 files) · `pytest` 308 passed, 31 skipped (the extra skip is the new SQL promo test; no `TEST_DATABASE_URL`), 138 warnings (PyJWT short test key, more auth tests; plus pre-existing ResourceWarnings in `test_app_factory.py` visible with `-W default`) · `tests/test_architecture.py` pass · frontend lint, typecheck, prettier (EOL-neutral) pass · `npm test` 179 passed (+4).
+- Capabilities: promo CRUD — coded, passing on fakes and MSW; SQL adapter coded, never run against PostgreSQL. Security headers — coded, tested. Validation — coded, tested on fakes. Rate limits — coded, tested with an injected clock. End to end: none.

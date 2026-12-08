@@ -14,6 +14,8 @@ from backend.Security.Auth import generate_token
 
 EMAIL = re.compile(r"^\S+@\S+\.\S+$")
 MIN_PASSWORD = 8
+MAX_PASSWORD_BYTES = 72  # bcrypt's limit; longer input raises instead of hashing
+LIMITS = {"name": 100, "lastname": 100, "phone": 30}  # Users columns
 LANGS = ("en", "es")
 THEMES = ("light", "dark", "system")
 # A real hash to compare against when the email is unknown, so timing doesn't reveal accounts.
@@ -30,8 +32,13 @@ class AccountService:
         password = str(password or "")
         record = self._users.find_credentials(email) if email else None
         stored = (record or {}).get("password_hash")
-        valid = bcrypt.checkpw(
-            password.encode("utf-8"), (stored or _DUMMY_HASH.decode()).encode("utf-8")
+        secret = password.encode("utf-8")
+        too_long = len(secret) > MAX_PASSWORD_BYTES  # cannot match any stored hash
+        valid = (
+            bcrypt.checkpw(
+                b"" if too_long else secret, (stored or _DUMMY_HASH.decode()).encode("utf-8")
+            )
+            and not too_long
         )
         if record is None or not stored or not valid:
             raise AppError(
@@ -56,6 +63,18 @@ class AccountService:
             )
         if len(password) < MIN_PASSWORD:
             raise ValidationError("The password is too short.", error_code="PASSWORD_TOO_SHORT")
+        if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
+            raise ValidationError(
+                "The password is too long.", error_code="PASSWORD_TOO_LONG", http_status=400
+            )
+        if (
+            len(name) > LIMITS["name"]
+            or len(lastname) > LIMITS["lastname"]
+            or len(phone) > LIMITS["phone"]
+        ):
+            raise ValidationError(
+                "Name or phone is too long.", error_code="SIGNUP_INVALID", http_status=400
+            )
         if self._users.find_by_email(email) is not None:
             raise ConflictError("That email is already registered.", error_code="EMAIL_TAKEN")
         hashed = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
@@ -77,6 +96,13 @@ class AccountService:
                 changes[column] = str(body[key] or "").strip()
         if "name" in changes and not changes["name"]:
             raise ValidationError("Name is required.", error_code="SIGNUP_INVALID")
+        if (
+            len(changes.get("name", "")) > LIMITS["name"]
+            or len(changes.get("phone_number", "")) > LIMITS["phone"]
+        ):
+            raise ValidationError(
+                "Name or phone is too long.", error_code="SIGNUP_INVALID", http_status=400
+            )
         if "preferredLanguage" in body:
             if body["preferredLanguage"] not in LANGS:
                 raise ValidationError("Unknown language.", error_code="VALIDATION_ERROR")

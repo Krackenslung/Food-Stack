@@ -204,3 +204,57 @@ def make_catalog(repo: MemoryRepo):
         )
     }
     return repo
+
+
+class MemoryPromoAdmin:
+    """In-memory ``PromoAdminRepository``. Like the table's UNIQUE key, the code check also
+    covers soft-deleted rows."""
+
+    def __init__(self):
+        self.rows: dict[int, PromoRecord] = {}
+        self._next = 1
+
+    def list_promos(self, q, page, page_size):
+        live = sorted((r for r in self.rows.values() if r.status == 1), key=lambda r: -r.id)
+        if q:
+            live = [r for r in live if q.lower() in r.code.lower()]
+        start = (page - 1) * page_size
+        return live[start : start + page_size], len(live)
+
+    def find_promo(self, promo_id):
+        row = self.rows.get(promo_id)
+        return row if row is not None and row.status == 1 else None
+
+    def promo_code_exists(self, code, exclude_id=None):
+        return any(
+            r.code.lower() == code.lower() and r.id != exclude_id for r in self.rows.values()
+        )
+
+    def save_promo(self, promo_id, data):
+        fields = {
+            "code": data["code"],
+            "percent_off": data["percent_off"],
+            "amount_off": data["amount_off"],
+            "min_subtotal": data["min_subtotal"],
+            "first_order_only": data["first_order_only"],
+            "max_redemptions": data["max_redemptions"],
+            "starts_at": data["starts_at"],
+            "expires_at": data["expires_at"],
+        }
+        if promo_id is None:
+            promo_id, self._next = self._next, self._next + 1
+            self.rows[promo_id] = PromoRecord(id=promo_id, **fields)
+            return promo_id
+        row = self.find_promo(promo_id)
+        if row is None:
+            return None
+        for key, value in fields.items():
+            setattr(row, key, value)
+        return promo_id
+
+    def soft_delete_promo(self, promo_id):
+        row = self.find_promo(promo_id)
+        if row is None:
+            return False
+        row.status = 0
+        return True

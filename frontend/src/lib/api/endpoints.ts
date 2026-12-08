@@ -2,6 +2,9 @@ import { request } from '../api-client'
 import type { Language } from '../language'
 import type {
   AdminCategories,
+  AdminPromo,
+  AdminPromoInput,
+  AdminPromosPage,
   AdminCategory,
   AdminCategoryInput,
   AdminCustomersPage,
@@ -186,6 +189,24 @@ export const api = {
   /** Soft delete (Status = 0). */
   deleteIngredient: (id: number) =>
     request<unknown>(`/admin/ingredients/${id}`, { method: 'DELETE' }),
+
+  adminPromos: (params: { q?: string; page?: number; pageSize?: number }) => {
+    const query = new URLSearchParams({ page: String(params.page ?? 1) })
+    query.set('pageSize', String(params.pageSize ?? 10))
+    if (params.q) query.set('q', params.q)
+    return request<AdminPromosPage>(`/admin/promo-codes?${query}`)
+  },
+
+  adminPromo: (id: number) => request<AdminPromo>(`/admin/promo-codes/${id}`),
+
+  createPromo: (body: AdminPromoInput) =>
+    request<AdminPromo>('/admin/promo-codes', { method: 'POST', body }),
+
+  updatePromo: (id: number, body: AdminPromoInput) =>
+    request<AdminPromo>(`/admin/promo-codes/${id}`, { method: 'PUT', body }),
+
+  /** Soft delete (Status = 0). */
+  deletePromo: (id: number) => request<unknown>(`/admin/promo-codes/${id}`, { method: 'DELETE' }),
 
   adminCustomers: (params: { segment?: string; q?: string; page?: number; pageSize?: number }) => {
     const query = new URLSearchParams({ page: String(params.page ?? 1) })

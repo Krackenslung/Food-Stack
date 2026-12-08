@@ -18,6 +18,9 @@ RANGE_DAYS = {"7d": 7, "30d": 30, "90d": 90}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 KITCHEN_COLUMNS = ("received", "preparing", "ready", "completed")
 COMPLETED_SHOWN = 6
+MAX_MONEY = Decimal("99999999.99")  # DECIMAL(10,2)
+MAX_INT = 2_147_483_647  # INT columns
+MAX_NAME = 150  # Products.Name / Product_Translations.Name
 
 
 def _utcnow() -> datetime:
@@ -176,29 +179,42 @@ class AdminService:
         def fail(message, code):
             raise ValidationError(message, error_code=code)
 
+        def shape(message):
+            raise ValidationError(message, error_code="PRODUCT_INVALID", http_status=400)
+
         translations = body.get("translations") or {}
+        if not isinstance(translations, dict):
+            shape("translations must be an object.")
         clean = {}
         for lang in ("en", "es"):
             text = translations.get(lang) or {}
+            if not isinstance(text, dict):
+                shape("Each translation must be an object.")
             name = str(text.get("name") or "").strip()
             description = str(text.get("description") or "").strip()
             if not name:
                 fail("Name is required in both languages.", "PRODUCT_NAME_REQUIRED")
+            if len(name) > MAX_NAME:
+                fail("Name is too long.", "PRODUCT_NAME_REQUIRED")
             if len(description) > 240:
                 fail("Description is too long.", "DESCRIPTION_TOO_LONG")
             clean[lang] = {"name": name, "description": description}
 
         price, cost = str(body.get("price", "")), str(body.get("cost", ""))
-        if not MONEY.match(price) or Decimal(price) <= 0:
+        if not MONEY.match(price) or not 0 < Decimal(price) <= MAX_MONEY:
             fail("Price must be a positive amount.", "PRICE_INVALID")
-        if not MONEY.match(cost):
+        if not MONEY.match(cost) or Decimal(cost) > MAX_MONEY:
             fail("Cost must be an amount.", "COST_INVALID")
 
         def whole(key, *, nullable=False, minimum=0):
             value = body.get(key)
             if value is None and nullable:
                 return None
-            if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, int)
+                or not minimum <= value <= MAX_INT
+            ):
                 fail(f"{key} must be a whole number.", "STOCK_INVALID")
             return value
 
@@ -218,7 +234,10 @@ class AdminService:
 
         rows = []
         seen = set()
-        for row in body.get("ingredients") or []:
+        raw_rows = body.get("ingredients") or []
+        if not isinstance(raw_rows, list) or not all(isinstance(r, dict) for r in raw_rows):
+            shape("ingredients must be a list of objects.")
+        for row in raw_rows:
             ingredient_id = row.get("ingredientId")
             default, maximum = row.get("default"), row.get("max")
             extra = str(row.get("extraPrice", ""))
@@ -230,6 +249,8 @@ class AdminService:
                 or maximum < 1
                 or default > maximum
                 or not MONEY.match(extra)
+                or Decimal(extra) > MAX_MONEY
+                or max(ingredient_id, default, maximum) > MAX_INT
             ):
                 fail("Ingredient limits are invalid.", "INGREDIENT_RULE_INVALID")
             if ingredient_id in seen:

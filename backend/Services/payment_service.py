@@ -9,7 +9,7 @@ Rules (CLAUDE.md "Stripe payments"):
 """
 
 import logging
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from backend.errors import AppError, ConflictError, RecordNotFoundException, ValidationError
 from backend.Services import order_service as orders
@@ -17,6 +17,7 @@ from backend.Services.ports import OrderRecord, OrderRepository, PaymentGateway,
 
 logger = logging.getLogger(__name__)
 
+MAX_REASON = 300  # Orders.Cancel_Reason
 HANDLED_EVENTS = {"payment_intent.succeeded", "payment_intent.payment_failed"}
 
 
@@ -114,6 +115,7 @@ class PaymentService:
     def refund_order(self, order_id: int, amount: Decimal | str | None = None) -> dict:
         """Admin refund (full by default). A full refund also cancels the order when the state
         machine still allows it (pending_payment / received)."""
+        amount = self._parse_amount(amount)
         order = self._require_order(order_id)
         full, refund_id, refunded = self._refund(order, amount)
 
@@ -133,6 +135,12 @@ class PaymentService:
         self, order_id: int, actor_role: str, actor_user_id: int | None, reason: str | None = None
     ) -> dict:
         """Cancel an order. A paid card order is refunded automatically."""
+        if reason is not None and (not isinstance(reason, str) or len(reason) > MAX_REASON):
+            raise ValidationError(
+                "The reason must be text of at most 300 characters.",
+                error_code="CANCEL_REASON_INVALID",
+                http_status=400,
+            )
         order = self._require_order(order_id)
         if actor_role == "customer" and order.user_id != actor_user_id:
             raise AppError("Forbidden", error_code="FORBIDDEN", http_status=403)
@@ -145,6 +153,26 @@ class PaymentService:
 
         self._repo.mark_cancelled(order.id, actor_user_id=actor_user_id, reason=reason)
         return {"status": orders.CANCELLED, "refunded": refunded}
+
+    @staticmethod
+    def _parse_amount(amount) -> Decimal | None:
+        """None means "the full remaining balance". Anything else must be a finite number."""
+        if amount is None:
+            return None
+        try:
+            if isinstance(amount, bool) or not isinstance(amount, (int, float, str, Decimal)):
+                raise InvalidOperation
+            value = Decimal(str(amount).strip())
+            if not value.is_finite():
+                raise InvalidOperation
+            value = orders.money(value)  # also rejects values too large to quantize
+        except InvalidOperation:
+            raise ValidationError(
+                "Refund amount must be a number.",
+                error_code="REFUND_AMOUNT_INVALID",
+                http_status=400,
+            ) from None
+        return value
 
     def _refund(self, order: OrderRecord, amount) -> tuple[bool, str, Decimal]:
         if (

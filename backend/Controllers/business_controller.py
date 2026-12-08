@@ -1,4 +1,4 @@
-"""Admin Categories, Ingredients, Customers and Reports endpoints. Thin: parse, call, envelope."""
+"""Admin Categories, Ingredients, Customers, Reports and Promo codes endpoints (thin)."""
 
 from flask import Blueprint, request
 
@@ -10,6 +10,10 @@ business_bp = Blueprint("business_bp", __name__)
 
 def _service():
     return require_service("business", message="Admin API is not available.")
+
+
+def _promos():
+    return require_service("promos", message="Admin API is not available.")
 
 
 # ---- categories ---------------------------------------------------------------------------
@@ -126,3 +130,41 @@ def customers():
 @require_roles("admin")
 def reports():
     return ok(_service().report(request.args.get("range", "30d"), request_lang()))
+
+
+# ---- promo codes --------------------------------------------------------------------------
+
+
+@business_bp.route("/admin/promo-codes", methods=["GET"])
+@require_auth
+@require_roles("admin")
+def promo_codes():
+    return ok(_promos().list(request.args.get("q"), int_arg("page", 1), int_arg("pageSize", 10)))
+
+
+@business_bp.route("/admin/promo-codes", methods=["POST"])
+@require_auth
+@require_roles("admin")
+def create_promo_code():
+    return ok(_promos().create(json_body()), 201)
+
+
+@business_bp.route("/admin/promo-codes/<int:promo_id>", methods=["GET"])
+@require_auth
+@require_roles("admin")
+def get_promo_code(promo_id):
+    return ok(_promos().get(promo_id))
+
+
+@business_bp.route("/admin/promo-codes/<int:promo_id>", methods=["PUT"])
+@require_auth
+@require_roles("admin")
+def update_promo_code(promo_id):
+    return ok(_promos().update(promo_id, json_body()))
+
+
+@business_bp.route("/admin/promo-codes/<int:promo_id>", methods=["DELETE"])
+@require_auth
+@require_roles("admin")
+def delete_promo_code(promo_id):
+    return ok(_promos().delete(promo_id))
