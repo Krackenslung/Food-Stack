@@ -1,8 +1,9 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import type { Role } from './helpers'
+import { signIn } from './helpers'
 
-const PAGES: { path: string; role?: 'customer' | 'staff' | 'admin' }[] = [
+const PAGES: { path: string; role?: Role }[] = [
   { path: '/' },
   { path: '/menu' },
   { path: '/cart' },
@@ -10,25 +11,18 @@ const PAGES: { path: string; role?: 'customer' | 'staff' | 'admin' }[] = [
   { path: '/signup' },
   { path: '/account/orders', role: 'customer' },
   { path: '/kitchen', role: 'staff' },
+  { path: '/kitchen/display', role: 'staff' },
+  { path: '/staff/pos', role: 'staff' },
+  { path: '/staff/floor', role: 'staff' },
   { path: '/admin', role: 'admin' },
   { path: '/admin/orders', role: 'admin' },
   { path: '/admin/products', role: 'admin' },
   { path: '/admin/products/1', role: 'admin' },
+  { path: '/admin/shift', role: 'admin' },
+  { path: '/admin/whatsapp', role: 'admin' },
+  { path: '/admin/tables/qr', role: 'admin' },
+  { path: '/driver', role: 'driver' },
 ]
-
-const EMAIL = {
-  customer: ['customer@foodstack.local', 'Customer123!'],
-  staff: ['staff@foodstack.local', 'Staff123!'],
-  admin: ['admin@foodstack.local', 'Admin123!'],
-} as const
-
-async function signIn(page: Page, role: keyof typeof EMAIL) {
-  await page.goto('/login')
-  await page.getByLabel('Email').fill(EMAIL[role][0])
-  await page.getByLabel('Password').fill(EMAIL[role][1])
-  await page.getByRole('button', { name: 'Sign in' }).click()
-  await page.waitForURL((url) => url.pathname !== '/login')
-}
 
 for (const theme of ['light', 'dark'] as const) {
   for (const { path, role } of PAGES) {

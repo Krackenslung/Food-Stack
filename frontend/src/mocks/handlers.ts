@@ -1,4 +1,4 @@
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import type {
   CheckoutRequest,
   MenuProduct,
@@ -264,6 +264,9 @@ const coreHandlers = [
 
   http.post(route('/cart/quote'), async ({ request }) => {
     const body = (await request.json()) as QuoteRequest
+    // Mock switch for e2e: localStorage['foodstack-mock-quote-delay'] = milliseconds to hold quotes.
+    const hold = Number(window.localStorage.getItem('foodstack-mock-quote-delay') ?? 0)
+    if (hold > 0) await delay(hold)
     const user = currentUser()
     const hasPriorOrder = user ? db.orders().some((o) => o.userId === user.id) : false
     try {
