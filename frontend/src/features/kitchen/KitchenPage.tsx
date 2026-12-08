@@ -37,36 +37,15 @@ export function useKitchenBoard(enabled = true) {
   })
 }
 
-export function KitchenPage() {
+/**
+ * Moves an order to its next status. Optimistic: the ticket slides to its new column at once and
+ * a failure restores the board. Shared by the kitchen board and the full-screen display.
+ */
+export function useKitchenMove() {
   const { t } = useTranslation()
   const toast = useToast()
   const queryClient = useQueryClient()
-  const { language } = useLanguage()
-  const { data, isError, error, refetch } = useKitchenBoard()
-  const sound = useKitchenSound()
-  const now = useNow(1000)
-
-  // Tickets that appeared since the last poll pulse once and play the chime.
-  const seen = useRef<Set<number> | null>(null)
-  const [fresh, setFresh] = useState<Set<number>>(new Set())
-  const { chime } = sound
-  useEffect(() => {
-    if (!data) return
-    const ids = new Set(data.columns.received.map((ticket) => ticket.id))
-    if (seen.current) {
-      const added = [...ids].filter((id) => !seen.current!.has(id))
-      if (added.length > 0) {
-        setFresh(new Set(added))
-        chime()
-        const timer = setTimeout(() => setFresh(new Set()), 3000)
-        seen.current = ids
-        return () => clearTimeout(timer)
-      }
-    }
-    seen.current = ids
-  }, [data, chime])
-
-  const move = useMutation({
+  return useMutation({
     mutationFn: ({ id, status }: { id: number; status: OrderStatus }) =>
       api.setOrderStatus(id, status),
     // Optimistic: the ticket slides to its new column immediately; a failure restores the board.
@@ -103,6 +82,36 @@ export function KitchenPage() {
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
+}
+
+export function KitchenPage() {
+  const { t } = useTranslation()
+  const { language } = useLanguage()
+  const { data, isError, error, refetch } = useKitchenBoard()
+  const sound = useKitchenSound()
+  const now = useNow(1000)
+
+  // Tickets that appeared since the last poll pulse once and play the chime.
+  const seen = useRef<Set<number> | null>(null)
+  const [fresh, setFresh] = useState<Set<number>>(new Set())
+  const { chime } = sound
+  useEffect(() => {
+    if (!data) return
+    const ids = new Set(data.columns.received.map((ticket) => ticket.id))
+    if (seen.current) {
+      const added = [...ids].filter((id) => !seen.current!.has(id))
+      if (added.length > 0) {
+        setFresh(new Set(added))
+        chime()
+        const timer = setTimeout(() => setFresh(new Set()), 3000)
+        seen.current = ids
+        return () => clearTimeout(timer)
+      }
+    }
+    seen.current = ids
+  }, [data, chime])
+
+  const move = useKitchenMove()
 
   return (
     <MotionConfig reducedMotion="user">

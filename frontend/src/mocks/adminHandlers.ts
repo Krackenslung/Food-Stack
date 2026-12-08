@@ -28,6 +28,7 @@ import {
   statusSince,
   toSummary,
 } from './orders'
+import { ensureStaff, stationOf } from './staffState'
 
 export const route = (path: string) => `*/api${path}`
 export const ok = (data: unknown, status = 200) =>
@@ -82,6 +83,7 @@ function toTicket(order: MockOrder, lang: Language, now: number): KitchenTicket 
     statusSince: new Date(statusSince(order, now)).toISOString(),
     targetMinutes: target,
     delayed: active && now - order.createdAt > target * 60_000,
+    table: order.table ?? null,
     lines: order.lines.map((line, index) => {
       const product = productOf(line.productId)
       const input = order.request.items[index]
@@ -90,6 +92,7 @@ function toTicket(order: MockOrder, lang: Language, now: number): KitchenTicket 
         productId: line.productId,
         name: product.name[lang],
         image: product.image,
+        station: stationOf(product.category),
         quantity: line.quantity,
         unitPrice: line.unitPrice,
         lineTotal: line.lineTotal,
@@ -374,7 +377,7 @@ export const adminHandlers = [
   http.get(route('/kitchen/orders'), ({ request }) => {
     const access = guard(STAFF)
     if (access.error) return access.error
-    ensureDemoOrders()
+    ensureStaff() // seeds the demo kitchen orders and the dine-in tickets
     const lang = langOf(new URL(request.url))
     const now = Date.now()
 

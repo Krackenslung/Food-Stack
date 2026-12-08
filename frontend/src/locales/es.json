@@ -19,7 +19,8 @@
     "groups": {
       "overview": "Resumen",
       "catalog": "Catálogo",
-      "business": "Negocio"
+      "business": "Negocio",
+      "service": "Servicio"
     },
     "items": {
       "dashboard": "Panel",
@@ -31,7 +32,11 @@
       "customers": "Clientes",
       "reports": "Reportes",
       "store": "Ver tienda",
-      "deliveries": "Entregas"
+      "deliveries": "Entregas",
+      "kitchenDisplay": "Pantalla de cocina",
+      "pos": "Punto de venta",
+      "floor": "Mapa de mesas",
+      "shift": "Resumen del turno"
     },
     "roles": {
       "admin": "Administrador",
@@ -447,7 +452,12 @@
     "INGREDIENT_TAKEN": "Ya existe un ingrediente con ese nombre.",
     "REORDER_INVALID": "No se pudo guardar el orden. Recarga la página e inténtalo de nuevo.",
     "SEGMENT_INVALID": "Ese segmento de clientes no existe.",
-    "RANGE_INVALID": "Ese rango de fechas no está disponible."
+    "RANGE_INVALID": "Ese rango de fechas no está disponible.",
+    "TABLE_NOT_SEATED": "Primero sienta a los comensales.",
+    "TABLE_OCCUPIED": "Esa mesa ya está ocupada.",
+    "TABLE_GUESTS_INVALID": "El grupo no cabe en esa mesa.",
+    "TABLE_NOTHING_TO_SEND": "Agrega productos antes de enviar a cocina.",
+    "TABLE_NO_ORDERS": "Todavía no hay nada que cobrar."
   },
   "driver": {
     "title": "Entregas",
@@ -923,6 +933,223 @@
       "units": "Unidades vendidas",
       "product": "Producto",
       "sku": "SKU"
+    }
+  },
+  "kds": {
+    "title": "Pantalla de cocina",
+    "hint": "Toca los productos para marcarlos · Despacha al terminar",
+    "station": "Estación",
+    "stations": {
+      "all": "Todas",
+      "grill": "Plancha",
+      "fry": "Freidora",
+      "drinks": "Bebidas"
+    },
+    "exit": "Tablero de cocina",
+    "tickets": "Tickets abiertos",
+    "emptyTitle": "No hay tickets por cocinar",
+    "emptyBody": "Los pedidos nuevos aparecen aquí en cuanto llegan.",
+    "allDay": "Todo el día",
+    "allDayHint": "Productos por cocinar en los tickets abiertos",
+    "nothingToCook": "No queda nada por cocinar.",
+    "readyWaiting": "Listos · esperando mesero",
+    "nothingReady": "No hay pedidos esperando.",
+    "table": "Mesa {{table}}",
+    "dineIn": "En mesa",
+    "start": "Iniciar",
+    "bump": "Despachar",
+    "eightySixed": "86 · agotados",
+    "nothingOut": "Todo está disponible.",
+    "restore": "Ya hay",
+    "out": "Agotado",
+    "eightySixAction": "Agotar un producto",
+    "pickItem": "Producto",
+    "pickItemPlaceholder": "Elige un producto",
+    "confirm86": "Marcar como agotado"
+  },
+  "pos": {
+    "title": "Punto de venta",
+    "subtitle": "Pedidos de mostrador · para llevar",
+    "search": "Buscar en el menú…",
+    "waiting": "Esperando pago",
+    "nothingWaiting": "No hay pagos pendientes.",
+    "tableLabel": "Mesa {{table}}",
+    "serverName": "Mesero {{name}}",
+    "pickup": "Para llevar",
+    "kinds": {
+      "bill_requested": "Cuenta solicitada",
+      "pay_link_sent": "Liga de pago enviada",
+      "counter": "Paga en mostrador"
+    },
+    "collect": "Cobrar",
+    "collected": "Pago cobrado.",
+    "charged": "Pedido {{number}} cobrado · {{total}}",
+    "categories": "Categorías",
+    "emptyTitle": "No encontramos productos",
+    "emptyBody": "Prueba con otra búsqueda o categoría.",
+    "addNamed": "Agregar {{name}}",
+    "eightySixed": "Agotado",
+    "currentOrder": "Pedido actual",
+    "pickupOnly": "Para llevar",
+    "clear": "Vaciar pedido",
+    "orderEmpty": "Toca un producto para agregarlo.",
+    "subtotal": "Subtotal",
+    "serviceFee": "Cargo por servicio",
+    "tax": "Impuestos",
+    "total": "Total",
+    "method": "Método de pago",
+    "methods": {
+      "cash": "Efectivo",
+      "card": "Tarjeta",
+      "payLink": "Liga de pago"
+    },
+    "chargeAmount": "Cobrar {{total}}",
+    "charge": "Cobrar",
+    "items_one": "{{count}} producto",
+    "items_other": "{{count}} productos"
+  },
+  "floor": {
+    "title": "Piso",
+    "summary": "{{seated}} de {{total}} ocupadas · {{mine}} son tuyas",
+    "zone": "Zona",
+    "zones": {
+      "main": "Salón principal",
+      "terrace": "Terraza",
+      "bar": "Barra"
+    },
+    "newOrder": "Nuevo pedido",
+    "servedToast": "Marcado como servido.",
+    "readyBanner": "{{order}} de la mesa {{table}} está listo para servir",
+    "markServed": "Marcar servido",
+    "legend": "Estados de las mesas",
+    "states": {
+      "free": "Libre",
+      "seated": "Ocupada",
+      "cooking": "En cocina",
+      "ready": "Lista para servir",
+      "bill": "Cuenta solicitada"
+    },
+    "onlyMine": "Solo mis mesas",
+    "emptyTitle": "No hay mesas aquí",
+    "emptyBody": "Prueba con otra zona o quita el filtro.",
+    "detail": "Detalle de la mesa",
+    "pickTable": "Elige una mesa para ver sus pedidos.",
+    "tableAria": "Mesa {{table}}, {{state}}",
+    "seatGuests": "Sentar comensales",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "tableTitle": "Mesa {{table}}",
+    "seatsUpTo_one": "Para {{count}} persona",
+    "seatsUpTo_other": "Para {{count}} personas",
+    "guests": "Comensales",
+    "guestsCount_one": "{{count}} comensal",
+    "guestsCount_other": "{{count}} comensales",
+    "sentToKitchen": "Enviado a cocina",
+    "nothingSent": "Todavía no se envía nada.",
+    "lineStatus": {
+      "preparing": "Preparando",
+      "ready": "Listo",
+      "served": "Servido"
+    },
+    "newRound": "Nueva ronda · sin enviar",
+    "addItems": "+ Agregar productos",
+    "pickItem": "Producto",
+    "pickItemPlaceholder": "Elige un producto",
+    "add": "Agregar",
+    "nothingPending": "No hay productos en esta ronda.",
+    "sendToKitchen": "Enviar a cocina ({{count}})",
+    "sentToast": "Enviado a cocina.",
+    "billToast": "Cuenta solicitada.",
+    "subtotal": "Subtotal",
+    "serviceFee": "Cargo por servicio",
+    "tax": "Impuestos",
+    "tableTotal": "Total de la mesa",
+    "requestBill": "Pedir la cuenta",
+    "billRequested": "Cuenta solicitada"
+  },
+  "shift": {
+    "title": "Resumen del turno",
+    "subtitle": "Turno {{from}} – {{to}}",
+    "live_one": "En vivo · {{count}} persona con entrada",
+    "live_other": "En vivo · {{count}} personas con entrada",
+    "kpis": "Métricas del turno",
+    "sales": "Ventas del turno",
+    "orders": "Pedidos",
+    "avgKitchen": "Tiempo promedio de cocina",
+    "tablesSeated": "Mesas ocupadas",
+    "vsLast": "vs. la semana pasada",
+    "fasterThanTarget": "más rápido que la meta",
+    "slowerThanTarget": "más lento que la meta",
+    "occupancy": "ocupación",
+    "approvals": "Necesita tu aprobación",
+    "approvalsHint": "Solicitudes de cajeros y meseros",
+    "pending_one": "{{count}} pendiente",
+    "pending_other": "{{count}} pendientes",
+    "noApprovals": "No hay nada por aprobar.",
+    "kinds": {
+      "void": "Cancelar producto",
+      "discount": "Descuento",
+      "refund": "Reembolso"
+    },
+    "reasons": {
+      "customerChangedOrder": "El cliente cambió el pedido",
+      "birthdayTable": "Mesa de cumpleaños",
+      "wrongItem": "Se entregó el producto equivocado"
+    },
+    "approve": "Aprobar",
+    "decline": "Rechazar",
+    "approved": "Solicitud aprobada.",
+    "declined": "Solicitud rechazada.",
+    "staffOnShift": "Personal en turno",
+    "clockedIn_one": "{{count}} con entrada",
+    "clockedIn_other": "{{count}} con entrada",
+    "roles": {
+      "cook": "Cocinero",
+      "cashier": "Cajero",
+      "server": "Mesero",
+      "rider": "Repartidor"
+    },
+    "register": "Caja {{number}}",
+    "tables_one": "{{count}} mesa",
+    "tables_other": "{{count}} mesas",
+    "metrics": {
+      "tickets_one": "{{count}} ticket",
+      "tickets_other": "{{count}} tickets",
+      "sales": "{{amount}} en ventas",
+      "backAt": "regresa {{time}}"
+    },
+    "states": {
+      "on_station": "En estación",
+      "active": "Activo",
+      "on_break": "En descanso",
+      "on_delivery": "En entrega"
+    },
+    "liveService": "Servicio en vivo",
+    "liveHint": "Carga de cocina por estación y ocupación del piso",
+    "openDisplay": "Abrir pantalla de cocina",
+    "floor": "Piso",
+    "overTarget_one": "{{count}} fuera de meta",
+    "overTarget_other": "{{count}} fuera de meta",
+    "tablesCount": "{{seated}} / {{total}} mesas",
+    "ticketsCount_one": "{{count}} ticket",
+    "ticketsCount_other": "{{count}} tickets",
+    "cash": "Efectivo y pagos",
+    "cashHint": "Totales esperados de este turno",
+    "registerKinds": {
+      "card_terminal": "Terminal de tarjeta",
+      "pay_links": "Ligas de pago"
+    },
+    "payments_one": "{{count}} pago",
+    "payments_other": "{{count}} pagos",
+    "links_one": "{{count}} liga enviada",
+    "links_other": "{{count}} ligas enviadas",
+    "closed": "Cerrada",
+    "openedBy": "Abierta · {{name}}",
+    "registerStates": {
+      "open": "Abierta",
+      "closed": "Cerrada",
+      "synced": "Sincronizada",
+      "pending": "Pendiente"
     }
   }
 }

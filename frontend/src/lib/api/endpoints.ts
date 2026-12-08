@@ -17,8 +17,13 @@ import type {
   CheckoutRequest,
   CheckoutResult,
   Dashboard,
+  EightySixItem,
+  FloorBoard,
   DashboardRange,
   KitchenBoard,
+  PosChargeRequest,
+  PosChargeResult,
+  PosWaitingItem,
   MenuSection,
   OrderDetail,
   OrderStatus,
@@ -29,8 +34,10 @@ import type {
   QuoteRequest,
   Report,
   ReportRange,
+  ShiftOverview,
   SignupRequest,
   StoreInfo,
+  TableDetail,
 } from './types'
 
 /** Thin typed wrappers over the contract. All paths are relative to the API base URL. */
@@ -179,6 +186,48 @@ export const api = {
 
   report: (range: ReportRange, lang: Language) =>
     request<Report>(`/admin/reports?range=${range}&lang=${lang}`),
+
+  // ---- staff screens S1-S4 (mock-contract only: not in Flask) ----
+  eightySix: (lang: Language) => request<EightySixItem[]>(`/kitchen/86?lang=${lang}`),
+
+  setEightySix: (productId: number, soldOut: boolean, lang: Language) =>
+    request<EightySixItem[]>(`/kitchen/86/${productId}?lang=${lang}`, {
+      method: 'PUT',
+      body: { soldOut },
+    }),
+
+  posWaiting: () => request<PosWaitingItem[]>('/staff/pos/waiting'),
+
+  posCharge: (body: PosChargeRequest) =>
+    request<PosChargeResult>('/staff/pos/charge', { method: 'POST', body }),
+
+  posCollect: (id: string, method: 'cash' | 'card') =>
+    request<{ id: string }>('/staff/pos/collect', { method: 'POST', body: { id, method } }),
+
+  floor: (lang: Language) => request<FloorBoard>(`/staff/floor?lang=${lang}`),
+
+  table: (id: number, lang: Language) => request<TableDetail>(`/staff/tables/${id}?lang=${lang}`),
+
+  seatTable: (id: number, guests: number) =>
+    request<TableDetail>(`/staff/tables/${id}/seat`, { method: 'POST', body: { guests } }),
+
+  setTablePending: (id: number, items: { productId: number; quantity: number }[]) =>
+    request<TableDetail>(`/staff/tables/${id}/pending`, { method: 'PUT', body: { items } }),
+
+  sendTable: (id: number) => request<TableDetail>(`/staff/tables/${id}/send`, { method: 'POST' }),
+
+  requestBill: (id: number) => request<TableDetail>(`/staff/tables/${id}/bill`, { method: 'POST' }),
+
+  markServed: (orderId: number) =>
+    request<{ status: OrderStatus }>(`/staff/orders/${orderId}/served`, { method: 'POST' }),
+
+  shift: () => request<ShiftOverview>('/admin/shift'),
+
+  decideApproval: (id: number, decision: 'approve' | 'decline') =>
+    request<{ id: number; decision: string }>(`/admin/approvals/${id}`, {
+      method: 'POST',
+      body: { decision },
+    }),
 
   logout: () => request<unknown>('/auth/logout', { method: 'POST' }),
 }

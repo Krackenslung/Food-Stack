@@ -5,7 +5,8 @@
  * The theme is selected with data-theme="light|dark" on <html>.
  */
 
-:root {
+:root,
+[data-theme='light'] {
   color-scheme: light;
 
   /* Brand */

@@ -16,8 +16,12 @@ import { IngredientsPage } from '../features/admin/IngredientsPage'
 import { ProductEditorPage } from '../features/admin/ProductEditorPage'
 import { ProductsPage } from '../features/admin/ProductsPage'
 import { ReportsPage } from '../features/admin/ReportsPage'
+import { ShiftPage } from '../features/admin/ShiftPage'
 import { DriverPage } from '../features/driver/DriverPage'
+import { KitchenDisplayPage } from '../features/kitchen/KitchenDisplayPage'
 import { KitchenPage } from '../features/kitchen/KitchenPage'
+import { FloorPage } from '../features/staff/FloorPage'
+import { PosPage } from '../features/staff/PosPage'
 import { AdminLayout } from './layouts/AdminLayout'
 import { CustomerLayout } from './layouts/CustomerLayout'
 import { DesignSystemPreview } from './pages/DesignSystemPreview'
@@ -59,11 +63,20 @@ export const routes: RouteObject[] = [
     children: [{ path: '/checkout', element: <CheckoutPage /> }],
   },
   {
+    // S1: full-screen kitchen display (TV), no sidebar.
+    element: <RequireRole roles={['staff', 'admin']} />,
+    children: [{ path: '/kitchen/display', element: <KitchenDisplayPage /> }],
+  },
+  {
     element: <AdminLayout />,
     children: [
       {
         element: <RequireRole roles={['staff', 'admin']} />,
-        children: [{ path: '/kitchen', element: <KitchenPage /> }],
+        children: [
+          { path: '/kitchen', element: <KitchenPage /> },
+          { path: '/staff/pos', element: <PosPage /> },
+          { path: '/staff/floor', element: <FloorPage /> },
+        ],
       },
       {
         element: <RequireRole roles={['driver', 'admin']} />,
@@ -80,6 +93,7 @@ export const routes: RouteObject[] = [
           { path: '/admin/ingredients', element: <IngredientsPage /> },
           { path: '/admin/customers', element: <CustomersPage /> },
           { path: '/admin/reports', element: <ReportsPage /> },
+          { path: '/admin/shift', element: <ShiftPage /> },
         ],
       },
     ],

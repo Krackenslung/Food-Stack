@@ -13,6 +13,7 @@ import { normalizeLanguage } from '../lib/language'
 import type { Language } from '../lib/language'
 import { adminHandlers } from './adminHandlers'
 import { businessHandlers } from './businessHandlers'
+import { staffHandlers } from './staffHandlers'
 import { MOCK_CATEGORIES } from './catalog'
 import type { MockProduct } from './catalog'
 import { db } from './db'
@@ -495,4 +496,4 @@ function publicUser(user: MockUser) {
   }
 }
 
-export const handlers = [...coreHandlers, ...adminHandlers, ...businessHandlers]
+export const handlers = [...coreHandlers, ...adminHandlers, ...businessHandlers, ...staffHandlers]

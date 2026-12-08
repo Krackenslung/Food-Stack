@@ -22,3 +22,8 @@ Nothing here was decided by the agents. Each row says what is blocked, why, and 
 | Push, PR, merge, deploy | Needs authorization | Jesús |
 
 ## Found during the run
+
+| Item | Why | What unblocks it |
+|---|---|---|
+| Allergy badges on KDS tickets and table panel (S1, S3) | Figma shows them but no DTO or column carries allergy data; adding one is a contract/schema change | Decision on an allergy field |
+| Cash tender chips and change amount in the POS (S2) | Computing change in the UI breaks "the UI never computes money"; needs a server/mock field | Contract decision (e.g. `change` in the charge response) |

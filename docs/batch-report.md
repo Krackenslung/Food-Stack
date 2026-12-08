@@ -11,7 +11,7 @@ Verification levels used below: **specified** (in update.md / docs) · **coded**
 
 - Python 3.11.9 venv in `.venv` (git-ignored), `pip install -r requirements-dev.txt`. Node v24.15.0 (CI uses 22), npm 11.12.1, `npm ci` from `frontend/package-lock.json`.
 - No `.env`, no `DATABASE_URL`, no `TEST_DATABASE_URL`: the SQL integration tests skip.
-- Backend: `ruff check .` passes. `ruff format --check .` passes (65 files). `pytest`: 215 passed, 30 skipped (SQL integration, no scratch DB), 31 warnings (`datetime.utcnow()` in `Security/Auth.py`, short test JWT key).
+- Backend: `ruff check .` passes. `ruff format --check .` passes (65 files). `pytest`: 215 passed, 30 skipped (SQL integration, no scratch DB), 31 warnings (all PyJWT `InsecureKeyLengthWarning` from the short test key; see Lot 0).
 - Frontend: lint passes, typecheck passes, `npm test` 124 passed (12 files).
 - `npm run format:check` **fails on 175 files: infrastructure, not code.** The system git config sets `core.autocrlf=true`, so this Windows checkout has CRLF and Prettier expects LF. `npx prettier --check . --end-of-line auto` passes on every file. The committed blobs are LF (git normalizes them), so CI on Linux is not affected. In this report "format:check" means that EOL-neutral command; the plain script is recorded as an infrastructure failure.
 - `npm ci` rewrote `frontend/public/mockServiceWorker.js` with LF endings only (no content change); restored with `git checkout --`.
@@ -20,7 +20,7 @@ Verification levels used below: **specified** (in update.md / docs) · **coded**
 
 SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is filled in by the commit of lot N+1 (and the last one by the final report commit).
 
-### Lot 0: Housekeeping — done
+### Lot 0: Housekeeping — done · `724431e`
 
 - Implementer: Sonnet subagent. Reviewed and checked by Opus. Figma: not needed.
 - Files: `.env.example` (`# CURRENCY=` and `# VITE_MOCK_API=`, commented, no active value, so no behaviour change), `backend/Security/Auth.py` (`datetime.datetime.now(datetime.UTC)`, one `now` for `exp` and `iat`), `CLAUDE.md` (Roadmap ticks), `docs/batch-report.md`, `docs/blocked.md` (new).
@@ -28,3 +28,13 @@ SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is f
 - Checks: `ruff check .` pass · `ruff format --check .` pass · `pytest` 215 passed, 30 skipped, 31 warnings (same as baseline). On Python 3.11 `utcnow()` emits no DeprecationWarning (that starts in 3.12), so the count did not change; the 31 are all PyJWT `InsecureKeyLengthWarning` from the 10-byte test key. Checked that the new call runs warning-free on 3.12 too. The "54 warnings" in the old Roadmap entry was stale.
 - Capabilities: env vars documented — coded. Aware JWT timestamps — coded, passing on fakes (auth tests).
 - Left: `order_service.py:170` still uses naive `datetime.utcnow()` for store-hours checks; changing it touches order logic and naive/aware comparisons, so it is outside Lot 0.
+
+### Lot 1: Staff screens S1–S4 — done
+
+- Implementer: Sonnet subagent (one run plus one fidelity pass requested by Opus). Reviewed by Opus: diff read, no hex or UI money arithmetic, deviations checked against update.md, the four screens opened at 1440px in the local dev server on MSW (admin account from the mock seed); no console errors.
+- Figma: Opus `get_screenshot` on `76:2230`, `77:2348`, `78:2520`, `78:3163`. Sonnet `get_screenshot` on the same plus `78:3044`, and `get_design_context` on all five (the first build used screenshots only; the design context was fetched in the fidelity pass and spacing/type/token differences were fixed).
+- Files: new `features/kitchen/KitchenDisplayPage.{tsx,css}`, `kitchenDisplay.ts`, `features/staff/{PosPage,FloorPage}.{tsx,css}`, `staff.ts`, `staff.test.tsx`, `features/admin/ShiftPage.{tsx,css}`, `shift.ts`, `mocks/staffHandlers.ts`, `mocks/staffState.ts`; changed `app/routes.tsx`, `app/layouts/AdminLayout.tsx`, `features/kitchen/KitchenPage.tsx` (status mutation extracted to `useKitchenMove()`), `lib/api/types.ts`, `lib/api/endpoints.ts`, `mocks/{db,adminHandlers,handlers}.ts`, `locales/{en,es}.json`, `design-system/tokens.css` (`:root, [data-theme='light']` so light cards can nest in the dark KDS; no new values).
+- Checks: lint pass · typecheck pass · prettier (EOL-neutral) pass · `npm test` 140 passed (13 files; +16). Backend untouched.
+- Capabilities: S1–S4 screens — coded, passing on mocks. Ticket Start/Bump — uses the real status endpoint (Flask exists), verified on mocks only. 86 list, POS charge/collect, floor, tables, approvals, shift — mock-contract only, passing on mocks. End to end: none.
+- Deviations: see the Roadmap entry in CLAUDE.md. Allergy badges were not built (no data source). "+ Add items" is a select + Add button, not a grid. Mock table totals include one service fee per round (mock data only).
+- Not verified: 390px layout, dark-KDS contrast, e2e/axe on the new routes.

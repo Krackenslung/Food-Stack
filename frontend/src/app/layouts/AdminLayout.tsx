@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom'
 import {
   AdminSidebar,
   Chart,
+  Clock,
   Grid,
   Home,
   Package,
@@ -34,9 +35,19 @@ function buildGroups(
     badge: kitchenCount,
   }
 
-  // Staff only work the kitchen board.
+  // Service screens (S1-S3): staff and admin.
+  const service: AdminSidebarGroup = {
+    title: t('admin.groups.service'),
+    items: [
+      { to: '/kitchen/display', label: t('admin.items.kitchenDisplay'), icon: Utensils },
+      { to: '/staff/pos', label: t('admin.items.pos'), icon: Receipt },
+      { to: '/staff/floor', label: t('admin.items.floor'), icon: Users },
+    ],
+  }
+
+  // Staff work the kitchen board and the service screens.
   if (role === 'staff') {
-    return [{ title: t('admin.groups.overview'), items: [kitchen] }]
+    return [{ title: t('admin.groups.overview'), items: [kitchen] }, service]
   }
 
   // Drivers only see their deliveries.
@@ -54,11 +65,13 @@ function buildGroups(
       title: t('admin.groups.overview'),
       items: [
         { to: '/admin', label: t('admin.items.dashboard'), icon: Grid },
+        { to: '/admin/shift', label: t('admin.items.shift'), icon: Clock },
         { to: '/admin/orders', label: t('admin.items.orders'), icon: Receipt },
         kitchen,
         { to: '/', label: t('admin.items.store'), icon: Home },
       ],
     },
+    service,
     {
       title: t('admin.groups.catalog'),
       items: [

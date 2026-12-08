@@ -34,6 +34,10 @@ export type MockOrder = {
   stockConsumed: boolean
   /** Seeded kitchen data (not placed through checkout). */
   demo?: boolean
+  /** Mock-only dine-in marker (table id). Not a fulfillment type and not a Flask column. */
+  table?: number
+  /** Mock-only POS state: the order waits for payment at the counter or via a pay link. */
+  posWaiting?: 'pay_link' | 'counter'
   request: CheckoutRequest
   lines: QuoteLine[]
   quote: {
@@ -45,6 +49,37 @@ export type MockOrder = {
     total: string
   }
   promoCode: string | null
+}
+
+/** Staff screens S1-S4 (mock-contract only): floor, pending rounds and shift approvals. */
+export type MockTable = {
+  id: number
+  label: string
+  zone: 'main' | 'terrace' | 'bar'
+  seats: number
+  guests: number
+  seatedAt: number | null
+  /** User id of the server who owns the table. */
+  serverId: number | null
+  billRequested: boolean
+  /** Orders sent to the kitchen for the current party. */
+  orderIds: number[]
+  /** Next round, not sent yet. */
+  pending: { productId: number; quantity: number }[]
+}
+
+export type MockApproval = {
+  id: number
+  kind: 'void' | 'discount' | 'refund'
+  orderNumber: string
+  amount: string
+  requestedBy: string
+  reason: string
+}
+
+export type MockStaff = {
+  tables: MockTable[]
+  approvals: MockApproval[]
 }
 
 /** Categories screen: visibility and order live here (the seed catalog stays untouched). */
@@ -125,6 +160,7 @@ const KEYS = {
   products: 'foodstack-mock-products',
   categories: 'foodstack-mock-categories',
   ingredients: 'foodstack-mock-ingredients',
+  staff: 'foodstack-mock-staff',
 } as const
 
 // Same test accounts as scripts/seed_users.py.
@@ -203,6 +239,10 @@ export const db = {
 
   ingredients: (): MockIngredientStock[] => read(KEYS.ingredients, seedIngredients()),
   saveIngredients: (rows: MockIngredientStock[]) => write(KEYS.ingredients, rows),
+
+  /** null until the staff screens seed their demo floor. */
+  staff: (): MockStaff | null => read<MockStaff | null>(KEYS.staff, null),
+  saveStaff: (staff: MockStaff) => write(KEYS.staff, staff),
 
   sessionUserId: (): number | null => read<number | null>(KEYS.session, null),
   setSession: (userId: number | null) => write(KEYS.session, userId),

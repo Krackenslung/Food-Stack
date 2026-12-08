@@ -180,6 +180,11 @@ export type SignupRequest = AuthRequest & {
 
 export type KitchenStatus = 'received' | 'preparing' | 'ready' | 'completed'
 
+/** (mock-contract only) Station that cooks a line; derived from the product category. */
+export type KitchenStation = 'grill' | 'fry' | 'drinks'
+
+export type KitchenLine = OrderLine & { station?: KitchenStation }
+
 export type KitchenTicket = {
   id: number
   orderNumber: string
@@ -192,7 +197,9 @@ export type KitchenTicket = {
   /** Target time from order to ready (max Prep_Time_Max of its items). */
   targetMinutes: number
   delayed: boolean
-  lines: OrderLine[]
+  /** (mock-contract only) Table number of a dine-in order; absent or null for pickup/delivery. */
+  table?: number | null
+  lines: KitchenLine[]
 }
 
 export type KitchenBoard = {
@@ -429,4 +436,151 @@ export type Report = {
     /** Revenue change vs the previous period; null when the product had no sales then. */
     trendPct: number | null
   }[]
+}
+
+// ---- staff screens S1-S4 (mock-contract only: these endpoints do not exist in Flask) ----------
+
+/** GET /kitchen/86 and PUT /kitchen/86/:id: products the kitchen marked as out of stock. */
+export type EightySixItem = {
+  productId: number
+  name: string
+  /** Shown as a disabled tile at the point of sale (the public menu hides sold-out products). */
+  image: string
+  price: string
+  categoryId: number
+  /** 'stock' = tracked stock is 0 (cannot be restored here); 'manual' = marked by staff. */
+  reason: 'stock' | 'manual'
+}
+
+export type PosWaitingKind = 'bill_requested' | 'pay_link_sent' | 'counter'
+
+export type PosWaitingItem = {
+  /** 'table:7' or 'order:12'; sent back to POST /staff/pos/collect. */
+  id: string
+  label: string
+  /** Server name for table bills, null otherwise. */
+  server: string | null
+  total: string
+  kind: PosWaitingKind
+}
+
+export type PosPaymentMethod = 'cash' | 'card' | 'payLink'
+
+export type PosChargeRequest = {
+  items: { productId: number; quantity: number }[]
+  method: PosPaymentMethod
+}
+
+export type PosChargeResult = { orderId: number; orderNumber: string; total: string }
+
+export type FloorZone = 'main' | 'terrace' | 'bar'
+export type TableState = 'free' | 'seated' | 'cooking' | 'ready' | 'bill'
+
+export type FloorTable = {
+  id: number
+  label: string
+  zone: FloorZone
+  seats: number
+  guests: number
+  state: TableState
+  seatedAt: string | null
+  /** Running table total from the server; null when nothing was sent yet. */
+  total: string | null
+  mine: boolean
+}
+
+export type ReadyToServe = {
+  orderId: number
+  orderNumber: string
+  tableId: number
+  tableLabel: string
+  items: { name: string; quantity: number }[]
+  readySince: string
+}
+
+export type FloorBoard = {
+  tables: FloorTable[]
+  readyToServe: ReadyToServe[]
+  stats: { seated: number; total: number; mine: number }
+}
+
+export type TableLineStatus = 'preparing' | 'ready' | 'served'
+
+export type TableDetail = {
+  id: number
+  label: string
+  zone: FloorZone
+  seats: number
+  guests: number
+  state: TableState
+  seatedAt: string | null
+  mine: boolean
+  sent: {
+    orderId: number
+    orderNumber: string
+    lines: { name: string; quantity: number; lineTotal: string; status: TableLineStatus }[]
+  }[]
+  pending: { productId: number; name: string; quantity: number; lineTotal: string }[]
+  /** Server-computed table totals (null while nothing was sent). */
+  subtotal: string | null
+  serviceFee: string | null
+  tax: string | null
+  total: string | null
+}
+
+export type ApprovalKind = 'void' | 'discount' | 'refund'
+
+export type ShiftApproval = {
+  id: number
+  kind: ApprovalKind
+  orderNumber: string
+  amount: string
+  requestedBy: string
+  reason: string
+}
+
+export type RosterRole = 'cook' | 'cashier' | 'server' | 'rider'
+export type RosterState = 'on_station' | 'active' | 'on_break' | 'on_delivery'
+
+export type RosterEntry = {
+  id: number
+  name: string
+  role: RosterRole
+  /** Station for cooks, register number for cashiers, table count for servers. */
+  detail:
+    | { kind: 'station'; station: KitchenStation }
+    | { kind: 'register' | 'tables'; value: number }
+    | null
+  metric:
+    | { kind: 'tickets'; value: number }
+    | { kind: 'sales'; value: string }
+    | { kind: 'backAt'; value: string }
+    | { kind: 'order'; value: string }
+  state: RosterState
+}
+
+export type ShiftRegister = {
+  id: number
+  kind: 'register' | 'card_terminal' | 'pay_links'
+  /** Register number (kind = register). */
+  index: number | null
+  cashier: string | null
+  amount: string
+  count: number | null
+  state: 'open' | 'closed' | 'synced' | 'pending'
+}
+
+export type ShiftOverview = {
+  window: { from: string; to: string }
+  staffClockedIn: number
+  kpis: {
+    sales: { value: string; deltaPct: number }
+    orders: { value: number; deltaPct: number }
+    avgKitchenSeconds: { value: number; deltaSeconds: number }
+    tablesSeated: { seated: number; total: number; occupancyPct: number }
+  }
+  approvals: ShiftApproval[]
+  roster: RosterEntry[]
+  load: { key: KitchenStation | 'floor'; count: number; capacity: number; overTarget: number }[]
+  registers: ShiftRegister[]
 }

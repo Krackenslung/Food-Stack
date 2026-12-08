@@ -19,7 +19,8 @@
     "groups": {
       "overview": "Overview",
       "catalog": "Catalog",
-      "business": "Business"
+      "business": "Business",
+      "service": "Service"
     },
     "items": {
       "dashboard": "Dashboard",
@@ -31,7 +32,11 @@
       "customers": "Customers",
       "reports": "Reports",
       "store": "View store",
-      "deliveries": "Deliveries"
+      "deliveries": "Deliveries",
+      "kitchenDisplay": "Kitchen display",
+      "pos": "Point of sale",
+      "floor": "Floor map",
+      "shift": "Shift overview"
     },
     "roles": {
       "admin": "Administrator",
@@ -447,7 +452,12 @@
     "INGREDIENT_TAKEN": "That ingredient already exists.",
     "REORDER_INVALID": "The order couldn't be saved. Reload the page and try again.",
     "SEGMENT_INVALID": "That customer segment isn't supported.",
-    "RANGE_INVALID": "That date range isn't supported."
+    "RANGE_INVALID": "That date range isn't supported.",
+    "TABLE_NOT_SEATED": "Seat the guests first.",
+    "TABLE_OCCUPIED": "That table is already seated.",
+    "TABLE_GUESTS_INVALID": "The party doesn't fit that table.",
+    "TABLE_NOTHING_TO_SEND": "Add items before sending to the kitchen.",
+    "TABLE_NO_ORDERS": "There is nothing to bill yet."
   },
   "driver": {
     "title": "Deliveries",
@@ -923,6 +933,223 @@
       "units": "Units sold",
       "product": "Product",
       "sku": "SKU"
+    }
+  },
+  "kds": {
+    "title": "Kitchen display",
+    "hint": "Tap items to check off · Bump when done",
+    "station": "Station",
+    "stations": {
+      "all": "All",
+      "grill": "Grill",
+      "fry": "Fry",
+      "drinks": "Drinks"
+    },
+    "exit": "Kitchen board",
+    "tickets": "Open tickets",
+    "emptyTitle": "No tickets to cook",
+    "emptyBody": "New orders appear here as soon as they arrive.",
+    "allDay": "All day",
+    "allDayHint": "Items still to cook across open tickets",
+    "nothingToCook": "Nothing left to cook.",
+    "readyWaiting": "Ready · waiting on server",
+    "nothingReady": "No orders waiting.",
+    "table": "Table {{table}}",
+    "dineIn": "Dine-in",
+    "start": "Start",
+    "bump": "Bump",
+    "eightySixed": "86'd · out of stock",
+    "nothingOut": "Everything is in stock.",
+    "restore": "Back in stock",
+    "out": "Out",
+    "eightySixAction": "86 an item",
+    "pickItem": "Item",
+    "pickItemPlaceholder": "Choose an item",
+    "confirm86": "Mark as out of stock"
+  },
+  "pos": {
+    "title": "Point of sale",
+    "subtitle": "Counter orders · pickup",
+    "search": "Search menu…",
+    "waiting": "Waiting for payment",
+    "nothingWaiting": "No payments waiting.",
+    "tableLabel": "Table {{table}}",
+    "serverName": "Server {{name}}",
+    "pickup": "Pickup",
+    "kinds": {
+      "bill_requested": "Bill requested",
+      "pay_link_sent": "Pay link sent",
+      "counter": "Pay at counter"
+    },
+    "collect": "Collect",
+    "collected": "Payment collected.",
+    "charged": "Order {{number}} charged · {{total}}",
+    "categories": "Categories",
+    "emptyTitle": "No products found",
+    "emptyBody": "Try another search or category.",
+    "addNamed": "Add {{name}}",
+    "eightySixed": "86'd",
+    "currentOrder": "Current order",
+    "pickupOnly": "Pickup",
+    "clear": "Clear order",
+    "orderEmpty": "Tap a product to add it.",
+    "subtotal": "Subtotal",
+    "serviceFee": "Service fee",
+    "tax": "Tax",
+    "total": "Total",
+    "method": "Payment method",
+    "methods": {
+      "cash": "Cash",
+      "card": "Card",
+      "payLink": "Pay link"
+    },
+    "chargeAmount": "Charge {{total}}",
+    "charge": "Charge",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items"
+  },
+  "floor": {
+    "title": "Floor",
+    "summary": "{{seated}} of {{total}} seated · {{mine}} are yours",
+    "zone": "Zone",
+    "zones": {
+      "main": "Main dining",
+      "terrace": "Terrace",
+      "bar": "Bar"
+    },
+    "newOrder": "New order",
+    "servedToast": "Marked as served.",
+    "readyBanner": "{{order}} for table {{table}} is ready to serve",
+    "markServed": "Mark served",
+    "legend": "Table states",
+    "states": {
+      "free": "Free",
+      "seated": "Seated",
+      "cooking": "Cooking",
+      "ready": "Ready to serve",
+      "bill": "Bill requested"
+    },
+    "onlyMine": "Only my tables",
+    "emptyTitle": "No tables here",
+    "emptyBody": "Try another zone or turn off the filter.",
+    "detail": "Table detail",
+    "pickTable": "Pick a table to see its orders.",
+    "tableAria": "Table {{table}}, {{state}}",
+    "seatGuests": "Seat guests",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "tableTitle": "Table {{table}}",
+    "seatsUpTo_one": "Seats {{count}}",
+    "seatsUpTo_other": "Seats up to {{count}}",
+    "guests": "Guests",
+    "guestsCount_one": "{{count}} guest",
+    "guestsCount_other": "{{count}} guests",
+    "sentToKitchen": "Sent to kitchen",
+    "nothingSent": "Nothing sent yet.",
+    "lineStatus": {
+      "preparing": "Preparing",
+      "ready": "Ready",
+      "served": "Served"
+    },
+    "newRound": "New round · not sent yet",
+    "addItems": "+ Add items",
+    "pickItem": "Item",
+    "pickItemPlaceholder": "Choose an item",
+    "add": "Add",
+    "nothingPending": "No items in this round.",
+    "sendToKitchen": "Send to kitchen ({{count}})",
+    "sentToast": "Sent to the kitchen.",
+    "billToast": "Bill requested.",
+    "subtotal": "Subtotal",
+    "serviceFee": "Service fee",
+    "tax": "Tax",
+    "tableTotal": "Table total",
+    "requestBill": "Request bill",
+    "billRequested": "Bill requested"
+  },
+  "shift": {
+    "title": "Shift overview",
+    "subtitle": "Shift {{from}} – {{to}}",
+    "live_one": "Live · {{count}} staff clocked in",
+    "live_other": "Live · {{count}} staff clocked in",
+    "kpis": "Shift metrics",
+    "sales": "Sales this shift",
+    "orders": "Orders",
+    "avgKitchen": "Avg. kitchen time",
+    "tablesSeated": "Tables seated",
+    "vsLast": "vs. last week",
+    "fasterThanTarget": "faster than target",
+    "slowerThanTarget": "slower than target",
+    "occupancy": "occupancy",
+    "approvals": "Needs your approval",
+    "approvalsHint": "Requests from cashiers and servers",
+    "pending_one": "{{count}} pending",
+    "pending_other": "{{count}} pending",
+    "noApprovals": "Nothing waiting for approval.",
+    "kinds": {
+      "void": "Void item",
+      "discount": "Discount",
+      "refund": "Refund"
+    },
+    "reasons": {
+      "customerChangedOrder": "Customer changed order",
+      "birthdayTable": "Birthday table",
+      "wrongItem": "Wrong item delivered"
+    },
+    "approve": "Approve",
+    "decline": "Decline",
+    "approved": "Request approved.",
+    "declined": "Request declined.",
+    "staffOnShift": "Staff on shift",
+    "clockedIn_one": "{{count}} clocked in",
+    "clockedIn_other": "{{count}} clocked in",
+    "roles": {
+      "cook": "Cook",
+      "cashier": "Cashier",
+      "server": "Server",
+      "rider": "Rider"
+    },
+    "register": "Register {{number}}",
+    "tables_one": "{{count}} table",
+    "tables_other": "{{count}} tables",
+    "metrics": {
+      "tickets_one": "{{count}} ticket",
+      "tickets_other": "{{count}} tickets",
+      "sales": "{{amount}} sales",
+      "backAt": "back {{time}}"
+    },
+    "states": {
+      "on_station": "On station",
+      "active": "Active",
+      "on_break": "On break",
+      "on_delivery": "On delivery"
+    },
+    "liveService": "Live service",
+    "liveHint": "Kitchen load by station and floor occupancy",
+    "openDisplay": "Open kitchen display",
+    "floor": "Floor",
+    "overTarget_one": "{{count}} over target",
+    "overTarget_other": "{{count}} over target",
+    "tablesCount": "{{seated}} / {{total}} tables",
+    "ticketsCount_one": "{{count}} ticket",
+    "ticketsCount_other": "{{count}} tickets",
+    "cash": "Cash & payments",
+    "cashHint": "Expected totals for this shift",
+    "registerKinds": {
+      "card_terminal": "Card terminal",
+      "pay_links": "Pay links"
+    },
+    "payments_one": "{{count}} payment",
+    "payments_other": "{{count}} payments",
+    "links_one": "{{count}} link sent",
+    "links_other": "{{count}} links sent",
+    "closed": "Closed",
+    "openedBy": "Opened · {{name}}",
+    "registerStates": {
+      "open": "Open",
+      "closed": "Closed",
+      "synced": "Synced",
+      "pending": "Pending"
     }
   }
 }
