@@ -87,6 +87,7 @@ export function OrderTrackingPage() {
   return (
     <div className="fs-page fs-tracking">
       <Hero order={order} language={language} />
+      <WalletReceived order={order} />
       <div className="fs-tracking__grid">
         <Details order={order} />
         <aside className="fs-tracking__side">
@@ -162,6 +163,24 @@ function Hero({ order, language }: { order: OrderDetail; language: 'en' | 'es' }
         </ol>
       )}
     </section>
+  )
+}
+
+/** Compact confirmation for a paid WhatsApp/wallet order (mock-contract fields); card and counter are unchanged. */
+function WalletReceived({ order }: { order: OrderDetail }) {
+  const { t } = useTranslation()
+  const money = useMoney()
+  if (order.paymentStatus !== 'paid' || order.channel !== 'whatsapp' || !order.paymentLabel) {
+    return null
+  }
+  return (
+    <p className="fs-tracking__wallet" role="status">
+      <Check size={16} aria-hidden="true" />
+      <span>
+        {t('tracking.walletReceived', { amount: money(order.total), method: order.paymentLabel })}
+      </span>
+      <Link to={`/pay/done?order=${order.id}`}>{t('tracking.viewReceipt')}</Link>
+    </p>
   )
 }
 

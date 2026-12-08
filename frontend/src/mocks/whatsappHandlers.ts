@@ -13,6 +13,8 @@ import type {
 } from '../lib/api/types'
 import { db } from './db'
 import { ADMIN, fail, guard, ok, route } from './adminHandlers'
+import { placeholderQrSvg } from './driverState'
+import { ensureStaff } from './staffState'
 import { ensureWhatsapp, listOf, variablesFor, WA_BODY_MAX } from './whatsappState'
 
 const CONNECTION: WaStatus = {
@@ -37,7 +39,27 @@ const plain = (stored: WaTemplate & { deleted?: boolean }): WaTemplate => {
   return template
 }
 
+const CHAT_PHONE = '526640000000'
+
 export const whatsappHandlers = [
+  // W1: one printable table tent per floor table. The QR is a placeholder SVG from the mock.
+  http.get(route('/admin/tables/qr'), () => {
+    const access = guard(ADMIN)
+    if (access.error) return access.error
+    const tables = ensureStaff().tables.map((table) => {
+      const text = encodeURIComponent(`Hola, quiero ordenar · Mesa ${table.label}`)
+      const url = `https://wa.me/${CHAT_PHONE}?text=${text}`
+      return {
+        tableId: table.id,
+        label: table.label,
+        zone: table.zone,
+        qrSvg: placeholderQrSvg(url),
+        url,
+      }
+    })
+    return ok({ place: 'Zona Río', tables })
+  }),
+
   http.get(route('/admin/whatsapp/status'), () => {
     const access = guard(ADMIN)
     if (access.error) return access.error

@@ -37,7 +37,8 @@
       "pos": "Point of sale",
       "floor": "Floor map",
       "shift": "Shift overview",
-      "whatsapp": "WhatsApp bot"
+      "whatsapp": "WhatsApp bot",
+      "tableQr": "Table QR codes"
     },
     "roles": {
       "admin": "Administrator",
@@ -331,7 +332,9 @@
     "cancelConfirm": "Cancel this order?",
     "keepOrder": "Keep order",
     "confirmCancel": "Yes, cancel",
-    "orderAgain": "Order something else"
+    "orderAgain": "Order something else",
+    "walletReceived": "Payment received: {{amount}} paid with {{method}}.",
+    "viewReceipt": "View receipt"
   },
   "orders": {
     "status": {
@@ -1431,5 +1434,45 @@
       "read": "read",
       "tapped": "tapped"
     }
+  },
+  "tableQr": {
+    "title": "Table QR codes",
+    "subtitle": "Print a tent for each table. Guests scan it to order from their phone.",
+    "print": "Print",
+    "empty": "There are no tables yet.",
+    "tentLabel": "Table tent {{table}}",
+    "heading": "Order from your table",
+    "tagline": "Scan, order on WhatsApp and pay from your phone. No app, no cash.",
+    "qrAlt": "QR code for table {{table}}",
+    "qrMissing": "QR code unavailable",
+    "pill": "Table {{table}} · {{place}}",
+    "steps": {
+      "scan": "Scan",
+      "order": "Order in chat",
+      "pay": "Pay & track"
+    },
+    "opens": "QR opens"
+  },
+  "paymentDone": {
+    "title": "Payment received",
+    "body": "{{amount}} paid to {{store}}. The kitchen is on it.",
+    "receipt": "Payment receipt",
+    "paid": "Paid",
+    "paidWith": "Paid with",
+    "from": "From",
+    "when": "When",
+    "paymentId": "Payment ID",
+    "steps": {
+      "placed": "Order placed",
+      "paid": "Paid",
+      "preparing": "Preparing",
+      "whatsapp": "We'll message you on WhatsApp"
+    },
+    "backToWhatsapp": "Back to WhatsApp",
+    "track": "Track my order",
+    "pendingTitle": "Waiting for your payment",
+    "pendingBody": "Order #{{number}} · {{total}}. This page updates by itself as soon as the payment arrives.",
+    "invalid": "We couldn't find that order.",
+    "myOrders": "My orders"
   }
 }

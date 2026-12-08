@@ -44,6 +44,7 @@ import type {
   SignupRequest,
   StoreInfo,
   TableDetail,
+  TableQrSheet,
   WaStatus,
   WaTemplate,
   WaTemplateInput,
@@ -301,6 +302,8 @@ export const api = {
 
   deleteWhatsappTemplate: (id: number) =>
     request<{ id: number }>(`/admin/whatsapp/templates/${id}`, { method: 'DELETE' }),
+
+  tableQrs: () => request<TableQrSheet>('/admin/tables/qr'),
 
   testWhatsappBot: () => request<{ sent: boolean }>('/admin/whatsapp/test', { method: 'POST' }),
 

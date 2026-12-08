@@ -86,6 +86,7 @@ function buildGroups(
       items: [
         { to: '/admin/customers', label: t('admin.items.customers'), icon: Users },
         { to: '/admin/whatsapp', label: t('admin.items.whatsapp'), icon: MessageCircle },
+        { to: '/admin/tables/qr', label: t('admin.items.tableQr'), icon: Grid },
         { to: '/admin/reports', label: t('admin.items.reports'), icon: Chart },
       ],
     },

@@ -1,0 +1,179 @@
+.fs-tableqr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+.fs-tableqr__empty {
+  margin: 0;
+  padding: var(--space-48);
+  text-align: center;
+  color: var(--color-ink-500);
+}
+
+.fs-tableqr__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(326px, 1fr));
+  gap: var(--space-32);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fs-tableqr__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.fs-tableqr__tent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  width: 326px;
+  max-width: 100%;
+  padding: 32px var(--space-24) 28px;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+
+.fs-tableqr__tent h2 {
+  margin: 0;
+  font: 700 22px/30px var(--font-sans);
+  letter-spacing: -0.3px;
+  color: var(--color-ink-900);
+}
+
+.fs-tableqr__tent > p {
+  width: 262px;
+  max-width: 100%;
+  margin: 0;
+  font: 400 14px/20px var(--font-sans);
+  color: var(--color-ink-500);
+}
+
+/* The QR sits on white in both themes so it always scans. */
+.fs-tableqr__qr {
+  display: flex;
+  padding: var(--space-16);
+  background: var(--color-on-dark);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  color: var(--color-surface-dark);
+}
+
+.fs-tableqr__qr span {
+  width: 200px;
+  height: 200px;
+}
+
+.fs-tableqr__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 8px var(--space-16);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-dark);
+  color: var(--color-on-dark);
+  font: 600 12px/16px var(--font-sans);
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+}
+
+.fs-tableqr__pill svg {
+  color: var(--color-brand-500);
+}
+
+.fs-tableqr__steps {
+  display: flex;
+  gap: var(--space-8);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fs-tableqr__steps li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font: 600 12px/16px var(--font-sans);
+  letter-spacing: 0.2px;
+  color: var(--color-ink-700);
+}
+
+.fs-tableqr__steps b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-50);
+  color: var(--color-brand-600);
+  font: 600 12px/16px var(--font-sans);
+}
+
+.fs-tableqr__url {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 326px;
+  max-width: 100%;
+  margin: 0;
+  font: 400 14px/20px var(--font-sans);
+  color: var(--color-ink-700);
+  overflow-wrap: anywhere;
+}
+
+.fs-tableqr__url .t-overline {
+  color: var(--color-ink-400);
+}
+
+/* Print: only the tents, one per page, no chrome, shadows or card backgrounds. */
+@media print {
+  .fs-sidebar,
+  .fs-admin-shell__topbar,
+  .fs-tableqr__head,
+  .fs-tableqr__url {
+    display: none !important;
+  }
+
+  .fs-admin-shell {
+    display: block;
+    min-height: 0;
+  }
+
+  .fs-admin-shell__content {
+    padding: 0;
+  }
+
+  .fs-tableqr__grid {
+    display: block;
+  }
+
+  .fs-tableqr__item {
+    justify-content: center;
+    min-height: 90vh;
+    break-after: page;
+    break-inside: avoid;
+  }
+
+  .fs-tableqr__tent {
+    background: none;
+    box-shadow: none;
+  }
+
+  .fs-tableqr__pill {
+    background: none;
+    border: 1px solid var(--color-ink-900);
+    color: var(--color-ink-900);
+  }
+}

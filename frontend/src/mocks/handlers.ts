@@ -188,6 +188,14 @@ function toDetail(order: MockOrder, lang: Language): OrderDetail {
       ? {
           table: order.whatsappTable ?? null,
           channelEvents: whatsappEvents(order),
+          whatsappUrl: 'https://wa.me/526640000000',
+        }
+      : {}),
+    ...(order.paymentLabelKey
+      ? {
+          paymentRef: `pay_${String(order.id).padStart(4, '0')}…c21`,
+          payerHandle: `@${order.request.contact.name.split(' ')[0].toLowerCase()}`,
+          paidAt: order.paidAt === null ? null : new Date(order.paidAt).toISOString(),
         }
       : {}),
     eta: active

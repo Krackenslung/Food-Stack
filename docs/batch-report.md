@@ -49,7 +49,7 @@ SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is f
 - Deviations: map is a token-built SVG illustration; "Open map" omitted; "Online for" counts from going online; "Confirm pickup" needs every item checked (Figma shows it enabled at 2/3); message button disabled (no channel), call is `tel:`; "Schedule" is a toast stub; D7 adds an expired-QR state with "Generate a new QR"; the QR card stays light in dark theme for scanning; status bar not drawn.
 - Left: `AdminLayout` keeps an unreachable `driver` branch (harmless). Browser console during the session showed only HMR-time provider errors from earlier hot reloads, none on a clean load of the driver flow.
 
-### Lot 3: WhatsApp admin A10/A11 — done
+### Lot 3: WhatsApp admin A10/A11 — done · `53e2bf9`
 
 - Implementer: Sonnet subagent. It hit a usage limit mid-lot (HTTP 429); after the reset the same agent resumed on its own uncommitted work (nothing discarded or duplicated). Reviewed by Opus: diff limited to Lot 3 paths (14 modified + 6 new; the implementer had run `prettier --write` on whole folders, flipping untouched files to LF, then restored them; `git status` confirms only Lot 3 files changed), both screens opened at 1440px in the dev server on MSW, no console errors.
 - Lot 7 precheck (done during the pause): `scripts/migrate.py` applies `NNN_*.sql` in name order and tracks each by name, so `013` without `012` works; a later `012` would apply after `013` where `013` already exists (fine while they touch different tables).
@@ -59,3 +59,13 @@ SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is f
 - Capabilities: A11 templates (list, edit, submit, soft delete, preview) — mock only, passing on mocks. A10 channel / payment label / chat events — mock only, passing on mocks. End to end: none.
 - Deviations: drawer keeps Accept / Reject / Refund; trigger copy "Wallet address received" became "Customer starts the payment"; bot-flow counts come from the data (Figma's "1 tpl" for Order does not match its own list); delete confirm is inline.
 - Note: a browser profile that already held mock data from before Lot 3 shows no WhatsApp orders until the mock data is reset (the seed only runs on an empty mock DB); the tests start clean and cover it.
+
+### Lot 4: Hackathon web W1/W5 — done
+
+- Implementer: the same Sonnet subagent as Lot 3 (continued with context). Reviewed by Opus: diff limited to Lot 4 paths, `/admin/tables/qr` opened at 1440px on MSW (12 tents, no console errors). `/pay/done` was checked through its tests only (the local browser profile still held pre-Lot-3 mock data without wallet orders).
+- Figma: Opus `get_screenshot` on W1 `64:693`, W5 `65:873`. Sonnet `get_design_context` + `get_screenshot` on both.
+- Files: new `features/admin/TableQrPage.{tsx,css}`, `features/orders/PaymentDonePage.{tsx,css}`, `features/hackathonWeb.test.tsx`; changed `app/routes.tsx`, `app/layouts/AdminLayout.tsx`, `features/orders/OrderTrackingPage.{tsx,css}`, `lib/api/{types,endpoints}.ts`, `locales/{en,es}.json`, `mocks/{handlers,whatsappHandlers}.ts`.
+- Checks: lint pass · typecheck pass · prettier (EOL-neutral) pass · `npm test` 174 passed (16 files; +10).
+- Capabilities: table tents + print — mock only, passing on mocks. Payment-received page and tracking confirmation — mock only for wallet data; the guard and order fetch use the real `GET /orders/:id` contract. End to end: none.
+- Deviations: pill uses the mock floor label ("Table T5 · Zona Río"); Figma's Open Payments / ILP values replaced by mock data (`Wallet`, `@ana`, `pay_…`); browser and phone status bars not drawn; staff cannot open `/pay/done` (same guard as tracking).
+- Not verified: print preview, 390px layout.

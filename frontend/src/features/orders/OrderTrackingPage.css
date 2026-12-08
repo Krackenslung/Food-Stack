@@ -382,3 +382,29 @@
     display: none;
   }
 }
+
+.fs-tracking__wallet {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-12) var(--space-16);
+  background: var(--color-success-bg);
+  border-radius: var(--radius-md);
+  color: var(--color-success);
+  font: 600 14px/20px var(--font-sans);
+}
+
+.fs-tracking__wallet svg {
+  flex: none;
+}
+
+.fs-tracking__wallet span {
+  flex: 1;
+}
+
+.fs-tracking__wallet a {
+  color: var(--color-success);
+  text-decoration: underline;
+}

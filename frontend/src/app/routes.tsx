@@ -17,6 +17,7 @@ import { ProductEditorPage } from '../features/admin/ProductEditorPage'
 import { ProductsPage } from '../features/admin/ProductsPage'
 import { ReportsPage } from '../features/admin/ReportsPage'
 import { ShiftPage } from '../features/admin/ShiftPage'
+import { TableQrPage } from '../features/admin/TableQrPage'
 import { WhatsAppPage } from '../features/admin/WhatsAppPage'
 import { DonePage } from '../features/driver/DriverDonePage'
 import { DriverHomePage } from '../features/driver/DriverHomePage'
@@ -27,6 +28,7 @@ import { AssignmentPage, DeliverPage, PickupPage } from '../features/driver/Driv
 import { KitchenDisplayPage } from '../features/kitchen/KitchenDisplayPage'
 import { KitchenPage } from '../features/kitchen/KitchenPage'
 import { FloorPage } from '../features/staff/FloorPage'
+import { PaymentDonePage } from '../features/orders/PaymentDonePage'
 import { PosPage } from '../features/staff/PosPage'
 import { AdminLayout } from './layouts/AdminLayout'
 import { CustomerLayout } from './layouts/CustomerLayout'
@@ -66,7 +68,11 @@ export const routes: RouteObject[] = [
   { path: '/signup', element: <SignupPage /> },
   {
     element: <RequireRole roles={['customer', 'admin']} />,
-    children: [{ path: '/checkout', element: <CheckoutPage /> }],
+    // W5 payment received: standalone page, same guard and order endpoint as order tracking.
+    children: [
+      { path: '/checkout', element: <CheckoutPage /> },
+      { path: '/pay/done', element: <PaymentDonePage /> },
+    ],
   },
   {
     // S1: full-screen kitchen display (TV), no sidebar.
@@ -118,6 +124,7 @@ export const routes: RouteObject[] = [
           { path: '/admin/reports', element: <ReportsPage /> },
           { path: '/admin/shift', element: <ShiftPage /> },
           { path: '/admin/whatsapp', element: <WhatsAppPage /> },
+          { path: '/admin/tables/qr', element: <TableQrPage /> },
         ],
       },
     ],

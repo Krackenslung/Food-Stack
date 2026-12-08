@@ -37,7 +37,8 @@
       "pos": "Punto de venta",
       "floor": "Mapa de mesas",
       "shift": "Resumen del turno",
-      "whatsapp": "Bot de WhatsApp"
+      "whatsapp": "Bot de WhatsApp",
+      "tableQr": "QR de mesas"
     },
     "roles": {
       "admin": "Administrador",
@@ -331,7 +332,9 @@
     "cancelConfirm": "¿Cancelar este pedido?",
     "keepOrder": "Conservar pedido",
     "confirmCancel": "Sí, cancelar",
-    "orderAgain": "Pedir otra cosa"
+    "orderAgain": "Pedir otra cosa",
+    "walletReceived": "Pago recibido: {{amount}} pagados con {{method}}.",
+    "viewReceipt": "Ver comprobante"
   },
   "orders": {
     "status": {
@@ -1431,5 +1434,45 @@
       "read": "leídos",
       "tapped": "con clic"
     }
+  },
+  "tableQr": {
+    "title": "Códigos QR de mesas",
+    "subtitle": "Imprime un tent para cada mesa. Los clientes lo escanean para pedir desde su celular.",
+    "print": "Imprimir",
+    "empty": "Todavía no hay mesas.",
+    "tentLabel": "Tent de la mesa {{table}}",
+    "heading": "Pide desde tu mesa",
+    "tagline": "Escanea, pide por WhatsApp y paga desde tu celular. Sin app, sin efectivo.",
+    "qrAlt": "Código QR de la mesa {{table}}",
+    "qrMissing": "Código QR no disponible",
+    "pill": "Mesa {{table}} · {{place}}",
+    "steps": {
+      "scan": "Escanea",
+      "order": "Pide en el chat",
+      "pay": "Paga y sigue"
+    },
+    "opens": "El QR abre"
+  },
+  "paymentDone": {
+    "title": "Pago recibido",
+    "body": "Se pagaron {{amount}} a {{store}}. La cocina ya está en eso.",
+    "receipt": "Comprobante de pago",
+    "paid": "Pagado",
+    "paidWith": "Pagado con",
+    "from": "De",
+    "when": "Cuándo",
+    "paymentId": "ID de pago",
+    "steps": {
+      "placed": "Pedido hecho",
+      "paid": "Pagado",
+      "preparing": "En preparación",
+      "whatsapp": "Te avisamos por WhatsApp"
+    },
+    "backToWhatsapp": "Volver a WhatsApp",
+    "track": "Seguir mi pedido",
+    "pendingTitle": "Esperando tu pago",
+    "pendingBody": "Pedido #{{number}} · {{total}}. Esta página se actualiza sola en cuanto llegue el pago.",
+    "invalid": "No encontramos ese pedido.",
+    "myOrders": "Mis pedidos"
   }
 }
