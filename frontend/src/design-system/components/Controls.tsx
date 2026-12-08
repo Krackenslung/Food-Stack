@@ -58,6 +58,7 @@ type SegmentedControlProps<T extends string> = {
   value: T
   onChange: (value: T) => void
   ariaLabel: string
+  disabled?: boolean
   className?: string
 }
 
@@ -66,6 +67,7 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   ariaLabel,
+  disabled,
   className,
 }: SegmentedControlProps<T>) {
   return (
@@ -80,6 +82,7 @@ export function SegmentedControl<T extends string>({
           type="button"
           role="radio"
           aria-checked={optionValue === value}
+          disabled={disabled}
           className="fs-segmented__option"
           onClick={() => onChange(optionValue)}
         >

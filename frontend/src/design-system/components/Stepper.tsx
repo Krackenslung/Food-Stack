@@ -6,6 +6,7 @@ type StepperProps = {
   onChange: (value: number) => void
   min?: number
   max?: number
+  disabled?: boolean
   /** Accessible names; pass translated strings. */
   decrementLabel: string
   incrementLabel: string
@@ -17,6 +18,7 @@ export function Stepper({
   onChange,
   min = 0,
   max = Number.POSITIVE_INFINITY,
+  disabled = false,
   decrementLabel,
   incrementLabel,
   className,
@@ -27,7 +29,7 @@ export function Stepper({
         type="button"
         className="fs-stepper__btn"
         aria-label={decrementLabel}
-        disabled={value <= min}
+        disabled={disabled || value <= min}
         onClick={() => onChange(Math.max(min, value - 1))}
       >
         <Minus size={16} aria-hidden="true" />
@@ -39,7 +41,7 @@ export function Stepper({
         type="button"
         className="fs-stepper__btn fs-stepper__btn--plus"
         aria-label={incrementLabel}
-        disabled={value >= max}
+        disabled={disabled || value >= max}
         onClick={() => onChange(Math.min(max, value + 1))}
       >
         <Plus size={16} aria-hidden="true" />

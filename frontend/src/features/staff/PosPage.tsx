@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLanguage } from '../../app/providers/LanguageProvider'
 import { useToast } from '../../app/providers/ToastProvider'
@@ -53,6 +53,7 @@ export function PosPage() {
   const [search, setSearch] = useState('')
   const [order, setOrder] = useState<OrderQuantities>({})
   const [method, setMethod] = useState<PosPaymentMethod>('cash')
+  const chargeInFlight = useRef(false)
 
   const items = toItems(order)
   const basketKey = basketKeyOf(items)
@@ -97,11 +98,9 @@ export function PosPage() {
 
   const charge = useMutation({
     mutationFn: api.posCharge,
-    onSuccess: (result, snapshot) => {
+    onSuccess: (result) => {
       toast.show(t('pos.charged', { number: result.orderNumber, total: money(result.total) }))
-      // Keep anything added while the charge was in flight.
-      const charged = basketKeyOf(snapshot.items)
-      setOrder((current) => (basketKeyOf(toItems(current)) === charged ? {} : current))
+      setOrder({})
       refresh()
     },
     onError: async (failure, snapshot: PosChargeRequest) => {
@@ -112,6 +111,9 @@ export function PosPage() {
           exact: true,
         })
       }
+    },
+    onSettled: () => {
+      chargeInFlight.current = false
     },
   })
 
@@ -151,6 +153,12 @@ export function PosPage() {
   ].filter((product) => !query || product.name.toLowerCase().includes(query))
 
   const canCharge = !!usableQuote && !charge.isPending
+
+  const adjustQuantity = (productId: number, change: number) => {
+    if (!chargeInFlight.current) {
+      setOrder((current) => changeQuantity(current, productId, change))
+    }
+  }
 
   return (
     <div className="fs-pos">
@@ -251,8 +259,8 @@ export function PosPage() {
                     className={['fs-pos__tile', quantity > 0 && 'fs-pos__tile--in']
                       .filter(Boolean)
                       .join(' ')}
-                    disabled={out}
-                    onClick={() => setOrder((current) => changeQuantity(current, product.id, 1))}
+                    disabled={out || charge.isPending}
+                    onClick={() => adjustQuantity(product.id, 1)}
                   >
                     <img src={product.image} alt="" loading="lazy" />
                     <span className="fs-pos__tile-name">{product.name}</span>
@@ -286,8 +294,10 @@ export function PosPage() {
             type="button"
             className="fs-pos__clear"
             aria-label={t('pos.clear')}
-            disabled={items.length === 0}
-            onClick={() => setOrder({})}
+            disabled={items.length === 0 || charge.isPending}
+            onClick={() => {
+              if (!chargeInFlight.current) setOrder({})
+            }}
           >
             <Trash size={18} aria-hidden="true" />
           </button>
@@ -308,11 +318,8 @@ export function PosPage() {
                     max={99}
                     decrementLabel={t('common.decrease')}
                     incrementLabel={t('common.increase')}
-                    onChange={(value) =>
-                      setOrder((current) =>
-                        changeQuantity(current, item.productId, value - item.quantity),
-                      )
-                    }
+                    disabled={charge.isPending}
+                    onChange={(value) => adjustQuantity(item.productId, value - item.quantity)}
                   />
                   <span className="fs-pos__line-name">{product?.name}</span>
                   <b>{line ? money(line.lineTotal) : '–'}</b>
@@ -352,7 +359,10 @@ export function PosPage() {
         <SegmentedControl<PosPaymentMethod>
           ariaLabel={t('pos.method')}
           value={method}
-          onChange={setMethod}
+          disabled={charge.isPending}
+          onChange={(nextMethod) => {
+            if (!chargeInFlight.current) setMethod(nextMethod)
+          }}
           options={[
             { value: 'cash', label: t('pos.methods.cash') },
             { value: 'card', label: t('pos.methods.card') },
@@ -365,9 +375,9 @@ export function PosPage() {
           icon={ArrowRight}
           disabled={!canCharge}
           onClick={() => {
-            if (usableQuote && canCharge) {
-              charge.mutate({ items, method, expectedTotal: usableQuote.total })
-            }
+            if (!usableQuote || chargeInFlight.current) return
+            chargeInFlight.current = true
+            charge.mutate({ items, method, expectedTotal: usableQuote.total })
           }}
           className="fs-pos__charge"
         >

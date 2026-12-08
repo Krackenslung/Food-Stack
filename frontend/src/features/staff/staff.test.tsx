@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
@@ -335,6 +335,59 @@ describe('point of sale quote binding (S2)', () => {
     const orders = db.orders()
     expect(orders).toHaveLength(previousOrders.length + 1)
     expect(orders.at(-1)?.quote.total).toBe('26.45')
+  })
+
+  it('cannot add charged items back into the next basket while a charge is pending', async () => {
+    signInAs('staff')
+    let releaseCharge!: () => void
+    const waitingForCharge = new Promise<void>((resolve) => {
+      releaseCharge = resolve
+    })
+    const charged: unknown[] = []
+    server.use(
+      http.post('*/api/staff/pos/charge', async ({ request }) => {
+        charged.push(await request.json())
+        await waitingForCharge
+        return HttpResponse.json({
+          status: 0,
+          data: { orderId: 99, orderNumber: 'FS-99', total: '15.65' },
+        })
+      }),
+    )
+
+    renderApp('/staff/pos')
+    await userEvent.click(
+      await screen.findByRole('button', { name: /^Overkill Double Burger/ }, { timeout: 4000 }),
+    )
+    const submit = await screen.findByRole('button', { name: 'Charge $15.65' })
+    fireEvent.click(submit)
+    fireEvent.click(submit)
+    await waitFor(() => expect(charged).toHaveLength(1))
+    try {
+      const tile = screen.getByRole('button', { name: /^Chicken Burrito/ })
+      expect(tile).toBeDisabled()
+      expect(screen.getByRole('button', { name: /^Decrease/ })).toBeDisabled()
+      expect(screen.getByRole('button', { name: /^Increase/ })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Clear order' })).toBeDisabled()
+      expect(screen.getByRole('radio', { name: 'Card' })).toBeDisabled()
+      await userEvent.click(tile)
+    } finally {
+      releaseCharge()
+    }
+    expect(await screen.findByText(/FS-99.*charged/)).toBeInTheDocument()
+    expect(chargeButton()).toBeDisabled()
+    expect(screen.queryByText('2 items')).not.toBeInTheDocument()
+    expect(screen.getByText('Tap a product to add it.')).toBeInTheDocument()
+    expect(charged).toEqual([
+      {
+        items: [{ productId: 1, quantity: 1 }],
+        method: 'cash',
+        expectedTotal: '15.65',
+      },
+    ])
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /^Chicken Burrito/ })).toBeEnabled(),
+    )
   })
 
   it('keeps Charge disabled when the quote fails', async () => {
