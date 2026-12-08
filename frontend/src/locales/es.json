@@ -36,7 +36,8 @@
       "kitchenDisplay": "Pantalla de cocina",
       "pos": "Punto de venta",
       "floor": "Mapa de mesas",
-      "shift": "Resumen del turno"
+      "shift": "Resumen del turno",
+      "whatsapp": "Bot de WhatsApp"
     },
     "roles": {
       "admin": "Administrador",
@@ -457,7 +458,12 @@
     "TABLE_OCCUPIED": "Esa mesa ya está ocupada.",
     "TABLE_GUESTS_INVALID": "El grupo no cabe en esa mesa.",
     "TABLE_NOTHING_TO_SEND": "Agrega productos antes de enviar a cocina.",
-    "TABLE_NO_ORDERS": "Todavía no hay nada que cobrar."
+    "TABLE_NO_ORDERS": "Todavía no hay nada que cobrar.",
+    "TEMPLATE_NAME_INVALID": "Usa minúsculas, números y guiones bajos (mínimo 3 caracteres).",
+    "TEMPLATE_NAME_TAKEN": "Ya existe una plantilla con ese nombre.",
+    "TEMPLATE_IN_REVIEW": "Esta plantilla está en revisión y no se puede editar.",
+    "TEMPLATE_BODY_REQUIRED": "Escribe el mensaje antes de enviarlo.",
+    "TEMPLATE_BODY_TOO_LONG": "El mensaje es demasiado largo."
   },
   "driver": {
     "back": "Atrás",
@@ -680,7 +686,8 @@
       "preparing": "En preparación",
       "ready": "Listos",
       "completed": "Completados",
-      "cancelled": "Cancelados"
+      "cancelled": "Cancelados",
+      "pending_payment": "Por pagar"
     },
     "cols": {
       "order": "Pedido",
@@ -726,7 +733,18 @@
     "back": "Volver",
     "confirmReject": "¿Rechazar este pedido? El cliente lo verá como cancelado.",
     "confirmRefund": "¿Reembolsar {{total}} a la tarjeta del cliente?",
-    "refunded": "Reembolso realizado"
+    "refunded": "Reembolso realizado",
+    "viaWhatsapp": "por WhatsApp",
+    "viaWhatsappCount_one": "{{count}} por WhatsApp",
+    "viaWhatsappCount_other": "{{count}} por WhatsApp",
+    "whatsapp": "WhatsApp",
+    "tableNo": "Mesa {{table}}",
+    "paidWithLabel": "Pagado con",
+    "channelEvent": {
+      "chat_order": "Pedido hecho en el chat de WhatsApp",
+      "payment_request": "Solicitud de pago enviada",
+      "payment_completed": "Pago completado"
+    }
   },
   "products": {
     "title": "Productos",
@@ -1301,6 +1319,117 @@
       "closed": "Cerrada",
       "synced": "Sincronizada",
       "pending": "Pendiente"
+    }
+  },
+  "whatsapp": {
+    "title": "Plantillas del bot de WhatsApp",
+    "subtitle": "Mensajes que envía el bot en cada paso de un pedido por WhatsApp",
+    "connected": "Conectado",
+    "disconnected": "Desconectado",
+    "provider": {
+      "cloud_api": "Cloud API"
+    },
+    "testBot": "Probar bot",
+    "testSent": "Mensaje de prueba enviado a {{phone}}",
+    "newTemplate": "Nueva plantilla",
+    "create": "Crear plantilla",
+    "nameLabel": "Nombre de la plantilla",
+    "nameHint": "Minúsculas, números y guiones bajos, por ejemplo pedido_listo",
+    "empty": "Aún no hay plantillas. Crea la primera.",
+    "flow": "Flujo del bot",
+    "step": {
+      "greeting": "Saludo",
+      "order": "Pedido",
+      "confirm": "Confirmación",
+      "pay": "Pago",
+      "kitchen": "Cocina",
+      "delivery": "Entrega"
+    },
+    "tplCount_one": "{{count}} plantilla",
+    "tplCount_other": "{{count}} plantillas",
+    "templates": "Plantillas",
+    "filters": "Filtros de plantillas",
+    "filter": {
+      "all": "Todas",
+      "flow": "Flujo del pedido",
+      "marketing": "Promociones"
+    },
+    "sentCount_one": "{{formatted}} enviado",
+    "sentCount_other": "{{formatted}} enviados",
+    "status": {
+      "approved": "Aprobada",
+      "pending": "En revisión",
+      "rejected": "Rechazada",
+      "draft": "Borrador"
+    },
+    "trigger": {
+      "chat_start": "El cliente saluda o escanea el QR de la mesa",
+      "order_confirmed": "El pedido pasa a Confirmado",
+      "payment_request": "El cliente inicia el pago",
+      "payment_received": "Pago completado",
+      "order_ready": "La cocina marca el pedido como listo",
+      "out_for_delivery": "El repartidor recoge el pedido",
+      "delivered": "Pedido marcado como entregado",
+      "manual": "Manual"
+    },
+    "editor": "Editor de plantilla",
+    "category": {
+      "utility": "Utilidad",
+      "marketing": "Promoción"
+    },
+    "categoryLabel": "Categoría",
+    "lastEdited": "editada el {{date}} por {{name}}",
+    "languageLabel": "Idioma",
+    "languages": {
+      "en_es": "English + Español (MX)",
+      "en": "English",
+      "es": "Español (MX)"
+    },
+    "sendWhen": "Enviar cuando",
+    "body": "Cuerpo del mensaje",
+    "insertVariable": "Insertar variable",
+    "variables": "Variables",
+    "variableSource": "Valor de la variable {{index}}",
+    "source": {
+      "customer_first_name": "Nombre del cliente",
+      "order_number": "Número de pedido",
+      "order_total": "Total del pedido",
+      "table_label": "Mesa",
+      "eta_minutes": "Minutos para estar listo"
+    },
+    "buttons": "Botones",
+    "add": "Agregar",
+    "removeButton": "Quitar el botón {{name}}",
+    "button": {
+      "view_order": "Ver mi pedido",
+      "talk_to_person": "Hablar con una persona",
+      "reorder": "Pedir de nuevo"
+    },
+    "footer": "Pie de mensaje (opcional)",
+    "note": {
+      "approved": "Los cambios a una plantilla aprobada vuelven a Meta para revisión antes de que el bot pueda enviarla.",
+      "pending": "Esta plantilla está en revisión. Podrás editarla otra vez cuando Meta responda.",
+      "rejected": "Meta rechazó esta plantilla. Edítala y envíala de nuevo.",
+      "draft": "Los borradores no se envían hasta que Meta los apruebe."
+    },
+    "delete": "Eliminar",
+    "confirmDelete": "¿Eliminar {{name}}?",
+    "saveDraft": "Guardar borrador",
+    "submit": "Enviar a revisión",
+    "saved": "Borrador guardado",
+    "submitted": "Enviada a Meta para revisión",
+    "deleted": "Plantilla eliminada",
+    "preview": "Vista previa",
+    "sampleData": "Datos de ejemplo",
+    "businessTag": "Negocio · responde al instante",
+    "today": "Hoy",
+    "customerMessage": "Quiero hacer un pedido",
+    "emptyBody": "Escribe tu mensaje para verlo aquí",
+    "message": "Mensaje",
+    "stats": {
+      "sent": "enviados",
+      "read": "leídos",
+      "tapped": "con clic"
     }
   }
 }

@@ -120,7 +120,12 @@ function DrawerBody({
           </h2>
           <p>
             {t('adminOrders.placed', { time: formatDateTime(order.createdAt, language) })} ·{' '}
-            {t(`cart.${order.fulfillmentType}`)}
+            {order.channel === 'whatsapp'
+              ? t('adminOrders.viaWhatsapp')
+              : t(`cart.${order.fulfillmentType}`)}
+            {order.channel === 'whatsapp' && order.table
+              ? ` · ${t('adminOrders.tableNo', { table: String(order.table).padStart(2, '0') })}`
+              : ''}
           </p>
         </div>
         <button
@@ -143,7 +148,13 @@ function DrawerBody({
         </span>
         <div>
           <strong>{order.contact.name}</strong>
-          {order.deliveryAddress && <small>{order.deliveryAddress}</small>}
+          {order.channel === 'whatsapp' ? (
+            <small>
+              {order.contact.phone} · {t('adminOrders.whatsapp')}
+            </small>
+          ) : (
+            order.deliveryAddress && <small>{order.deliveryAddress}</small>
+          )}
         </div>
         <a
           href={`tel:${order.contact.phone}`}
@@ -187,8 +198,8 @@ function DrawerBody({
           <dd>{money(order.subtotal)}</dd>
         </div>
         <div>
-          <dt>{t('adminOrders.paidWith')}</dt>
-          <dd>{t(`tracking.payment.${order.paymentStatus}`)}</dd>
+          <dt>{t(order.paymentLabel ? 'adminOrders.paidWithLabel' : 'adminOrders.paidWith')}</dt>
+          <dd>{order.paymentLabel ?? t(`tracking.payment.${order.paymentStatus}`)}</dd>
         </div>
         <div className="fs-drawer__total">
           <dt>{t('summary.total')}</dt>
@@ -201,6 +212,17 @@ function DrawerBody({
           {t('adminOrders.activity')}
         </h3>
         <ol className="fs-drawer__activity">
+          {order.channelEvents?.map((event) => (
+            <li key={event.kind}>
+              <span aria-hidden="true">
+                {event.kind === 'chat_order' ? <Receipt size={16} /> : <CreditCard size={16} />}
+              </span>
+              <div>
+                <strong>{t(`adminOrders.channelEvent.${event.kind}`)}</strong>
+                <small>{time(event.createdAt)}</small>
+              </div>
+            </li>
+          ))}
           {order.history.map((entry, index) => (
             <li key={index}>
               <span aria-hidden="true">

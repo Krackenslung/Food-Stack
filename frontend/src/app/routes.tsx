@@ -17,6 +17,7 @@ import { ProductEditorPage } from '../features/admin/ProductEditorPage'
 import { ProductsPage } from '../features/admin/ProductsPage'
 import { ReportsPage } from '../features/admin/ReportsPage'
 import { ShiftPage } from '../features/admin/ShiftPage'
+import { WhatsAppPage } from '../features/admin/WhatsAppPage'
 import { DonePage } from '../features/driver/DriverDonePage'
 import { DriverHomePage } from '../features/driver/DriverHomePage'
 import { DriverLayout } from '../features/driver/DriverLayout'
@@ -116,6 +117,7 @@ export const routes: RouteObject[] = [
           { path: '/admin/customers', element: <CustomersPage /> },
           { path: '/admin/reports', element: <ReportsPage /> },
           { path: '/admin/shift', element: <ShiftPage /> },
+          { path: '/admin/whatsapp', element: <WhatsAppPage /> },
         ],
       },
     ],

@@ -39,7 +39,7 @@ SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is f
 - Deviations: see the Roadmap entry in CLAUDE.md. Allergy badges were not built (no data source). "+ Add items" is a select + Add button, not a grid. Mock table totals include one service fee per round (mock data only).
 - Not verified: 390px layout, dark-KDS contrast, e2e/axe on the new routes.
 
-### Lot 2: Driver App D1–D8 — done
+### Lot 2: Driver App D1–D8 — done · `09b213f`
 
 - Implementer: Sonnet subagent. Reviewed by Opus: diff read; scan for driver-pay terms clean; the one changed existing test (`routes.test.tsx`, it asserted the removed placeholder heading) still checks that a driver sees no admin catalog or kitchen; walked D1 → D2 → D3 → D4b → D7 → D8 at 390px in the dev server on MSW (light theme, EN); the mock flipped the QR to paid and D8 showed amount and currency from the payload.
 - Figma: Opus `get_screenshot` on D1 `58:691`, D2 `58:859`, D3 `59:845`, D6 `60:1032`, D7 `104:1040`. Sonnet `get_design_context` + `get_screenshot` on all nine frames (58:691, 58:859, 59:845, 59:934, 60:929, 60:1032, 105:1025, 104:1040, 105:1065).
@@ -48,3 +48,14 @@ SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is f
 - Capabilities: D1–D8 screens and flows — coded, passing on mocks. Pay-on-delivery collect (QR SVG, polling, paid) — mock only; real collection blocked. End to end: none.
 - Deviations: map is a token-built SVG illustration; "Open map" omitted; "Online for" counts from going online; "Confirm pickup" needs every item checked (Figma shows it enabled at 2/3); message button disabled (no channel), call is `tel:`; "Schedule" is a toast stub; D7 adds an expired-QR state with "Generate a new QR"; the QR card stays light in dark theme for scanning; status bar not drawn.
 - Left: `AdminLayout` keeps an unreachable `driver` branch (harmless). Browser console during the session showed only HMR-time provider errors from earlier hot reloads, none on a clean load of the driver flow.
+
+### Lot 3: WhatsApp admin A10/A11 — done
+
+- Implementer: Sonnet subagent. It hit a usage limit mid-lot (HTTP 429); after the reset the same agent resumed on its own uncommitted work (nothing discarded or duplicated). Reviewed by Opus: diff limited to Lot 3 paths (14 modified + 6 new; the implementer had run `prettier --write` on whole folders, flipping untouched files to LF, then restored them; `git status` confirms only Lot 3 files changed), both screens opened at 1440px in the dev server on MSW, no console errors.
+- Lot 7 precheck (done during the pause): `scripts/migrate.py` applies `NNN_*.sql` in name order and tracks each by name, so `013` without `012` works; a later `012` would apply after `013` where `013` already exists (fine while they touch different tables).
+- Figma: Opus `get_screenshot` on A11 `80:2834`, A10 `66:968`. Sonnet `get_design_context` + `get_screenshot` on both (design context was truncated at the end; the body, sidebar and table were complete).
+- Files: new `features/admin/WhatsAppPage.{tsx,css}`, `whatsapp.ts`, `whatsapp.test.tsx`, `mocks/whatsappHandlers.ts`, `mocks/whatsappState.ts`; changed `app/layouts/AdminLayout.tsx`, `app/routes.tsx`, `design-system/icons.ts` (`MessageCircle`), `features/admin/AdminOrdersPage.tsx`, `OrderDrawer.tsx`, `lib/api/{types,endpoints}.ts`, `locales/{en,es}.json`, `mocks/{adminHandlers,db,handlers,orders}.ts`.
+- Checks: lint pass · typecheck pass · prettier (EOL-neutral) pass · `npm test` 164 passed (15 files; +8).
+- Capabilities: A11 templates (list, edit, submit, soft delete, preview) — mock only, passing on mocks. A10 channel / payment label / chat events — mock only, passing on mocks. End to end: none.
+- Deviations: drawer keeps Accept / Reject / Refund; trigger copy "Wallet address received" became "Customer starts the payment"; bot-flow counts come from the data (Figma's "1 tpl" for Order does not match its own list); delete confirm is inline.
+- Note: a browser profile that already held mock data from before Lot 3 shows no WhatsApp orders until the mock data is reset (the seed only runs on an empty mock DB); the tests start clean and cover it.

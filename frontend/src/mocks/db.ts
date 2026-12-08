@@ -6,6 +6,7 @@ import type {
   OrderHistoryEntry,
   OrderStatus,
   QuoteLine,
+  WaTemplate,
 } from '../lib/api/types'
 import type { IngredientGroup, IngredientUnit } from '../lib/api/types'
 import { MOCK_CATEGORIES, MOCK_INGREDIENTS, seedProducts } from './catalog'
@@ -42,6 +43,10 @@ export type MockOrder = {
   demo?: boolean
   /** Mock-only dine-in marker (table id). Not a fulfillment type and not a Flask column. */
   table?: number
+  /** Mock-only WhatsApp presentation (A10). Not Flask columns; `request.paymentMethod` is untouched. */
+  channel?: 'whatsapp'
+  whatsappTable?: number
+  paymentLabelKey?: 'wallet' | 'apple_pay'
   /** Mock-only POS state: the order waits for payment at the counter or via a pay link. */
   posWaiting?: 'pay_link' | 'counter'
   request: CheckoutRequest
@@ -116,6 +121,12 @@ export type MockDriver = {
   }[]
   deliveredToday: number
   last: DriverCompleted | null
+}
+
+/** WhatsApp bot templates A11 (mock-contract only). Deleted templates are kept with `deleted`. */
+export type MockWhatsapp = {
+  nextId: number
+  templates: (WaTemplate & { deleted?: boolean })[]
 }
 
 /** Categories screen: visibility and order live here (the seed catalog stays untouched). */
@@ -198,6 +209,7 @@ const KEYS = {
   ingredients: 'foodstack-mock-ingredients',
   staff: 'foodstack-mock-staff',
   driver: 'foodstack-mock-driver',
+  whatsapp: 'foodstack-mock-whatsapp',
 } as const
 
 // Same test accounts as scripts/seed_users.py.
@@ -284,6 +296,10 @@ export const db = {
   /** null until the driver app seeds its demo state. */
   driver: (): MockDriver | null => read<MockDriver | null>(KEYS.driver, null),
   saveDriver: (driver: MockDriver) => write(KEYS.driver, driver),
+
+  /** null until the WhatsApp admin screen seeds its demo templates. */
+  whatsapp: (): MockWhatsapp | null => read<MockWhatsapp | null>(KEYS.whatsapp, null),
+  saveWhatsapp: (state: MockWhatsapp) => write(KEYS.whatsapp, state),
 
   sessionUserId: (): number | null => read<number | null>(KEYS.session, null),
   setSession: (userId: number | null) => write(KEYS.session, userId),

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../app/providers/LanguageProvider'
-import { Chip, ErrorBanner, Home, Skeleton, Truck } from '../../design-system'
+import { Chip, ErrorBanner, Home, Phone, Skeleton, Truck } from '../../design-system'
 import { api } from '../../lib/api/endpoints'
 import type { OrderStatus } from '../../lib/api/types'
 import { apiErrorMessage, pageList } from '../shared/helpers'
@@ -15,8 +15,17 @@ import './AdminOrdersPage.css'
 
 const PAGE_SIZE = 10
 
-type Filter = 'all' | 'received' | 'preparing' | 'ready' | 'completed' | 'cancelled'
-const FILTERS: Filter[] = ['all', 'received', 'preparing', 'ready', 'completed', 'cancelled']
+type Filter =
+  'all' | 'pending_payment' | 'received' | 'preparing' | 'ready' | 'completed' | 'cancelled'
+const FILTERS: Filter[] = [
+  'all',
+  'received',
+  'pending_payment',
+  'preparing',
+  'ready',
+  'completed',
+  'cancelled',
+]
 
 export function AdminOrdersPage() {
   const { t } = useTranslation()
@@ -46,7 +55,12 @@ export function AdminOrdersPage() {
     <div className="fs-admin-orders">
       <header>
         <h1 className="t-h1">{t('adminOrders.title')}</h1>
-        <p className="t-body-m">{t('adminOrders.subtitle', { count: data?.counts.all ?? 0 })}</p>
+        <p className="t-body-m">
+          {t('adminOrders.subtitle', { count: data?.counts.all ?? 0 })}
+          {!!data?.whatsappCount && (
+            <span> · {t('adminOrders.viaWhatsappCount', { count: data.whatsappCount })}</span>
+          )}
+        </p>
       </header>
 
       <div className="fs-admin-orders__filters" role="group" aria-label={t('orders.filters')}>
@@ -95,7 +109,12 @@ export function AdminOrdersPage() {
                 </thead>
                 <tbody>
                   {data.items.map((order) => {
-                    const Icon = order.fulfillmentType === 'delivery' ? Truck : Home
+                    const whatsapp = order.channel === 'whatsapp'
+                    const Icon = whatsapp
+                      ? Phone
+                      : order.fulfillmentType === 'delivery'
+                        ? Truck
+                        : Home
                     return (
                       <tr
                         key={order.id}
@@ -134,10 +153,12 @@ export function AdminOrdersPage() {
                         <td>
                           <span className="fs-admin-orders__type">
                             <Icon size={14} aria-hidden="true" />
-                            {t(`cart.${order.fulfillmentType}`)}
+                            {whatsapp
+                              ? t('adminOrders.whatsapp')
+                              : t(`cart.${order.fulfillmentType}`)}
                           </span>
                         </td>
-                        <td>{t(`adminOrders.pay.${order.paymentMethod}`)}</td>
+                        <td>{order.paymentLabel ?? t(`adminOrders.pay.${order.paymentMethod}`)}</td>
                         <td>
                           <StatusBadge status={order.status} />
                         </td>

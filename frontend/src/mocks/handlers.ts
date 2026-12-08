@@ -15,6 +15,7 @@ import { adminHandlers } from './adminHandlers'
 import { businessHandlers } from './businessHandlers'
 import { driverHandlers } from './driverHandlers'
 import { staffHandlers } from './staffHandlers'
+import { whatsappHandlers } from './whatsappHandlers'
 import { MOCK_CATEGORIES } from './catalog'
 import type { MockProduct } from './catalog'
 import { db } from './db'
@@ -24,6 +25,7 @@ import { MockValidationError, quoteCart } from './pricing'
 import {
   applyTransition,
   baseSummary,
+  channelPresentation,
   consumeStock,
   historyOf,
   MockOrderError,
@@ -181,6 +183,13 @@ function toDetail(order: MockOrder, lang: Language): OrderDetail {
       }
     }),
     history: historyOf(order),
+    ...channelPresentation(order, lang),
+    ...(order.channel === 'whatsapp'
+      ? {
+          table: order.whatsappTable ?? null,
+          channelEvents: whatsappEvents(order),
+        }
+      : {}),
     eta: active
       ? {
           minutes: Math.max(1, Math.ceil((readyAt - Date.now()) / 60_000)),
@@ -188,6 +197,16 @@ function toDetail(order: MockOrder, lang: Language): OrderDetail {
         }
       : null,
   }
+}
+
+/** Mock chat events: the order, the payment request and the payment, a minute apart. */
+function whatsappEvents(order: MockOrder): NonNullable<OrderDetail['channelEvents']> {
+  const at = (minutes: number) => new Date(order.createdAt - minutes * 60_000).toISOString()
+  return [
+    { kind: 'chat_order', createdAt: at(2) },
+    { kind: 'payment_request', createdAt: at(1) },
+    { kind: 'payment_completed', createdAt: at(0) },
+  ]
 }
 
 function validationFailure(error: unknown) {
@@ -503,4 +522,5 @@ export const handlers = [
   ...businessHandlers,
   ...staffHandlers,
   ...driverHandlers,
+  ...whatsappHandlers,
 ]

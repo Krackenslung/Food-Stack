@@ -6,6 +6,7 @@ import {
   Clock,
   Grid,
   Home,
+  MessageCircle,
   Package,
   Receipt,
   Sliders,
@@ -84,6 +85,7 @@ function buildGroups(
       title: t('admin.groups.business'),
       items: [
         { to: '/admin/customers', label: t('admin.items.customers'), icon: Users },
+        { to: '/admin/whatsapp', label: t('admin.items.whatsapp'), icon: MessageCircle },
         { to: '/admin/reports', label: t('admin.items.reports'), icon: Chart },
       ],
     },

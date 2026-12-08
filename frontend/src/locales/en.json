@@ -36,7 +36,8 @@
       "kitchenDisplay": "Kitchen display",
       "pos": "Point of sale",
       "floor": "Floor map",
-      "shift": "Shift overview"
+      "shift": "Shift overview",
+      "whatsapp": "WhatsApp bot"
     },
     "roles": {
       "admin": "Administrator",
@@ -457,7 +458,12 @@
     "TABLE_OCCUPIED": "That table is already seated.",
     "TABLE_GUESTS_INVALID": "The party doesn't fit that table.",
     "TABLE_NOTHING_TO_SEND": "Add items before sending to the kitchen.",
-    "TABLE_NO_ORDERS": "There is nothing to bill yet."
+    "TABLE_NO_ORDERS": "There is nothing to bill yet.",
+    "TEMPLATE_NAME_INVALID": "Use lowercase letters, numbers and underscores (at least 3 characters).",
+    "TEMPLATE_NAME_TAKEN": "A template with that name already exists.",
+    "TEMPLATE_IN_REVIEW": "This template is in review and can't be edited.",
+    "TEMPLATE_BODY_REQUIRED": "Write the message before submitting.",
+    "TEMPLATE_BODY_TOO_LONG": "The message is too long."
   },
   "driver": {
     "back": "Back",
@@ -680,7 +686,8 @@
       "preparing": "Preparing",
       "ready": "Ready",
       "completed": "Completed",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "pending_payment": "Awaiting pay"
     },
     "cols": {
       "order": "Order",
@@ -726,7 +733,18 @@
     "back": "Back",
     "confirmReject": "Reject this order? The customer will see it as cancelled.",
     "confirmRefund": "Refund {{total}} to the customer's card?",
-    "refunded": "Refund issued"
+    "refunded": "Refund issued",
+    "viaWhatsapp": "via WhatsApp",
+    "viaWhatsappCount_one": "{{count}} via WhatsApp",
+    "viaWhatsappCount_other": "{{count}} via WhatsApp",
+    "whatsapp": "WhatsApp",
+    "tableNo": "Table {{table}}",
+    "paidWithLabel": "Paid with",
+    "channelEvent": {
+      "chat_order": "Order placed in WhatsApp chat",
+      "payment_request": "Payment request sent",
+      "payment_completed": "Payment completed"
+    }
   },
   "products": {
     "title": "Products",
@@ -1301,6 +1319,117 @@
       "closed": "Closed",
       "synced": "Synced",
       "pending": "Pending"
+    }
+  },
+  "whatsapp": {
+    "title": "WhatsApp bot templates",
+    "subtitle": "Messages the bot sends at each step of a WhatsApp order",
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "provider": {
+      "cloud_api": "Cloud API"
+    },
+    "testBot": "Test bot",
+    "testSent": "Test message sent to {{phone}}",
+    "newTemplate": "New template",
+    "create": "Create template",
+    "nameLabel": "Template name",
+    "nameHint": "Lowercase letters, numbers and underscores, e.g. order_ready",
+    "empty": "No templates yet. Create the first one.",
+    "flow": "Bot flow",
+    "step": {
+      "greeting": "Greeting",
+      "order": "Order",
+      "confirm": "Confirm",
+      "pay": "Pay",
+      "kitchen": "Kitchen",
+      "delivery": "Delivery"
+    },
+    "tplCount_one": "{{count}} tpl",
+    "tplCount_other": "{{count}} tpls",
+    "templates": "Templates",
+    "filters": "Template filters",
+    "filter": {
+      "all": "All",
+      "flow": "Order flow",
+      "marketing": "Marketing"
+    },
+    "sentCount_one": "{{formatted}} sent",
+    "sentCount_other": "{{formatted}} sent",
+    "status": {
+      "approved": "Approved",
+      "pending": "In review",
+      "rejected": "Rejected",
+      "draft": "Draft"
+    },
+    "trigger": {
+      "chat_start": "Customer says hi or scans the table QR",
+      "order_confirmed": "Order status changes to Confirmed",
+      "payment_request": "Customer starts the payment",
+      "payment_received": "Payment completed",
+      "order_ready": "Kitchen marks the order ready",
+      "out_for_delivery": "Rider picks up the order",
+      "delivered": "Order marked delivered",
+      "manual": "Manual"
+    },
+    "editor": "Template editor",
+    "category": {
+      "utility": "Utility",
+      "marketing": "Marketing"
+    },
+    "categoryLabel": "Category",
+    "lastEdited": "last edited {{date}} by {{name}}",
+    "languageLabel": "Language",
+    "languages": {
+      "en_es": "English + Español (MX)",
+      "en": "English",
+      "es": "Español (MX)"
+    },
+    "sendWhen": "Send when",
+    "body": "Message body",
+    "insertVariable": "Insert variable",
+    "variables": "Variables",
+    "variableSource": "Value for variable {{index}}",
+    "source": {
+      "customer_first_name": "Customer first name",
+      "order_number": "Order number",
+      "order_total": "Order total",
+      "table_label": "Table",
+      "eta_minutes": "Minutes to ready"
+    },
+    "buttons": "Buttons",
+    "add": "Add",
+    "removeButton": "Remove button {{name}}",
+    "button": {
+      "view_order": "View my order",
+      "talk_to_person": "Talk to a person",
+      "reorder": "Order again"
+    },
+    "footer": "Footer (optional)",
+    "note": {
+      "approved": "Edits to an approved template go back to Meta for review before the bot can send them.",
+      "pending": "This template is in review. You can edit it again once Meta answers.",
+      "rejected": "Meta rejected this template. Edit it and submit it again.",
+      "draft": "Drafts are not sent until Meta approves them."
+    },
+    "delete": "Delete",
+    "confirmDelete": "Delete {{name}}?",
+    "saveDraft": "Save draft",
+    "submit": "Submit for review",
+    "saved": "Draft saved",
+    "submitted": "Sent to Meta for review",
+    "deleted": "Template deleted",
+    "preview": "Live preview",
+    "sampleData": "Sample data",
+    "businessTag": "Business · replies instantly",
+    "today": "Today",
+    "customerMessage": "I'd like to order",
+    "emptyBody": "Write your message to see it here",
+    "message": "Message",
+    "stats": {
+      "sent": "sent",
+      "read": "read",
+      "tapped": "tapped"
     }
   }
 }

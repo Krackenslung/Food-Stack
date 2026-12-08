@@ -44,6 +44,10 @@ import type {
   SignupRequest,
   StoreInfo,
   TableDetail,
+  WaStatus,
+  WaTemplate,
+  WaTemplateInput,
+  WaTemplateList,
 } from './types'
 
 /** Thin typed wrappers over the contract. All paths are relative to the API base URL. */
@@ -278,6 +282,27 @@ export const api = {
 
   driverShift: (period: DriverShiftPeriod) =>
     request<DriverShift>(`/driver/shift?period=${period}`),
+
+  // ---- WhatsApp bot templates A11 (mock-contract only: not in Flask) ----
+  whatsappStatus: () => request<WaStatus>('/admin/whatsapp/status'),
+
+  whatsappTemplates: () => request<WaTemplateList>('/admin/whatsapp/templates'),
+
+  whatsappTemplate: (id: number) => request<WaTemplate>(`/admin/whatsapp/templates/${id}`),
+
+  createWhatsappTemplate: (body: { name: string; category: WaTemplate['category'] }) =>
+    request<WaTemplate>('/admin/whatsapp/templates', { method: 'POST', body }),
+
+  saveWhatsappTemplate: (id: number, body: WaTemplateInput) =>
+    request<WaTemplate>(`/admin/whatsapp/templates/${id}`, { method: 'PUT', body }),
+
+  submitWhatsappTemplate: (id: number) =>
+    request<WaTemplate>(`/admin/whatsapp/templates/${id}/submit`, { method: 'POST' }),
+
+  deleteWhatsappTemplate: (id: number) =>
+    request<{ id: number }>(`/admin/whatsapp/templates/${id}`, { method: 'DELETE' }),
+
+  testWhatsappBot: () => request<{ sent: boolean }>('/admin/whatsapp/test', { method: 'POST' }),
 
   logout: () => request<unknown>('/auth/logout', { method: 'POST' }),
 }

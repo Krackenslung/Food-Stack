@@ -165,7 +165,16 @@ export type OrderDetail = Omit<OrderSummary, 'items'> & {
   lines: OrderLine[]
   history: OrderHistoryEntry[]
   eta: { minutes: number; readyAt: string } | null
+  /** (mock-contract only) WhatsApp / wallet presentation. Absent on web orders. */
+  channel?: OrderChannel
+  paymentLabel?: string | null
+  /** (mock-contract only) Table number the WhatsApp order was placed from. */
+  table?: number | null
+  /** (mock-contract only) Chat events shown before the kitchen history in the drawer. */
+  channelEvents?: { kind: WaChannelEventKind; createdAt: string }[]
 }
+
+export type WaChannelEventKind = 'chat_order' | 'payment_request' | 'payment_completed'
 
 export type Paged<T> = { items: T[]; page: number; pageSize: number; total: number }
 
@@ -207,14 +216,23 @@ export type KitchenBoard = {
   stats: { active: number; avgPrepSeconds: number; delayed: number }
 }
 
+/** (mock-contract only) Where the order was placed. Absent = the web app. Not a Flask column. */
+export type OrderChannel = 'web' | 'whatsapp'
+
 export type AdminOrderRow = OrderSummary & {
   customerName: string
   fulfillmentType: FulfillmentType
   paymentMethod: PaymentMethod
+  /** (mock-contract only) Channel the order came from. */
+  channel?: OrderChannel
+  /** (mock-contract only) Already-translated label of the wallet/method used, e.g. "Wallet". */
+  paymentLabel?: string | null
 }
 
 export type AdminOrdersPage = Paged<AdminOrderRow> & {
   counts: Record<'all' | OrderStatus, number>
+  /** (mock-contract only) How many of the listed orders came through WhatsApp. */
+  whatsappCount?: number
 }
 
 export type DashboardRange = '7d' | '30d' | '90d'
@@ -691,4 +709,64 @@ export type DriverShift = {
   avgMinutes: number
   lateDeliveries: number
   nextShift: { startsAt: string; endsAt: string }
+}
+
+// ---- WhatsApp bot templates A11 (mock-contract only: not in Flask) ----------------------------
+
+export type WaTemplateStatus = 'draft' | 'approved' | 'pending' | 'rejected'
+export type WaTemplateCategory = 'utility' | 'marketing'
+export type WaStep = 'greeting' | 'order' | 'confirm' | 'pay' | 'kitchen' | 'delivery'
+export type WaLanguages = 'en_es' | 'en' | 'es'
+export type WaTrigger =
+  | 'chat_start'
+  | 'order_confirmed'
+  | 'payment_request'
+  | 'payment_received'
+  | 'order_ready'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'manual'
+export type WaVariableSource =
+  'customer_first_name' | 'order_number' | 'order_total' | 'table_label' | 'eta_minutes'
+export type WaButtonKind = 'view_order' | 'talk_to_person' | 'reorder'
+
+export type WaTemplate = {
+  id: number
+  name: string
+  status: WaTemplateStatus
+  category: WaTemplateCategory
+  /** Bot flow step; null for marketing messages that are not part of an order. */
+  step: WaStep | null
+  languages: WaLanguages
+  trigger: WaTrigger
+  /** Message body with {{1}}, {{2}}… placeholders. */
+  body: string
+  /** One entry per placeholder; `sample` is the example text the mock supplies for the preview. */
+  variables: { index: number; source: WaVariableSource; sample: string }[]
+  buttons: WaButtonKind[]
+  footer: string
+  /** Delivery stats; null until the template has been sent. */
+  stats: { sent: number; readPct: number; tappedPct: number } | null
+  updatedAt: string
+  updatedBy: string
+}
+
+export type WaTemplateInput = Partial<
+  Pick<WaTemplate, 'category' | 'languages' | 'trigger' | 'body' | 'buttons' | 'footer'>
+> & { variables?: { index: number; source: WaVariableSource }[] }
+
+export type WaTemplateList = {
+  items: WaTemplate[]
+  /** Template count per bot flow step (marketing and drafts without a step are not counted). */
+  steps: Record<WaStep, number>
+  /** Example text per variable source, supplied by the server for the live preview. */
+  samples: Record<WaVariableSource, string>
+}
+
+export type WaStatus = {
+  connected: boolean
+  /** Provider label key; the UI translates it. */
+  provider: 'cloud_api'
+  phone: string
+  businessName: string
 }

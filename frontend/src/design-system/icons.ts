@@ -23,6 +23,7 @@ export {
   LogOut as Logout,
   Mail,
   MapPin,
+  MessageCircle,
   Minus,
   Ellipsis as More,
   Package,

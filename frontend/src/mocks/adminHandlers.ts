@@ -19,6 +19,7 @@ import { db } from './db'
 import type { MockOrder } from './db'
 import {
   applyTransition,
+  channelPresentation,
   ensureDemoOrders,
   historyOf,
   isCard,
@@ -147,6 +148,7 @@ function adminRow(order: MockOrder, lang: Language): AdminOrderRow {
     customerName: order.request.contact.name,
     fulfillmentType: order.request.fulfillmentType,
     paymentMethod: order.request.paymentMethod,
+    ...channelPresentation(order, lang),
   }
 }
 
@@ -498,6 +500,7 @@ export const adminHandlers = [
       pageSize,
       total: filtered.length,
       counts,
+      whatsappCount: all.filter((order) => order.channel === 'whatsapp').length,
     })
   }),
 

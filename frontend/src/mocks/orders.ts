@@ -194,6 +194,22 @@ export function baseSummary(order: MockOrder): Omit<OrderSummary, 'items'> {
   }
 }
 
+const PAYMENT_LABELS: Record<
+  NonNullable<MockOrder['paymentLabelKey']>,
+  Record<Language, string>
+> = {
+  wallet: { en: 'Wallet', es: 'Billetera' },
+  apple_pay: { en: 'Apple Pay', es: 'Apple Pay' },
+}
+
+/** Mock-only presentation of the channel and the wallet used (A10); null/absent on web orders. */
+export function channelPresentation(order: MockOrder, lang: Language) {
+  return {
+    ...(order.channel ? { channel: order.channel } : {}),
+    paymentLabel: order.paymentLabelKey ? PAYMENT_LABELS[order.paymentLabelKey][lang] : null,
+  }
+}
+
 export function toSummary(order: MockOrder, lang: Language): OrderSummary {
   return {
     ...baseSummary(order),
@@ -216,6 +232,10 @@ type DemoOrder = {
   minutesAgo: number
   extras?: { productId: number; ingredientId: number; quantity: number }[]
   notes?: string
+  /** Mock-only WhatsApp presentation (A10). */
+  channel?: 'whatsapp'
+  whatsappTable?: number
+  paymentLabelKey?: 'wallet' | 'apple_pay'
 }
 
 const DEMO: DemoOrder[] = [
@@ -229,6 +249,8 @@ const DEMO: DemoOrder[] = [
     method: 'card',
     status: 'received',
     minutesAgo: 0.25,
+    channel: 'whatsapp',
+    paymentLabelKey: 'wallet',
   },
   {
     name: 'Luis Romero',
@@ -240,6 +262,9 @@ const DEMO: DemoOrder[] = [
     method: 'card',
     status: 'received',
     minutesAgo: 0.7,
+    channel: 'whatsapp',
+    whatsappTable: 5,
+    paymentLabelKey: 'wallet',
   },
   {
     name: 'Sofía Méndez',
@@ -279,6 +304,7 @@ const DEMO: DemoOrder[] = [
     method: 'counter',
     status: 'ready',
     minutesAgo: 18,
+    paymentLabelKey: 'apple_pay',
   },
   {
     name: 'Marco Arias',
@@ -368,6 +394,9 @@ export function ensureDemoOrders() {
       statusSince: new Date(history[history.length - 1].createdAt).getTime(),
       stockConsumed: false,
       demo: true,
+      channel: demo.channel,
+      whatsappTable: demo.whatsappTable,
+      paymentLabelKey: demo.paymentLabelKey,
       request: {
         items,
         fulfillmentType: demo.fulfillment,
