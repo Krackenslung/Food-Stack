@@ -1,5 +1,7 @@
 # Audit remediation: Round 2 (Codex audit of `94cd24c`)
 
+See [Round 3](audit-round3.md) for the review-branch fixes, independent checks and remaining publication blockers.
+
 - Source: Codex's independent audit `auditoria-foodstack-94cd24c.md` (7 Dec 2026; kept outside the repo, in `%TEMP%\foodstack-audit-7051be1c745e4d23ad1883984650d1c3\`). 16 findings: P0 0 · P1 8 · P2 5 · P3 3.
 - Branch `feat/batch-figma-parity`. Audited HEAD `94cd24c`. Lot commits 0–7 and `94cd24c` untouched (no amend, squash or rebase). Round 2 commits are listed below.
 - Roles: Opus triaged, set each fix's limits, reviewed the diffs, re-ran the checks and committed. Sonnet subagents implemented the fixes and their tests. Codex re-audits next.
@@ -57,22 +59,22 @@ Correction: the message of `2d90484` says "12 -> 12 pages" for P3.1; it should s
 
 ### P1.6 · Driver flow parity: location and `pay_at_counter` — Cat. 1 (partial) + Cat. 2 · `b5d6183`, `2d90484`
 - **Root cause:** Flask ranks riders by a fresh location from `PUT /driver/location`, but the SPA never sent one and MSW had no handler. Separately, a `pay_at_counter` order could be dispatched and reached the driver as `pay_on_delivery`, which dead-ends at 409 `PAY_ON_DELIVERY_NOT_AVAILABLE`.
-- **Fix:** the driver app sends its position (`watchPosition`, first fix immediately, then at most every 30 s, only while online; nothing is sent if geolocation is missing or denied), and MSW mirrors Flask's validation. **Interim rule:** dispatch accepts only `paymentStatus = paid` (409 `DELIVERY_ORDER_NOT_ELIGIBLE`, an existing code), checked in the service and under the lock. The flag is off and the route was never deployed, so no live behavior changes.
+- **Fix:** the driver app sends its position (`watchPosition`, first fix immediately, then at most every 30 s, only while online; nothing is sent if geolocation is missing or denied), and MSW checks the usual coordinate ranges. Malformed JSON bodies can differ (JSON `null` returned 500 in MSW and 422 in Flask). Without another position callback, the rider location can still expire. **Unapproved interim rule:** dispatch accepts only `paymentStatus = paid` (409 `DELIVERY_ORDER_NOT_ELIGIBLE`, an existing code), checked in the service and under the lock. The flag defaults to off. Removing the guard would allow orders into a driver flow whose collection endpoints always reject them. Martín must approve the payment policy before the review branch is published.
 - **Not changed (Cat. 2):** the eligibility rule itself (with store coordinates set, a rider without a fresh location is excluded) is now documented by a test, not changed. Whether an online rider with no position should be eligible, and the payment policy for unpaid delivery orders (pay on delivery, CoDi, MXN), stay with Martín/JL.
 - **Files:** backend as P1.5 plus `features/driver/{useDriverLocation.ts,DriverLayout.tsx}`, `lib/api/endpoints.ts`, `mocks/driverHandlers.ts`, `driver.test.tsx`.
 - **Regression tests:** only paid orders dispatch (parametrized over pay_at_counter, unpaid, failed, refunded); payment re-checked under the lock; missing, stale and fresh location; online sends one PUT, throttle, clearWatch on offline and unmount, no geolocation → no request, mock rejects invalid coordinates.
 
-### P1.7 · Uber called before reserving, no idempotency — Cat. 1 · fixed (on fakes) · `b5d6183`
+### P1.7 · Uber called before reserving, no idempotency — partial (on fakes) · `b5d6183`
 - **Root cause:** `_assign_courier` called Uber `create_delivery` and only then inserted the local row, with no idempotency key.
 - **Fix:** the local delivery (provider `uber_direct`, no rider, no ref, `assigned`) is reserved first under the same locks and checks. Uber is then called with `idempotency_key = foodstack-delivery-{id}` (new `CourierRequest` field, sent in the JSON body; `external_id` stays the order number). Success stores ref, courier, tracking and ETA (`attach_courier`). A `GatewayError` keeps the reservation as "pending courier" (502 `DELIVERY_COURIER_UNAVAILABLE`, log without PII), and a later automatic dispatch retries with the **same** key and the same row.
-- **Regression tests:** reservation exists before the HTTP call; success fills it; failure → retry reuses key and row; ambiguous timeout cannot create two couriers; a conflict on the reservation never calls Uber; adapter sends the key.
-- **Pending (Cat. 2/3):** the `idempotency_key` field name follows Uber's public docs and was never tried against a sandbox. No staff path cancels a stuck pending-courier reservation and hands it to an own rider (cancelling it blindly is unsafe after an ambiguous timeout), which needs a decision.
+- **Regression tests:** reservation exists before the HTTP call; success fills it; failure → retry reuses key and row; the fake deduplicates a repeat after an ambiguous timeout by key; a conflict on the reservation never calls Uber; adapter sends the key.
+- **Pending (Cat. 2/3):** the `idempotency_key` field name follows Uber's public docs. Concurrent requests can still issue two creates with that key and different quote IDs. A failed attach can leave a reservation without a reference even after local 201. Provider deduplication and recovery require sandbox verification. No staff path cancels a stuck pending-courier reservation and hands it to an own rider (cancelling it blindly is unsafe after an ambiguous timeout), which needs a decision.
 
-### P1.8 · Signed webhook can lose updates — Cat. 1 · fixed (on fakes) · `b5d6183`
+### P1.8 · Signed webhook can lose updates — partial (on fakes) · `b5d6183`
 - **Root cause:** an unknown reference (webhook before the local ref is stored) returned 204 and was lost; the transition used the state read before the lock, so a concurrent move dropped a valid final event; same-rank events (courier name, ETA) were discarded.
-- **Fix:** the service returns `applied | duplicate | ignored | unknown`; the controller answers 404 `DELIVERY_NOT_FOUND` for `unknown` so the provider retries, 204 otherwise. `apply_courier_event` runs under one row lock: dedupes by the provider event id (payload top-level `id`), compares rank against the locked state (forward only, terminal never reopens), and on same-state events still updates courier name, tracking URL and ETA (never blanking a field; `Arrive_By` follows the ETA). Migration 013 (never applied anywhere) gains `Delivery_Events.Provider_Event_Id` with a partial unique index. Signature verification is untouched.
+- **Fix:** the service returns `applied | duplicate | ignored | unknown`; the controller answers 404 `DELIVERY_NOT_FOUND` for `unknown` and 204 otherwise. Uber Direct documents retries for 500, 502, 503 and 504, timeouts and network failures. An early 404 can still lose the event. [Uber Direct retry policy](https://developer.uber.com/docs/deliveries/guides/webhooks#retry-logic) `apply_courier_event` runs under one row lock: dedupes by the provider event id (payload top-level `id`), compares rank against the locked state (forward only, terminal never reopens), and on same-state events still updates courier name, tracking URL and ETA (never blanking a field; `Arrive_By` follows the ETA). Migration 013 (never applied anywhere) gains `Delivery_Events.Provider_Event_Id` with a partial unique index. Signature verification is untouched.
 - **Regression tests:** unknown ref → 404; webhook before the ref, then after → applies; duplicate event id → no second history row; apply against the state at apply time; same-state event updates ETA and courier name.
-- **Known edges:** two simultaneous deliveries of the same new event id hit the unique index and return 500 (the provider retries, then sees `duplicate`). A retried event with no id and same-state metadata can add a duplicate history row.
+- **Known edges:** the same reference is serialized by the delivery row lock. The unique index can still reject a concurrent write of the same event ID on different references. Same-state updates can overwrite newer metadata, and events without an ID can add duplicate history. No PostgreSQL concurrency test or provider-side replay was run.
 
 ### P2.1 · Signup overflow at 390px — Cat. 1 · fixed · `88749f0`
 - **Root cause:** `.fs-auth-form__row` used `1fr 1fr`. The automatic minimum of `1fr` is the input's intrinsic width (~240px), so the second field reached x=508. Lot 5 had moved the one-column breakpoint to 360px, which exposed it at 390px.
@@ -121,7 +123,8 @@ Correction: the message of `2d90484` says "12 -> 12 pages" for P3.1; it should s
 pytest 425 passed, 37 skipped (was 398/35) · Vitest 207/207 in three consecutive runs (was 180/181 intermittently) · build pass · Playwright on MSW 51 passed, 1 skipped (was 26/1) · ruff, lint, typecheck and EOL-neutral Prettier pass · literal `format:check` fails on CRLF working copies only. Details: "Round 2 verification" in `docs/batch-report.md`.
 
 ## Before publishing the review branch
-- Codex re-audit of this round.
+- The independent audit found additional POS and SQL fixture defects. See [Round 3](audit-round3.md) for their fixes and verification.
+- Martín must approve the interim paid-only dispatch guard. Keep `DELIVERY_DISPATCH_ENABLED=0` pending a decision.
 - P1.1 was not reproduced locally: watch it in the re-audit's `npm test` runs.
 - State in the PR description which screens are mock-contract only (S1–S4 extended endpoints, A11, W1, W5 wallet fields, D7/D8 pay on delivery).
 

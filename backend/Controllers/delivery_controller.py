@@ -137,7 +137,6 @@ def uber_webhook():
             "Invalid Uber Direct signature.", http_status=401, error_code="UBER_SIGNATURE_INVALID"
         ) from None
     if outcome == EVENT_UNKNOWN:
-        # The reference may not be stored yet (the courier call is still in flight): a non-2xx
-        # makes Uber retry instead of losing the event.
+        # The reference may not be stored yet. Uber does not document retries for 404.
         raise AppError("Delivery not found.", http_status=404, error_code="DELIVERY_NOT_FOUND")
     return "", 204

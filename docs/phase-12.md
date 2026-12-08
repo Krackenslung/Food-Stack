@@ -1,6 +1,6 @@
 # Phase 12 – Delivery dispatch (PostgreSQL)
 
-Status: coded and passing on fakes. Nothing was run against a database, Google, Uber or WhatsApp.
+Status: coded behind `DELIVERY_DISPATCH_ENABLED=0` and exercised with repository and HTTP doubles. Database integration, provider behavior and concurrency remain unverified. See [Round 3](audit-round3.md).
 (Phase 11 is the PostgreSQL cutover; this phase is Lot 7 of `update.md`.)
 
 ## Model
@@ -36,10 +36,11 @@ NULL = system/webhook). The database enforces one active delivery per order and 
 | `GET/POST /driver/deliveries/:id/collect`, `POST /driver/deliveries/:id/pay-link` | driver, admin: always 409 `PAY_ON_DELIVERY_NOT_AVAILABLE` |
 | `POST /orders/:id/dispatch` `{riderId?}` | staff, admin |
 | `GET /admin/deliveries?state=&page=&pageSize=` | admin |
-| `POST /uber/webhook` | HMAC-SHA256 of the raw body (`X-Postmates-Signature` or `X-Uber-Signature`); only registered when Uber Direct is configured; never rate limited |
+| `POST /uber/webhook` | HMAC-SHA256 of the raw body (`X-Postmates-Signature` or `X-Uber-Signature`). Only registered when Uber Direct is configured. Exempt from rate limiting. Unknown references receive 404 `DELIVERY_NOT_FOUND`. |
 
-The JSON of the `/driver/*` routes matches the Lot 2 mock contract (same paths, field names and
-null wrapping `{assignment}`, `{delivery}`). `GET /orders/:id` adds an optional `delivery`
+Flask and MSW share the basic driver flow, including paths and nullable wrappers such as
+`{assignment}` and `{delivery}`. Their behavior and data still differ as described below.
+`GET /orders/:id` adds an optional `delivery`
 (`state`, first-name `riderName`, `etaMinutes`, `arriveBy`, `trackingUrl`) for delivery orders
 only while the flag is on and a delivery exists; with the flag off the response is unchanged.
 
@@ -59,22 +60,30 @@ fast without the Maps key and the store position; Uber Direct needs all four var
 
 ## Differences from the Lot 2 mock (deliberate)
 
-- `payment` carries one extra key, `status` (the order's real payment status). `mode` is
-  `paid_online` when the order is paid and `pay_on_delivery` otherwise (a counter order); the
-  collect screens then hit the 409 above.
+- Flask assignment payment includes the order payment `status`. The interim dispatch guard allows
+  only `paid`, even though checkout still accepts delivery orders with `pay_at_counter`. Existing
+  assignments can still report `pay_on_delivery`. Real collect and pay-link always return 409.
+  MSW simulates both paid-online and pay-on-delivery flows. The paid-only guard is unapproved
+  and blocks publication pending Martín’s decision.
 - `rating` is always 0 (ratings are out of scope); `onlineHours` is 0 (no online-time history);
   `scheduledHours` and `nextShift` come from the store hours (there is no roster).
 - `store.counter` is a generic "Counter"; `deliveryNote` is null (no column); `customerNote` is
   the order notes. `turn` comes from the first Google Routes step when available.
-- Added `PUT /driver/location {lat,lng}`: automatic assignment needs a rider position.
+- `PUT /driver/location {lat,lng}` accepts valid GPS updates in both modes. Flask stores the fix
+  for assignment, while MSW checks coordinates without using them for dispatch. JSON `null` returns
+  422 in Flask and currently returns 500 in MSW. An online rider without a fresh fix is excluded
+  from automatic selection when the store coordinates are set.
 - Going offline before pickup cancels the assigned delivery so it can be dispatched again.
 
 ## Not done and not verified
 
 - Migration 013 has not been applied to any database; the SQL adapter and its integration tests
   (`tests/test_sql_delivery.py`, skipped without `TEST_DATABASE_URL`) have never run.
-- No real call to Google or Uber was made; both adapters are tested on fake HTTP only. The Uber
-  request and webhook shapes follow its public docs and must be checked in a sandbox.
+- Google and Uber adapters were tested with fake HTTP. Uber create retries reuse the reservation
+  key, but concurrent attempts can send different quote IDs. Local attachment, recovery after an
+  ambiguous result and out-of-order metadata need verification. The current webhook 404 for an
+  unknown reference does not qualify for documented Uber retries. There is no durable replay for
+  an early event. [Uber Direct retry policy](https://developer.uber.com/docs/deliveries/guides/webhooks#retry-logic)
 - Pay on delivery stays blocked (needs the payment-state and currency decisions and migration 012).
 - No hook into `preparing`; no auto-dispatch queue; no WhatsApp messages; no rider ratings.
 - Per-process: rider state lives in the database, but the rate limiter and the Uber token cache

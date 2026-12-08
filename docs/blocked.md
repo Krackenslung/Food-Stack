@@ -1,6 +1,6 @@
 # Blocked items (batch from update.md)
 
-Nothing here was decided by the agents. Each row says what is blocked, why, and what unblocks it.
+These entries record unresolved decisions and verification limits. [Round 3](audit-round3.md) records the review-branch corrections.
 
 ## From update.md (blocked before the run)
 
@@ -45,10 +45,10 @@ Nothing here was decided by the agents. Each row says what is blocked, why, and 
 | Item | Why | What unblocks it |
 |---|---|---|
 | P1.3 rate limiter behind the App Service proxy (unchanged; see the row above) | Which proxy headers to trust depends on the real Azure topology; auth-adjacent | Martín/JL: ProxyFix with an agreed hop count, gateway limiting, or `RATE_LIMIT_ENABLED=0` until then. Before merging to `main` |
-| Delivery of unpaid orders (`pay_at_counter`, `unpaid`): dispatch now refuses them (409 `DELIVERY_ORDER_NOT_ELIGIBLE`) as an interim rule | Pay on delivery is blocked, so such an order dead-ended at the driver | Payment policy for delivery orders (pay on delivery, CoDi, MXN) |
+| Publication of the review branch: the provisional paid-only dispatch guard remains unapproved | Removing it would send unpaid orders to a driver flow where Flask collect and pay-link always return 409. Checkout still accepts delivery at counter. The dispatch flag defaults to off. | Martín expressly approves the temporary guard or decides the delivery payment policy. CoDi, currency and migration 012 remain separate decisions. |
 | Rider eligibility without a fresh location (excluded when store coordinates are set; documented by a test, not changed) | Dispatch rule; the SPA now sends location, but denial or missing GPS still excludes the rider | Decision: keep, or rank riders without a position last |
 | Stuck "pending courier" reservation (Uber call failed or timed out): only an automatic re-dispatch retries it (same idempotency key); no staff path cancels it and hands it to an own rider | Cancelling blindly after an ambiguous timeout can leave a live Uber courier | Decision on a reconcile/cancel action, plus an Uber sandbox run |
-| Uber `idempotency_key` body field and webhook `id` dedupe follow the public docs only | Real provider calls are a hard limit | Uber Direct sandbox account and authorization |
+| Uber retries and webhook reconciliation | 404 for an unknown reference has no documented automatic retry. Same-state metadata can arrive out of order, and concurrent create attempts can reuse one key with different quote IDs. Fakes cannot verify provider deduplication or replay. | A recovery design and authorized Uber Direct sandbox checks. [Uber Direct retry policy](https://developer.uber.com/docs/deliveries/guides/webhooks#retry-logic) |
 | Colour contrast on new screens (S1 filters 2.48:1, D2 CTA 2.75:1, dark sidebar 2.31:1) | Figma tokens; same as the open Roadmap item | Design decision on token pairs |
 | Line endings: worktree CRLF from system `core.autocrlf=true` makes the literal `npm run format:check` fail locally (CI unaffected) | A `.gitattributes` affects every clone | Decision: add `* text=auto eol=lf`, or `core.autocrlf=input` per machine |
-| Multi-connection test of the `FOR UPDATE` dispatch and webhook locks; migration 013 including the new `Provider_Event_Id` | Needs a database | Authorized Neon scratch branch |
+| PostgreSQL migration 013, all 37 skipped integration cases and multi-connection tests of the dispatch and webhook locks | Round 3 corrected the double-assignment fixture and exercised the test body on a memory fake. No PostgreSQL connection or migration ran. | Authorized scratch PostgreSQL instance or Neon branch. |

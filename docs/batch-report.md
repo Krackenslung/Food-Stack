@@ -157,4 +157,4 @@ Full matrix of the 16 findings, root causes, files and tests: [audit-remediation
 | `npm run build` | pass (chunk-size warning) | pass (same warning) |
 | `npm run e2e` (MSW, Chrome) | 26 passed, 1 skipped | **51 passed, 1 skipped** (skip = known colour-contrast fixme) |
 
-Capability levels after Round 2: every fix is **coded and passing on fakes or MSW**; the frontend fixes are also checked **in the browser on MSW** (Playwright). **End to end against real services: none.** SQL integration tests (including the two new ones) and migration 013 were not run: no authorized scratch database.
+The Round 2 totals cover Flask tests with fakes, fake HTTP adapters, Vitest with MSW and Chromium with MSW. The 37 SQL integration cases were omitted because `TEST_DATABASE_URL` was unset. Those checks did not exercise PostgreSQL locking, provider retries or parity across every route or input. Migration 013 and real providers were outside that run. See [Round 3](audit-round3.md) for the independent reproductions and updated scope.

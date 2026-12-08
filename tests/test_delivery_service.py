@@ -180,9 +180,8 @@ def test_a_failed_courier_call_is_retried_with_the_same_key_and_the_same_row(
     assert code(excinfo) == "DELIVERY_ALREADY_DISPATCHED" and len(courier.requests) == 1
 
 
-def test_retrying_after_an_ambiguous_timeout_cannot_create_two_couriers(service, repo, courier):
-    """Uber created the delivery but the answer was lost: the retry reuses the key, so a real
-    provider (which the fake imitates) returns the same delivery."""
+def test_retry_after_an_ambiguous_timeout_reuses_the_fake_courier_key(service, repo, courier):
+    """The fake deduplicates a retry when the first response was lost."""
     order = repo.add_order()
     first_key = None
     original = courier.create_delivery
@@ -669,7 +668,7 @@ def test_webhook_moves_forward_and_replays_are_no_ops(service, repo, courier):
     assert repo.orders[1].status == "ready"  # the order is never touched
 
 
-def test_webhook_unknown_reference_is_reported_so_the_provider_retries(service, courier):
+def test_webhook_unknown_reference_is_reported(service, courier):
     assert webhook(service, courier, CourierEvent("nope", "delivered")) == "unknown"
     assert webhook(service, courier, None) == "ignored"
     with pytest.raises(SignatureError):

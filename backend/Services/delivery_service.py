@@ -687,8 +687,8 @@ class DeliveryService:
 
     def _finish_courier(self, order, reservation: DeliveryRecord, now) -> DeliveryRecord:
         """Call Uber for a local reservation. The idempotency key derives from the local delivery
-        id, so a retry (even after an ambiguous timeout) cannot create a second courier. On
-        failure the reservation stays as "pending courier" and a later dispatch retries it."""
+        id. Provider-side deduplication across attempts still needs sandbox verification.
+        On failure the reservation stays pending and a later dispatch can retry it."""
         if self._courier is None:
             raise ConflictError(
                 "No rider is available right now.", error_code="DELIVERY_NO_RIDER_AVAILABLE"
@@ -789,7 +789,7 @@ class DeliveryService:
     def handle_courier_webhook(self, raw: bytes, headers: Mapping[str, str]) -> str:
         """Apply a verified courier event and return an ``EVENT_*`` outcome: applied, duplicate
         (same provider event id), ignored (stale, terminal or nothing to apply) or unknown (no
-        delivery has that reference yet: the caller answers non-2xx so the provider retries).
+        delivery has that reference yet). A 404 for an unknown reference offers no documented retry.
         Raises :class:`SignatureError` on a bad signature."""
         if self._courier is None:
             raise SignatureError("Courier webhooks are not configured.")

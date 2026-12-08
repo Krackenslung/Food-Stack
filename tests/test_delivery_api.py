@@ -441,7 +441,7 @@ def test_uber_webhook_rejects_bad_signatures_and_accepts_good_ones():
     assert client.post("/api/uber/webhook", data=huge).status_code == 413
 
 
-def test_uber_webhook_unknown_reference_is_a_404_so_the_provider_retries():
+def test_uber_webhook_unknown_reference_returns_404():
     app, repo, _ = build(UBER_ENV)
     client = app.test_client()
     raw = json.dumps({"delivery_id": "del_missing", "status": "delivered"}).encode()
