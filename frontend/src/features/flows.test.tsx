@@ -54,7 +54,7 @@ describe('menu and cart panel', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Overkill Double Burger' }))
 
     const dialog = await screen.findByRole('dialog')
-    await userEvent.click(await within(dialog).findByRole('checkbox', { name: /Crispy bacon/ }))
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Add Crispy bacon' }))
     // 12.99 + 1.50 bacon, priced by the server.
     const add = await within(dialog).findByRole('button', { name: 'Add to order · $14.49' }, SLOW)
     await userEvent.click(add)
@@ -62,6 +62,28 @@ describe('menu and cart panel', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(currentPath()).toBe('/menu')
     expect(await screen.findByText('Add Crispy bacon')).toBeInTheDocument()
+  })
+
+  it('shows extras as Add then a stepper, and recipe rows as Remove / Add back', async () => {
+    signInAs(null)
+    renderApp('/menu/1')
+    const dialog = await screen.findByRole('dialog')
+
+    // Extras: Add -> stepper with the extra at 1 -> back to Add at 0.
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Add Crispy bacon' }))
+    expect(within(dialog).queryByRole('button', { name: 'Add Crispy bacon' })).toBeNull()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Less Crispy bacon' }))
+    expect(within(dialog).getByRole('button', { name: 'Add Crispy bacon' })).toBeInTheDocument()
+
+    // Recipe row: stepper down to 0 marks it removed; Add back restores the default.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Less Aged cheddar' }))
+    expect(within(dialog).getByText('Removed · price unchanged')).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add back Aged cheddar' }))
+    expect(within(dialog).queryByText('Removed · price unchanged')).toBeNull()
+
+    // Non-removable rows never offer a way below the default.
+    expect(within(dialog).getByRole('button', { name: 'Less Angus beef patty' })).toBeDisabled()
+    expect(within(dialog).queryByRole('button', { name: 'Remove Angus beef patty' })).toBeNull()
   })
 
   it('closes the modal with Escape', async () => {

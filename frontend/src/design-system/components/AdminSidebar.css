@@ -134,3 +134,35 @@ a.fs-sidebar__item:hover {
   color: var(--color-ink-300);
   cursor: pointer;
 }
+
+/* Below 768px the sidebar becomes a compact strip above the content (no separate mobile layout in Figma). */
+@media (width <= 767px) {
+  .fs-sidebar {
+    gap: var(--space-12);
+    width: 100%;
+    min-height: 0;
+    padding: var(--space-12) var(--space-16);
+  }
+
+  .fs-sidebar__groups {
+    flex: none;
+    flex-direction: row;
+    gap: var(--space-8);
+    overflow-x: auto;
+  }
+
+  .fs-sidebar__group {
+    flex: none;
+    flex-direction: row;
+  }
+
+  .fs-sidebar__group-head {
+    display: none;
+  }
+
+  .fs-sidebar__item {
+    flex: none;
+    height: 40px;
+    white-space: nowrap;
+  }
+}

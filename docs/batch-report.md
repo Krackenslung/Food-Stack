@@ -60,7 +60,7 @@ SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is f
 - Deviations: drawer keeps Accept / Reject / Refund; trigger copy "Wallet address received" became "Customer starts the payment"; bot-flow counts come from the data (Figma's "1 tpl" for Order does not match its own list); delete confirm is inline.
 - Note: a browser profile that already held mock data from before Lot 3 shows no WhatsApp orders until the mock data is reset (the seed only runs on an empty mock DB); the tests start clean and cover it.
 
-### Lot 4: Hackathon web W1/W5 — done
+### Lot 4: Hackathon web W1/W5 — done · `049bff8`
 
 - Implementer: the same Sonnet subagent as Lot 3 (continued with context). Reviewed by Opus: diff limited to Lot 4 paths, `/admin/tables/qr` opened at 1440px on MSW (12 tents, no console errors). `/pay/done` was checked through its tests only (the local browser profile still held pre-Lot-3 mock data without wallet orders).
 - Figma: Opus `get_screenshot` on W1 `64:693`, W5 `65:873`. Sonnet `get_design_context` + `get_screenshot` on both.
@@ -69,3 +69,21 @@ SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is f
 - Capabilities: table tents + print — mock only, passing on mocks. Payment-received page and tracking confirmation — mock only for wallet data; the guard and order fetch use the real `GET /orders/:id` contract. End to end: none.
 - Deviations: pill uses the mock floor label ("Table T5 · Zona Río"); Figma's Open Payments / ILP values replaced by mock data (`Wallet`, `@ana`, `pay_…`); browser and phone status bars not drawn; staff cannot open `/pay/done` (same guard as tracking).
 - Not verified: print preview, 390px layout.
+
+### Lot 5: Fidelity and responsive pass — done (with design decisions left)
+
+- Implementer: Sonnet subagent (first pass, then a second pass requested by Opus because design context was missing for M3–M8 and M4–M8 had not been compared with the app). Reviewed by Opus: diff (16 files, CSS plus `ProductModal.tsx`, `CheckoutPage.tsx`, locales and one test), product modal checked at 390px in the dev server (the first screenshot caught the opening animation; the settled frame is correct).
+- Figma: Sonnet `get_design_context` + `get_screenshot` on web modal `19:555` and M1 `28:1002`, M2 `28:1154`, M3 `28:1239`, M4 `94:803`, M5 `95:874`, M6 `95:1111`, M7 `96:1008`, M8 `96:1071`. Frame mapping: M3 is order tracking, M4 cart, M5 checkout, M6 my orders, M7 login, M8 signup.
+- Files: `features/menu/ProductModal.{tsx,css}`, `features/flows.test.tsx` (one existing test now clicks the extra's "Add" button instead of a checkbox, same price assertion; one new test), `locales/{en,es}.json`, `features/cart/CartPage.css`, `features/checkout/CheckoutPage.{tsx,css}`, `features/orders/MyOrdersPage.css`, `features/auth/{AuthLayout,AuthForms}.css`, `design-system/components/AdminSidebar.css`, `app/layouts/AdminLayout.css`, `app/components/AppearanceControls.css`, `features/admin/{admin,DashboardPage}.css`.
+- Checks: lint pass · typecheck pass · prettier (EOL-neutral) pass · `npm test` 175 passed (16 files; +1). No horizontal overflow at 390px on `/account/orders`, `/checkout`, `/cart`, `/orders/:id`, `/menu` and every admin, staff, kitchen and driver route (scrollWidth 390, measured by the implementer).
+
+| Frame | Fixed | Left (why) |
+|---|---|---|
+| Web modal `19:555`, M2 `28:1154` | Ingredients (Remove / Add back, steppers, can't-remove marking), Add extras (Add → stepper), floating back button, price and type sizes, row cards | Size picker and rating (hidden by rule) |
+| M1 `28:1002` home | — | New mobile home screen (greeting, bell, filters, promo banner): new design work |
+| M3 `28:1239` tracking | No overflow | Full-bleed dark header and timeline re-layout: structural redesign |
+| M4 `94:803` cart | Line grid at 390px (stepper overlapped the name) | Sticky bottom checkout bar; "Tax (8%)" label (rate not exposed to the UI) |
+| M5 `95:874` checkout | Compact header, segmented progress, card spacing, gutters | Two-column fulfilment cards, sticky "Place order" bar, collapsed summary with avatars, promo strip, some copy |
+| M6 `95:1111` my orders | Title size, one scrolling chip row, card grid and thumbnails | Relative dates ("Today · …"), chip counts, header avatar and search |
+| M7 `96:1008` login | Top bar wraps | Photo hero and sheet layout; copy differs |
+| M8 `96:1071` signup | First/last name side by side | Photo hero; signup not opened in the browser (session was signed in) |

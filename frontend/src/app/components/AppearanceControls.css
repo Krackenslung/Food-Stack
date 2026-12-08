@@ -27,3 +27,9 @@
   color: var(--color-ink-900);
   box-shadow: var(--shadow-sm);
 }
+
+@media (width <= 767px) {
+  .fs-appearance {
+    flex-wrap: wrap;
+  }
+}

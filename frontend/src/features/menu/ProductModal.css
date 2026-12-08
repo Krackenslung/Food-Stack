@@ -87,6 +87,10 @@
   color: var(--color-ink-300);
 }
 
+.fs-product-modal__price {
+  display: none;
+}
+
 .fs-product-modal__close {
   display: inline-flex;
   flex: none;
@@ -109,6 +113,10 @@
 }
 
 .fs-product-modal__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
   padding-bottom: var(--space-8);
 }
 
@@ -117,10 +125,17 @@
   color: var(--color-ink-900);
 }
 
+.fs-product-modal__section-hint {
+  font: 600 12px/16px var(--font-sans);
+  letter-spacing: 0.2px;
+  color: var(--color-ink-500);
+  text-align: end;
+}
+
 .fs-product-modal__ingredients {
   display: flex;
   flex-direction: column;
-  margin: 0;
+  margin: 0 0 var(--space-12);
   padding: 0;
   list-style: none;
 }
@@ -133,15 +148,21 @@
   border-bottom: 1px solid var(--color-border-default);
 }
 
-.fs-product-modal__ingredient .fs-checkbox {
+.fs-product-modal__ingredient-text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.fs-product-modal__ingredient .fs-checkbox__label {
-  display: flex;
-  flex-direction: column;
+.fs-product-modal__ingredient-name {
   font: 600 14px/20px var(--font-sans);
   color: var(--color-ink-900);
+}
+
+.fs-product-modal__ingredient-name--removed {
+  color: var(--color-ink-500);
+  text-decoration: line-through;
 }
 
 .fs-product-modal__ingredient-hint {
@@ -150,8 +171,26 @@
   color: var(--color-ink-500);
 }
 
-.fs-product-modal__ingredient-hint--price {
+.fs-product-modal__pill {
+  flex: none;
+  padding: 9px var(--space-16);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-card);
+  font: 600 13px/20px var(--font-sans);
+  color: var(--color-ink-700);
+  cursor: pointer;
+}
+
+.fs-product-modal__pill--brand {
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-50);
   color: var(--color-brand-600);
+}
+
+.fs-product-modal__pill:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
 }
 
 .fs-product-modal__footer {
@@ -170,6 +209,7 @@
 /* Mobile bottom sheet (Figma M2): photo on top, sticky add bar. */
 @media (width <= 767px) {
   .fs-product-modal__body {
+    position: relative;
     flex-direction: column;
   }
 
@@ -183,11 +223,66 @@
   }
 
   .fs-product-modal__details {
+    gap: var(--space-16);
     padding: var(--space-24) var(--space-16) 0;
   }
 
+  /* Figma M2: back button floats over the photo, price sits beside the title. */
+  .fs-product-modal__close {
+    position: absolute;
+    top: var(--space-16);
+    left: var(--space-16);
+    width: 44px;
+    height: 44px;
+    background: var(--color-surface-card);
+  }
+
+  .fs-product-modal__price {
+    display: block;
+    font: 700 22px/30px var(--font-sans);
+    letter-spacing: -0.3px;
+    color: var(--color-brand-600);
+  }
+
   .fs-product-modal__head {
-    flex-direction: row-reverse;
+    gap: var(--space-12);
+  }
+
+  .fs-product-modal__head > div {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .fs-product-modal__head h2 {
+    font: 700 22px/30px var(--font-sans);
+    letter-spacing: -0.3px;
+  }
+
+  .fs-product-modal__description {
+    font: 400 14px/20px var(--font-sans);
+  }
+
+  .fs-product-modal__section-hint {
+    display: none;
+  }
+
+  /* Ingredient and extra rows become bordered cards. */
+  .fs-product-modal__ingredients {
+    gap: var(--space-8);
+  }
+
+  .fs-product-modal__ingredient {
+    gap: var(--space-12);
+    padding: var(--space-12) 14px;
+    border: 1px solid var(--color-border-default);
+    border-radius: 14px;
+    background: var(--color-surface-card);
+  }
+
+  .fs-product-modal__ingredient--active {
+    border-width: 1.5px;
+    border-color: var(--color-brand-500);
+    background: var(--color-brand-50);
   }
 
   .fs-product-modal__footer {

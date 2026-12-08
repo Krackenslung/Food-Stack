@@ -1,5 +1,6 @@
 /* Shared by the admin screens: tables, avatars and page headers. */
 .fs-table-wrap {
+  position: relative; /* contains the absolutely positioned .sr-only labels so they never widen the page */
   overflow-x: auto;
 }
 

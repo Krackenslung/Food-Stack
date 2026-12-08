@@ -201,18 +201,50 @@
     align-items: flex-start;
   }
 
+  /* Figma M3: image | name, changes, stepper, actions | price. The info block dissolves into the grid so the stepper sits between the chips and the actions. */
   .fs-cart-page__lines .fs-cart-line {
-    flex-wrap: wrap;
-    gap: var(--space-12);
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    column-gap: var(--space-12);
+    row-gap: var(--space-4);
+    align-items: start;
     padding: var(--space-16);
   }
 
   .fs-cart-page__lines .fs-cart-line__image {
+    grid-row: 1 / span 3;
+    grid-column: 1;
     width: 72px;
     height: 72px;
   }
 
   .fs-cart-page__lines .fs-cart-line__info {
+    display: contents;
     font: 700 16px/24px var(--font-sans);
+  }
+
+  .fs-cart-page__lines .fs-cart-line__info > *,
+  .fs-cart-page__lines .fs-cart-line > .fs-stepper {
+    grid-column: 2;
+  }
+
+  .fs-cart-page__lines .fs-cart-line__name {
+    font: 700 16px/24px var(--font-sans);
+  }
+
+  .fs-cart-page__lines .fs-cart-line > .fs-stepper {
+    order: 1;
+    justify-self: start;
+  }
+
+  .fs-cart-page__lines .fs-cart-line__actions {
+    order: 2;
+  }
+
+  .fs-cart-page__lines .fs-cart-line__price--wide {
+    grid-row: 1 / span 3;
+    grid-column: 3;
+    align-self: center;
+    min-width: 0;
   }
 }

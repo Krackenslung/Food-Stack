@@ -219,16 +219,80 @@
 }
 
 @media (width <= 767px) {
+  /* Figma M6: thumbs + number/date + badge, then the items, then total and action. */
+  .fs-orders__main h1 {
+    font-size: 28px;
+    line-height: 36px;
+    letter-spacing: -0.5px;
+  }
+
+  .fs-orders__filters {
+    flex-wrap: nowrap;
+    gap: var(--space-8);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .fs-orders__filters > * {
+    flex: none;
+  }
+
   .fs-order-row {
-    flex-wrap: wrap;
-    gap: var(--space-12);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-12) 10px;
+    padding: 14px;
+    border-radius: 18px;
   }
 
   .fs-order-row__thumbs {
     width: auto;
   }
 
+  .fs-order-row__thumbs img {
+    width: 40px;
+    height: 40px;
+    margin-right: -10px;
+  }
+
   .fs-order-row__info {
-    flex-basis: 60%;
+    display: contents;
+  }
+
+  .fs-order-row__info strong {
+    display: flex;
+    flex-direction: column;
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .fs-order-row__info strong span {
+    margin-left: 0;
+  }
+
+  .fs-order-row__info > span {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    color: var(--color-ink-700);
+  }
+
+  .fs-order-row > .fs-badge {
+    grid-column: 3;
+    justify-self: end;
+    grid-row: 1;
+  }
+
+  .fs-order-row__total {
+    grid-column: 1 / 3;
+    grid-row: 3;
+    min-width: 0;
+    text-align: left;
+  }
+
+  .fs-order-row > :last-child {
+    grid-column: 3;
+    grid-row: 3;
   }
 }

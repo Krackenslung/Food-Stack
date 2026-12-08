@@ -4,7 +4,6 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useToast } from '../../app/providers/ToastProvider'
 import {
   Button,
-  Checkbox,
   Clock,
   ErrorBanner,
   Modal,
@@ -144,6 +143,12 @@ function ProductForm({ product, editKey, money, onClose, onDone }: ProductFormPr
     onDone(product.name, Boolean(editKey && editing))
   }
 
+  // Figma: recipe rows (included by default) and priced extras (not in the recipe) are separate lists.
+  const recipe = product.ingredients.filter((ingredient) => ingredient.default > 0)
+  const extras = product.ingredients.filter(
+    (ingredient) => ingredient.default === 0 && ingredient.max > 0,
+  )
+
   const lineTotal = quote.data?.lines[0]?.lineTotal
 
   return (
@@ -184,6 +189,7 @@ function ProductForm({ product, editKey, money, onClose, onDone }: ProductFormPr
               </p>
             )}
           </div>
+          <span className="fs-product-modal__price">{money(product.price)}</span>
           <button
             type="button"
             className="fs-product-modal__close"
@@ -196,65 +202,126 @@ function ProductForm({ product, editKey, money, onClose, onDone }: ProductFormPr
 
         <p className="fs-product-modal__description">{product.description}</p>
 
-        {product.allowCustomization && product.ingredients.length > 0 && (
-          <section aria-labelledby="customize-heading">
+        {product.allowCustomization && recipe.length > 0 && (
+          <section aria-labelledby="ingredients-heading">
             <div className="fs-product-modal__section-head">
-              <h3 id="customize-heading" className="t-h4">
-                {t('product.customize')}
+              <h3 id="ingredients-heading" className="t-h4">
+                {t('product.ingredients')}
               </h3>
+              <span className="fs-product-modal__section-hint">{t('product.ingredientsHint')}</span>
             </div>
             <ul className="fs-product-modal__ingredients">
-              {product.ingredients.map((ingredient) => {
+              {recipe.map((ingredient) => {
                 const id = ingredient.productIngredientId
                 const value = quantities[id] ?? ingredient.default
-                const included = value > 0
-                const removable = ingredient.removable
-                const floor = removable ? 0 : ingredient.default
-                const hasPrice = Number(ingredient.extraPrice) > 0
-                const hint =
-                  value > ingredient.default || (ingredient.default === 0 && hasPrice)
-                    ? hasPrice
-                      ? ingredient.default === 0 && ingredient.max === 1
-                        ? t('product.extraOnce', { price: money(ingredient.extraPrice) })
-                        : t('product.extraEach', { price: money(ingredient.extraPrice) })
-                      : null
-                    : ingredient.default > 0
-                      ? t('product.included')
-                      : null
+                const removed = value === 0
+                const canAdjust = ingredient.max > 1
+                const hint = removed
+                  ? t('product.removedHint')
+                  : !ingredient.removable && ingredient.max <= ingredient.default
+                    ? t('product.cantRemove')
+                    : canAdjust && Number(ingredient.extraPrice) > 0
+                      ? t('product.includedExtra', { price: money(ingredient.extraPrice) })
+                      : t('product.included')
                 return (
                   <li key={id} className="fs-product-modal__ingredient">
-                    <Checkbox
-                      checked={included}
-                      disabled={!removable && ingredient.default > 0 && ingredient.max === 1}
-                      onChange={(event) =>
-                        setIngredient(
-                          id,
-                          event.target.checked ? Math.max(1, ingredient.default) : floor,
-                        )
-                      }
-                    >
-                      <span className="fs-product-modal__ingredient-name">{ingredient.name}</span>
-                      {hint && (
-                        <span
-                          className={
-                            hasPrice
-                              ? 'fs-product-modal__ingredient-hint fs-product-modal__ingredient-hint--price'
-                              : 'fs-product-modal__ingredient-hint'
-                          }
-                        >
-                          {hint}
-                        </span>
-                      )}
-                    </Checkbox>
-                    {ingredient.max > 1 && included && (
+                    <div className="fs-product-modal__ingredient-text">
+                      <span
+                        className={
+                          removed
+                            ? 'fs-product-modal__ingredient-name fs-product-modal__ingredient-name--removed'
+                            : 'fs-product-modal__ingredient-name'
+                        }
+                      >
+                        {ingredient.name}
+                      </span>
+                      <span className="fs-product-modal__ingredient-hint">{hint}</span>
+                    </div>
+                    {removed ? (
+                      <button
+                        type="button"
+                        className="fs-product-modal__pill"
+                        aria-label={t('product.addBackOf', { name: ingredient.name })}
+                        onClick={() => setIngredient(id, ingredient.default)}
+                      >
+                        {t('product.addBack')}
+                      </button>
+                    ) : canAdjust ? (
                       <Stepper
                         value={value}
-                        min={Math.max(floor, removable ? 0 : ingredient.default)}
+                        min={ingredient.removable ? 0 : ingredient.default}
                         max={ingredient.max}
                         onChange={(next) => setIngredient(id, next)}
                         decrementLabel={t('product.lessOf', { name: ingredient.name })}
                         incrementLabel={t('product.moreOf', { name: ingredient.name })}
                       />
+                    ) : ingredient.removable ? (
+                      <button
+                        type="button"
+                        className="fs-product-modal__pill"
+                        aria-label={t('product.removeOf', { name: ingredient.name })}
+                        onClick={() => setIngredient(id, 0)}
+                      >
+                        {t('product.remove')}
+                      </button>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
+
+        {product.allowCustomization && extras.length > 0 && (
+          <section aria-labelledby="extras-heading">
+            <div className="fs-product-modal__section-head">
+              <h3 id="extras-heading" className="t-h4">
+                {t('product.extras')}
+              </h3>
+              <span className="fs-product-modal__section-hint">
+                {t('product.extrasHint', { max: Math.max(...extras.map((e) => e.max)) })}
+              </span>
+            </div>
+            <ul className="fs-product-modal__ingredients">
+              {extras.map((ingredient) => {
+                const id = ingredient.productIngredientId
+                const value = quantities[id] ?? 0
+                const hasPrice = Number(ingredient.extraPrice) > 0
+                return (
+                  <li
+                    key={id}
+                    className={
+                      value > 0
+                        ? 'fs-product-modal__ingredient fs-product-modal__ingredient--active'
+                        : 'fs-product-modal__ingredient'
+                    }
+                  >
+                    <div className="fs-product-modal__ingredient-text">
+                      <span className="fs-product-modal__ingredient-name">{ingredient.name}</span>
+                      {hasPrice && (
+                        <span className="fs-product-modal__ingredient-hint">
+                          {t('product.extraEach', { price: money(ingredient.extraPrice) })}
+                        </span>
+                      )}
+                    </div>
+                    {value > 0 ? (
+                      <Stepper
+                        value={value}
+                        min={0}
+                        max={ingredient.max}
+                        onChange={(next) => setIngredient(id, next)}
+                        decrementLabel={t('product.lessOf', { name: ingredient.name })}
+                        incrementLabel={t('product.moreOf', { name: ingredient.name })}
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        className="fs-product-modal__pill fs-product-modal__pill--brand"
+                        aria-label={t('product.addOf', { name: ingredient.name })}
+                        onClick={() => setIngredient(id, 1)}
+                      >
+                        {t('product.add')}
+                      </button>
                     )}
                   </li>
                 )

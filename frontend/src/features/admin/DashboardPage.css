@@ -184,6 +184,21 @@
 
 @media (width <= 1100px) {
   .fs-dashboard__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width <= 767px) {
+  .fs-dashboard__card {
+    min-width: 0;
+    padding: var(--space-16);
+  }
+
+  .fs-dashboard__card-head {
+    flex-wrap: wrap;
+  }
+
+  .fs-dashboard__card .fs-table-wrap {
+    margin: 0 calc(var(--space-16) * -1) calc(var(--space-16) * -1);
   }
 }

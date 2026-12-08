@@ -136,7 +136,7 @@ export function CheckoutPage() {
           <ChevronLeft size={18} aria-hidden="true" />
           {t('checkout.back')}
         </Link>
-        <Link to="/" aria-label="FoodStack">
+        <Link to="/" aria-label="FoodStack" className="fs-checkout__logo">
           <Logo />
         </Link>
         <span className="fs-checkout__secure">

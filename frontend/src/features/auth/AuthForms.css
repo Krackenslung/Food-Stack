@@ -87,7 +87,7 @@
   color: var(--color-danger);
 }
 
-@media (width <= 480px) {
+@media (width <= 360px) {
   .fs-auth-form__row {
     grid-template-columns: 1fr;
   }

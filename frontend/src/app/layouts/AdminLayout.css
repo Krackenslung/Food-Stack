@@ -22,3 +22,18 @@
   flex: 1;
   padding: var(--space-32);
 }
+
+@media (width <= 767px) {
+  .fs-admin-shell {
+    flex-direction: column;
+  }
+
+  .fs-admin-shell__topbar {
+    justify-content: flex-start;
+    padding: var(--space-12) var(--space-16);
+  }
+
+  .fs-admin-shell__content {
+    padding: var(--space-16);
+  }
+}
