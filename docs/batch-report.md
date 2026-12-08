@@ -97,7 +97,7 @@ SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is f
 - Checks: `ruff check .` pass · `ruff format --check .` pass (71 files) · `pytest` 308 passed, 31 skipped (the extra skip is the new SQL promo test; no `TEST_DATABASE_URL`), 138 warnings (PyJWT short test key, more auth tests; plus pre-existing ResourceWarnings in `test_app_factory.py` visible with `-W default`) · `tests/test_architecture.py` pass · frontend lint, typecheck, prettier (EOL-neutral) pass · `npm test` 179 passed (+4).
 - Capabilities: promo CRUD — coded, passing on fakes and MSW; SQL adapter coded, never run against PostgreSQL. Security headers — coded, tested. Validation — coded, tested on fakes. Rate limits — coded, tested with an injected clock. End to end: none.
 
-### Lot 7: Delivery dispatch on PostgreSQL (Phase 12) — done (on fakes)
+### Lot 7: Delivery dispatch on PostgreSQL (Phase 12) — done (on fakes) · `5c721d1`
 
 - Implementer: Sonnet subagent. Reviewed by Opus: diff (layering kept, `tests/test_architecture.py` passes; no `UPDATE Orders` or `Order_Status_History` write in the delivery code; collect and pay-link always 409; Google/Uber clients take an injectable HTTP session and tests use fakes; `requests` is already in `requirements.txt`, no manifest changed), checks re-run.
 - Opus scoping decisions: routes exist only with `DELIVERY_DISPATCH_ENABLED=1` (default 0, so production behaviour is unchanged); dispatch is explicit via `POST /orders/:id/dispatch` (no hook on `preparing`, which is blocked); delivery events never change the order status; pay on delivery answers 409 `PAY_ON_DELIVERY_NOT_AVAILABLE`; `GET /orders/:id` gains an optional `delivery` only when the flag is on; migration 013 written but not applied (no authorized database), 012 left reserved for Pey.
@@ -106,3 +106,23 @@ SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is f
 - Checks: `ruff check .` pass · `ruff format --check .` pass (83 files) · `pytest` 398 passed, 35 skipped (+4 skips: `tests/test_sql_delivery.py`, no `TEST_DATABASE_URL`) · frontend lint, typecheck, prettier (EOL-neutral) pass · `npm test` 181 passed (17 files).
 - Deliberate differences from the Lot 2 mock: `payment.status` added; Flask `rating` and `onlineHours` are 0 (mock keeps 4.9); `PUT /driver/location` exists only in Flask; going offline before pickup cancels the assigned delivery, after pickup is 409.
 - Capabilities: dispatch, assignment, driver flow, admin list, Uber webhook — coded, passing on fakes and fake HTTP. Migration 013 and `sql_delivery.py` — coded, never run against PostgreSQL. Google and Uber — never called for real. Pay on delivery — blocked. End to end: none.
+
+## Final verification (after Lot 7, at `5c721d1`)
+
+- Backend: `ruff check .` pass, `ruff format --check .` pass, `pytest` 398 passed / 35 skipped (all skips are SQL integration tests without `TEST_DATABASE_URL`). Baseline was 215 passed / 30 skipped.
+- Frontend: lint, typecheck, prettier (EOL-neutral; plain `npm run format:check` fails on CRLF line endings of the checkout, an environment issue) and `npm test` 181 passed in 17 files (baseline 124). `npm run build` passes (one chunk-size warning, pre-existing).
+- Playwright (`npm run e2e`, mock API, bundled Chromium with `E2E_CHANNEL=`): 26 passed, 1 skipped (the colour-contrast `test.fixme`). The e2e specs cover the pre-batch flows and a11y routes only; the new screens of Lots 1–4 and 7 have no e2e spec yet. `E2E_TARGET=real` was not run (no authorized database).
+- Not run anywhere: migrations 013, any SQL against PostgreSQL, Stripe, Google, Uber, Pey, WhatsApp, Azure Blob. Nothing was pushed, merged or deployed.
+
+| Lot | SHA | Level reached |
+|---|---|---|
+| 0 Housekeeping | `724431e` | coded, tested |
+| 1 Staff S1–S4 | `624449d` | coded, passing on MSW (mock-contract only) |
+| 2 Driver App D1–D8 | `09b213f` | coded, passing on MSW |
+| 3 WhatsApp A10/A11 | `53e2bf9` | coded, passing on MSW (mock-contract only) |
+| 4 Hackathon W1/W5 | `049bff8` | coded, passing on MSW (mock-contract only) |
+| 5 Fidelity and responsive | `7340dd3` | coded, checked in the browser; design decisions in `docs/blocked.md` |
+| 6 Promo CRUD, headers, validation, rate limits | `9c55f04` | coded, passing on fakes; SQL adapter never run |
+| 7 Delivery dispatch | `5c721d1` | coded, passing on fakes and fake HTTP; migration 013 never applied |
+
+End-to-end verification against real services: none, for any lot.
