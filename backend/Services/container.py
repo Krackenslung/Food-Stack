@@ -8,6 +8,7 @@ from backend.Services.admin_service import AdminService
 from backend.Services.auth_service import AuthService
 from backend.Services.business_service import BusinessService
 from backend.Services.checkout_service import CheckoutService
+from backend.Services.delivery_service import DeliveryService
 from backend.Services.payment_service import PaymentService
 from backend.Services.ports import (
     CatalogRepository,
@@ -33,6 +34,7 @@ class Services:
     promos: PromoAdminService | None = None
     public: PublicService | None = None
     account: AccountService | None = None
+    delivery: DeliveryService | None = None  # only with DELIVERY_DISPATCH_ENABLED=1
 
 
 def _wire_core(
@@ -89,9 +91,37 @@ def build_sql_services(config: Config) -> Services:
         checkout=checkout,
         payments=payments,
         auth=auth,
+        delivery=_build_delivery(config),
         admin=AdminService(public_repo, orders, payments, BlobStorage.from_env()),
         business=BusinessService(SqlBusinessRepository(), config),
         promos=PromoAdminService(SqlPromoRepository()),
         public=PublicService(public_repo, config, payments_enabled=payments is not None),
         account=AccountService(SqlAccountRepository()),
     )
+
+
+def _build_delivery(config: Config) -> DeliveryService | None:
+    """Delivery dispatch (Phase 12) exists only when DELIVERY_DISPATCH_ENABLED=1. Google and Uber
+    Direct are wired only when their keys are set; nothing here calls them."""
+    if not config.delivery_dispatch_enabled:
+        return None
+    from backend.Infrastructure.google_maps import GoogleMapsClient
+    from backend.Infrastructure.sql_delivery import SqlDeliveryRepository
+    from backend.Infrastructure.uber_direct import UberDirectClient
+
+    geo = (
+        GoogleMapsClient(config.google_maps_api_key, config.delivery_travel_mode)
+        if config.google_maps_api_key
+        else None
+    )
+    courier = (
+        UberDirectClient(
+            config.uber_direct_customer_id,
+            config.uber_direct_client_id,
+            config.uber_direct_client_secret,
+            config.uber_direct_webhook_signing_key,
+        )
+        if config.uber_direct_enabled
+        else None
+    )
+    return DeliveryService(SqlDeliveryRepository(), config, geo, courier)

@@ -150,6 +150,17 @@ export type OrderSummary = {
   items: { name: string; image: string; quantity: number }[]
 }
 
+export type OrderDeliveryState = 'assigned' | 'picked_up' | 'delivered'
+
+export type OrderDelivery = {
+  state: OrderDeliveryState
+  /** First name only. */
+  riderName: string | null
+  etaMinutes: number | null
+  arriveBy: string | null
+  trackingUrl: string | null
+}
+
 export type OrderDetail = Omit<OrderSummary, 'items'> & {
   paymentMethod: PaymentMethod
   fulfillmentType: FulfillmentType
@@ -165,6 +176,8 @@ export type OrderDetail = Omit<OrderSummary, 'items'> & {
   lines: OrderLine[]
   history: OrderHistoryEntry[]
   eta: { minutes: number; readyAt: string } | null
+  /** Present only for delivery orders with a rider assigned, and only when the API has delivery dispatch on. */
+  delivery?: OrderDelivery
   /** (mock-contract only) WhatsApp / wallet presentation. Absent on web orders. */
   channel?: OrderChannel
   paymentLabel?: string | null

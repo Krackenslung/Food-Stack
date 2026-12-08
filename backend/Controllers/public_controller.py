@@ -113,8 +113,13 @@ def order(order_id):
 
 @require_auth
 def _order_authenticated(order_id):
-    return ok(
-        _need("admin").order_detail(
-            order_id, request_lang(), int(request.user_id), request.user_role
-        )
+    detail = _need("admin").order_detail(
+        order_id, request_lang(), int(request.user_id), request.user_role
     )
+    # Delivery dispatch is off by default: without the service the response is unchanged.
+    delivery = getattr(current_app.extensions["foodstack_services"], "delivery", None)
+    if delivery is not None and detail.get("fulfillmentType") == "delivery":
+        summary = delivery.summary_for_order(order_id)
+        if summary is not None:
+            detail["delivery"] = summary
+    return ok(detail)

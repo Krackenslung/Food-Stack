@@ -35,7 +35,7 @@ def _error_response(message, http_status, error_code):
     )
 
 
-def register_blueprints(app):
+def register_blueprints(app, config=None):
     # Imported lazily so create_app() controls when env/config is read.
     from backend.Controllers.admin_controller import admin_bp
     from backend.Controllers.auth_controller import auth_bp
@@ -53,6 +53,16 @@ def register_blueprints(app):
         pey_bp,
     ):
         app.register_blueprint(blueprint, url_prefix="/api")
+
+    # Delivery dispatch (Phase 12): absent unless DELIVERY_DISPATCH_ENABLED=1. The Uber webhook
+    # exists only when the courier adapter is configured.
+    if config is not None and config.delivery_dispatch_enabled:
+        from backend.Controllers.delivery_controller import delivery_bp, uber_bp
+
+        app.register_blueprint(delivery_bp, url_prefix="/api")
+        delivery = getattr(app.extensions["foodstack_services"], "delivery", None)
+        if delivery is not None and delivery.has_courier:
+            app.register_blueprint(uber_bp, url_prefix="/api")
 
 
 def register_cors(app, config):
@@ -170,7 +180,7 @@ def create_app(
     if config.pey_enabled and pey_service is not None:
         app.extensions["foodstack_pey"] = pey_service
 
-    register_blueprints(app)
+    register_blueprints(app, config)
     register_cors(app, config)
     register_security_headers(app)
     register_rate_limits(app, config, rate_limiter)

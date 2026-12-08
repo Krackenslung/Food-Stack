@@ -11,6 +11,7 @@ import {
   MapPin,
   Package,
   Skeleton,
+  Truck,
   Utensils,
   X,
 } from '../../design-system'
@@ -92,6 +93,7 @@ export function OrderTrackingPage() {
         <Details order={order} />
         <aside className="fs-tracking__side">
           <PickupCard order={order} />
+          <CourierCard order={order} />
           <CancelBlock order={order} />
         </aside>
       </div>
@@ -281,6 +283,35 @@ function PickupCard({ order }: { order: OrderDetail }) {
             rel="noopener noreferrer"
           >
             {t('tracking.directions')}
+          </a>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** Courier card: rendered only when the API sends `delivery` (delivery dispatch is on). */
+function CourierCard({ order }: { order: OrderDetail }) {
+  const { t } = useTranslation()
+  const delivery = order.delivery
+  if (!delivery) return null
+  const name = delivery.riderName ?? t('tracking.courier.someone')
+  return (
+    <section className="fs-tracking__card fs-tracking__courier" aria-labelledby="courier-title">
+      <span className="fs-tracking__courier-icon" aria-hidden="true">
+        <Truck size={22} />
+      </span>
+      <div>
+        <p className="t-overline">{t('tracking.courier.title')}</p>
+        <h2 id="courier-title" className="t-h3">
+          {t(`tracking.courier.${delivery.state}`, { name })}
+        </h2>
+        {delivery.state !== 'delivered' && delivery.etaMinutes !== null && (
+          <p>{t('tracking.courier.eta', { count: delivery.etaMinutes })}</p>
+        )}
+        {delivery.trackingUrl && (
+          <a href={delivery.trackingUrl} target="_blank" rel="noopener noreferrer">
+            {t('tracking.courier.track')}
           </a>
         )}
       </div>

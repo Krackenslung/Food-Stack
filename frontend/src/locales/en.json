@@ -329,6 +329,16 @@
       "completed": "Thanks for ordering with FoodStack.",
       "cancelled": "If you paid online, your refund is on its way."
     },
+    "courier": {
+      "title": "Your courier",
+      "assigned": "{{name}} is getting your order",
+      "picked_up": "{{name}} is on the way",
+      "delivered": "Delivered by {{name}}",
+      "someone": "Your courier",
+      "eta_one": "Arrives in about {{count}} min",
+      "eta_other": "Arrives in about {{count}} min",
+      "track": "Track the delivery"
+    },
     "details": "Order details",
     "payment": {
       "unpaid": "Unpaid",
@@ -495,7 +505,21 @@
     "DELIVERY_ADDRESS_TOO_LONG": "The delivery address is too long.",
     "CANCEL_REASON_INVALID": "The reason must be short text.",
     "PASSWORD_TOO_LONG": "The password is too long (72 characters at most).",
-    "PRODUCT_INVALID": "The product data isn't valid."
+    "PRODUCT_INVALID": "The product data isn't valid.",
+    "PAY_ON_DELIVERY_NOT_AVAILABLE": "Pay on delivery isn't available yet.",
+    "DRIVER_DELIVERY_NOT_FOUND": "We couldn't find that delivery.",
+    "DRIVER_ITEMS_UNCHECKED": "Check every item before picking up.",
+    "DRIVER_NOT_PICKED_UP": "Pick the order up first.",
+    "DRIVER_DELIVERY_IN_PROGRESS": "Finish the current delivery first.",
+    "DELIVERY_ORDER_NOT_ELIGIBLE": "This order can't be dispatched.",
+    "DELIVERY_ALREADY_DISPATCHED": "This order already has a delivery.",
+    "DELIVERY_NO_RIDER_AVAILABLE": "No rider is available right now.",
+    "DELIVERY_RIDER_UNAVAILABLE": "That rider isn't online.",
+    "DELIVERY_RIDER_BUSY": "That rider already has a delivery.",
+    "DELIVERY_ADDRESS_NOT_FOUND": "We couldn't find that delivery address.",
+    "DELIVERY_GEO_UNAVAILABLE": "The address couldn't be checked. Try again.",
+    "DELIVERY_COURIER_UNAVAILABLE": "The courier service is unavailable. Try again.",
+    "DELIVERY_STATE_INVALID": "That delivery state isn't supported."
   },
   "driver": {
     "back": "Back",

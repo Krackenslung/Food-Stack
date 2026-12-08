@@ -408,3 +408,35 @@
   color: var(--color-success);
   text-decoration: underline;
 }
+
+.fs-tracking__courier {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.fs-tracking__courier-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: var(--color-brand-50);
+  border-radius: var(--radius-full);
+  color: var(--color-brand-600);
+}
+
+.fs-tracking__courier p {
+  margin: 0;
+  font: 400 14px/20px var(--font-sans);
+  color: var(--color-ink-500);
+}
+
+.fs-tracking__courier h2 {
+  margin: 0;
+}
+
+.fs-tracking__courier a {
+  font: 600 14px/20px var(--font-sans);
+  color: var(--color-brand-600);
+}

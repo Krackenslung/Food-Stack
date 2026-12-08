@@ -35,3 +35,7 @@ Nothing here was decided by the agents. Each row says what is blocked, why, and 
 | Deleted promo codes cannot be reused (`Promo_Codes.Code` is UNIQUE across all rows, including soft-deleted) | Fix needs a schema change (partial unique index) or renaming on delete | Decision |
 | `PROMO_NOT_FOUND` is used both by the customer quote ("We don't recognize that promo code") and the new admin 404 | Renaming an existing errorCode changes the contract | Decision (keep or add `ADMIN_PROMO_NOT_FOUND`) |
 | Promo-code admin page has no Figma frame | Built from the Ingredients/Categories pattern | Design review |
+| Applying migration 013 and running `tests/test_sql_delivery.py` | No authorized scratch `TEST_DATABASE_URL` in this run | A Neon dev/scratch branch from Jesús |
+| Real Google Geocoding/Routes and Uber Direct sandbox runs (request and webhook shapes follow public docs only) | Real provider calls are a hard limit | Accounts, keys and authorization |
+| Driver `rating` mismatch: Lot 2 mock returns 4.9, Flask returns 0 | Ratings are out of scope; changing the Lot 2 mock was not part of Lot 7 | Decision: hide the rating, or keep it presentation-only |
+| Rider records: no admin screen creates `Riders` rows; Flask creates one for a `driver` user on first use only as coded in `sql_delivery.py` (unverified) | No Figma frame for rider management | Design and scope decision |

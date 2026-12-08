@@ -329,6 +329,16 @@
       "completed": "Gracias por pedir en FoodStack.",
       "cancelled": "Si pagaste en línea, tu reembolso va en camino."
     },
+    "courier": {
+      "title": "Tu repartidor",
+      "assigned": "{{name}} está recogiendo tu pedido",
+      "picked_up": "{{name}} va en camino",
+      "delivered": "Entregado por {{name}}",
+      "someone": "Tu repartidor",
+      "eta_one": "Llega en unos {{count}} min",
+      "eta_other": "Llega en unos {{count}} min",
+      "track": "Seguir la entrega"
+    },
     "details": "Detalle del pedido",
     "payment": {
       "unpaid": "Sin pagar",
@@ -495,7 +505,21 @@
     "DELIVERY_ADDRESS_TOO_LONG": "La dirección de entrega es demasiado larga.",
     "CANCEL_REASON_INVALID": "El motivo debe ser un texto corto.",
     "PASSWORD_TOO_LONG": "La contraseña es demasiado larga (máximo 72 caracteres).",
-    "PRODUCT_INVALID": "Los datos del producto no son válidos."
+    "PRODUCT_INVALID": "Los datos del producto no son válidos.",
+    "PAY_ON_DELIVERY_NOT_AVAILABLE": "El pago contra entrega todavía no está disponible.",
+    "DRIVER_DELIVERY_NOT_FOUND": "No encontramos esa entrega.",
+    "DRIVER_ITEMS_UNCHECKED": "Revisa todos los productos antes de recoger.",
+    "DRIVER_NOT_PICKED_UP": "Primero recoge el pedido.",
+    "DRIVER_DELIVERY_IN_PROGRESS": "Termina primero la entrega actual.",
+    "DELIVERY_ORDER_NOT_ELIGIBLE": "Este pedido no se puede despachar.",
+    "DELIVERY_ALREADY_DISPATCHED": "Este pedido ya tiene una entrega.",
+    "DELIVERY_NO_RIDER_AVAILABLE": "No hay repartidores disponibles ahorita.",
+    "DELIVERY_RIDER_UNAVAILABLE": "Ese repartidor no está en línea.",
+    "DELIVERY_RIDER_BUSY": "Ese repartidor ya tiene una entrega.",
+    "DELIVERY_ADDRESS_NOT_FOUND": "No encontramos esa dirección de entrega.",
+    "DELIVERY_GEO_UNAVAILABLE": "No se pudo revisar la dirección. Inténtalo de nuevo.",
+    "DELIVERY_COURIER_UNAVAILABLE": "El servicio de mensajería no está disponible. Inténtalo de nuevo.",
+    "DELIVERY_STATE_INVALID": "Ese estado de entrega no es válido."
   },
   "driver": {
     "back": "Atrás",

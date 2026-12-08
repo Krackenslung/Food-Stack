@@ -78,6 +78,19 @@ class Config:
     pey_api_key: str = field(default="", repr=False)
     pey_webhook_secret: str = field(default="", repr=False)
     pey_bank_account_id: str | None = None
+    # Delivery dispatch (Phase 12). Off by default; see docs/phase-12.md.
+    delivery_dispatch_enabled: bool = False
+    google_maps_api_key: str = field(default="", repr=False)
+    store_lat: float | None = None
+    store_lng: float | None = None
+    store_phone: str = ""
+    delivery_travel_mode: str = "TWO_WHEELER"
+    delivery_rider_max_pickup_minutes: int = 15
+    delivery_rider_location_max_age_seconds: int = 120
+    uber_direct_customer_id: str = ""
+    uber_direct_client_id: str = ""
+    uber_direct_client_secret: str = field(default="", repr=False)
+    uber_direct_webhook_signing_key: str = field(default="", repr=False)
     # In-memory, per-process rate limits (see backend/Security/rate_limit.py).
     rate_limit_enabled: bool = True
     rate_limit_auth_per_minute: int = 20
@@ -91,6 +104,16 @@ class Config:
     def payments_enabled(self):
         """Card payments need both keys: without the webhook secret nothing could ever confirm."""
         return bool(self.stripe_secret_key and self.stripe_webhook_secret)
+
+    @property
+    def uber_direct_enabled(self):
+        return bool(
+            self.delivery_dispatch_enabled
+            and self.uber_direct_customer_id
+            and self.uber_direct_client_id
+            and self.uber_direct_client_secret
+            and self.uber_direct_webhook_signing_key
+        )
 
 
 def _pey_config(env):
@@ -123,6 +146,84 @@ def _pey_config(env):
         "pey_api_key": api_key,
         "pey_webhook_secret": secret,
         "pey_bank_account_id": bank_id or None,
+    }
+
+
+TRAVEL_MODES = ("DRIVE", "TWO_WHEELER", "BICYCLE", "WALK")
+UBER_DIRECT_VARS = (
+    "UBER_DIRECT_CUSTOMER_ID",
+    "UBER_DIRECT_CLIENT_ID",
+    "UBER_DIRECT_CLIENT_SECRET",
+    "UBER_DIRECT_WEBHOOK_SIGNING_KEY",
+)
+
+
+def _coordinate(env, name, limit):
+    raw = _text(env, name)
+    if not raw:
+        return None
+    try:
+        value = float(raw)
+    except ValueError:
+        raise ConfigError(f"{name} must be a number, got {raw!r}.") from None
+    if not -limit <= value <= limit:
+        raise ConfigError(f"{name} is out of range, got {raw!r}.")
+    return value
+
+
+def _delivery_config(env, app_env):
+    """Delivery dispatch settings. Nothing is read (or validated) while the flag is 0."""
+    enabled = _text(env, "DELIVERY_DISPATCH_ENABLED", "0")
+    if enabled not in {"0", "1"}:
+        raise ConfigError("DELIVERY_DISPATCH_ENABLED must be 0 or 1.")
+    if enabled == "0":
+        return {}
+
+    mode = _text(env, "DELIVERY_TRAVEL_MODE", "TWO_WHEELER").upper()
+    if mode not in TRAVEL_MODES:
+        raise ConfigError("DELIVERY_TRAVEL_MODE must be one of " + ", ".join(TRAVEL_MODES) + ".")
+    lat = _coordinate(env, "STORE_LAT", 90)
+    lng = _coordinate(env, "STORE_LNG", 180)
+    if (lat is None) != (lng is None):
+        raise ConfigError("STORE_LAT and STORE_LNG must be set together.")
+    uber_set = [name for name in UBER_DIRECT_VARS if _text(env, name)]
+    if uber_set and len(uber_set) != len(UBER_DIRECT_VARS):
+        raise ConfigError("Uber Direct needs all of " + ", ".join(UBER_DIRECT_VARS) + ".")
+    maps_key = _text(env, "GOOGLE_MAPS_API_KEY")
+    store_phone = _text(env, "STORE_PHONE")
+    if uber_set and not store_phone:
+        raise ConfigError("STORE_PHONE is required when Uber Direct is configured.")
+    if app_env == "production":
+        missing = [
+            name
+            for name, value in (
+                ("GOOGLE_MAPS_API_KEY", maps_key),
+                ("STORE_LAT", lat),
+                ("STORE_LNG", lng),
+            )
+            if value in ("", None)
+        ]
+        if missing:
+            raise ConfigError(
+                "Delivery dispatch is enabled but these are missing: " + ", ".join(missing)
+            )
+    return {
+        "delivery_dispatch_enabled": True,
+        "google_maps_api_key": maps_key,
+        "store_lat": lat,
+        "store_lng": lng,
+        "store_phone": store_phone,
+        "delivery_travel_mode": mode,
+        "delivery_rider_max_pickup_minutes": _positive_int(
+            env, "DELIVERY_RIDER_MAX_PICKUP_MINUTES", 15
+        ),
+        "delivery_rider_location_max_age_seconds": _positive_int(
+            env, "DELIVERY_RIDER_LOCATION_MAX_AGE_SECONDS", 120
+        ),
+        "uber_direct_customer_id": _text(env, "UBER_DIRECT_CUSTOMER_ID"),
+        "uber_direct_client_id": _text(env, "UBER_DIRECT_CLIENT_ID"),
+        "uber_direct_client_secret": _text(env, "UBER_DIRECT_CLIENT_SECRET"),
+        "uber_direct_webhook_signing_key": _text(env, "UBER_DIRECT_WEBHOOK_SIGNING_KEY"),
     }
 
 
@@ -177,4 +278,5 @@ def load_config(env=None):
         rate_limit_auth_per_minute=_positive_int(env, "RATE_LIMIT_AUTH_PER_MINUTE", 20),
         rate_limit_checkout_per_minute=_positive_int(env, "RATE_LIMIT_CHECKOUT_PER_MINUTE", 10),
         **_pey_config(env),
+        **_delivery_config(env, app_env),
     )

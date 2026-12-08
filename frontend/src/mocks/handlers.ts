@@ -198,6 +198,17 @@ function toDetail(order: MockOrder, lang: Language): OrderDetail {
           paidAt: order.paidAt === null ? null : new Date(order.paidAt).toISOString(),
         }
       : {}),
+    ...(order.request.fulfillmentType === 'delivery' && status === 'ready'
+      ? {
+          delivery: {
+            state: 'picked_up' as const,
+            riderName: 'Marco',
+            etaMinutes: 12,
+            arriveBy: new Date(Date.now() + 12 * 60_000).toISOString(),
+            trackingUrl: null,
+          },
+        }
+      : {}),
     eta: active
       ? {
           minutes: Math.max(1, Math.ceil((readyAt - Date.now()) / 60_000)),
