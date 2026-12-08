@@ -1,6 +1,12 @@
 /** In-browser "database" for the mock API. Persisted in localStorage so demos survive reloads. */
 import type { Role } from '../lib/auth'
-import type { CheckoutRequest, OrderHistoryEntry, OrderStatus, QuoteLine } from '../lib/api/types'
+import type {
+  CheckoutRequest,
+  DriverCompleted,
+  OrderHistoryEntry,
+  OrderStatus,
+  QuoteLine,
+} from '../lib/api/types'
 import type { IngredientGroup, IngredientUnit } from '../lib/api/types'
 import { MOCK_CATEGORIES, MOCK_INGREDIENTS, seedProducts } from './catalog'
 import type { MockProduct } from './catalog'
@@ -82,6 +88,36 @@ export type MockStaff = {
   approvals: MockApproval[]
 }
 
+/** Driver App D1-D8 (mock-contract only): the one delivery the driver is working on. */
+export type MockDriverDelivery = {
+  id: number
+  orderNumber: string
+  templateIndex: number
+  status: 'assigned' | 'picked_up'
+  checked: number[]
+  startedAt: number
+  /** Pay-on-delivery: the Pey QR attempt, once the driver asked for it. */
+  collect: { createdAt: number; expiresAt: number; paidAt: number | null; ref: string } | null
+}
+
+export type MockDriver = {
+  online: boolean
+  onlineSince: number | null
+  /** How many assignments were handed out so far (picks the next template). */
+  seq: number
+  current: MockDriverDelivery | null
+  recent: {
+    id: number
+    orderNumber: string
+    address: string
+    completedAt: number
+    distanceKm: number
+    minutes: number
+  }[]
+  deliveredToday: number
+  last: DriverCompleted | null
+}
+
 /** Categories screen: visibility and order live here (the seed catalog stays untouched). */
 export type MockCategory = {
   id: number
@@ -161,6 +197,7 @@ const KEYS = {
   categories: 'foodstack-mock-categories',
   ingredients: 'foodstack-mock-ingredients',
   staff: 'foodstack-mock-staff',
+  driver: 'foodstack-mock-driver',
 } as const
 
 // Same test accounts as scripts/seed_users.py.
@@ -243,6 +280,10 @@ export const db = {
   /** null until the staff screens seed their demo floor. */
   staff: (): MockStaff | null => read<MockStaff | null>(KEYS.staff, null),
   saveStaff: (staff: MockStaff) => write(KEYS.staff, staff),
+
+  /** null until the driver app seeds its demo state. */
+  driver: (): MockDriver | null => read<MockDriver | null>(KEYS.driver, null),
+  saveDriver: (driver: MockDriver) => write(KEYS.driver, driver),
 
   sessionUserId: (): number | null => read<number | null>(KEYS.session, null),
   setSession: (userId: number | null) => write(KEYS.session, userId),

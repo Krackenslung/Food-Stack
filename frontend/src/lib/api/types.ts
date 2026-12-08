@@ -584,3 +584,111 @@ export type ShiftOverview = {
   load: { key: KitchenStation | 'floor'; count: number; capacity: number; overTarget: number }[]
   registers: ShiftRegister[]
 }
+
+// ---- Driver App D1-D8 (mock-contract only: not in Flask) ----
+// Drivers are salaried employees: these DTOs carry shift and performance data only.
+
+export type DriverPaymentMode = 'paid_online' | 'pay_on_delivery'
+export type DriverDeliveryStatus = 'assigned' | 'picked_up'
+export type DriverShiftPeriod = 'day' | 'week' | 'month'
+
+export type DriverRecentDelivery = {
+  id: number
+  orderNumber: string
+  address: string
+  completedAt: string
+  distanceKm: number
+  minutes: number
+}
+
+export type DriverState = {
+  name: string
+  zone: string
+  online: boolean
+  /** ISO time the driver went online; null while offline. */
+  onlineSince: string | null
+  shiftEndsAt: string
+  stats: { avgMinutes: number; deliveriesToday: number; rating: number }
+  hasAssignment: boolean
+  recent: DriverRecentDelivery[]
+}
+
+export type DriverAssignmentItem = {
+  id: number
+  name: string
+  modifiers: string[]
+  quantity: number
+  image: string
+}
+
+export type DriverAssignment = {
+  /** Delivery id used by every /driver/deliveries/:id endpoint. */
+  id: number
+  orderId: number
+  orderNumber: string
+  status: DriverDeliveryStatus
+  tripMinutes: number
+  etaMinutes: number
+  /** ISO time the customer should have the order by. */
+  arriveBy: string
+  distanceKm: number
+  pickupDistanceKm: number
+  store: { name: string; address: string; counter: string }
+  customer: { name: string; address: string; phone: string | null }
+  items: DriverAssignmentItem[]
+  itemCount: number
+  checkedItemIds: number[]
+  customerNote: string | null
+  deliveryNote: string | null
+  turn: { distanceMeters: number; street: string }
+  /** Amount and currency come from the order; the UI formats them and never computes money. */
+  payment: { mode: DriverPaymentMode; amount: string; currency: string }
+}
+
+export type DriverCollectStatus = 'pending' | 'paid' | 'expired'
+
+export type DriverCollect = {
+  deliveryId: number
+  orderNumber: string
+  customerName: string
+  customerAddress: string
+  amount: string
+  currency: string
+  /** SVG markup of the QR, drawn by the API. The client never generates a QR. */
+  qrSvg: string
+  expiresAt: string
+  status: DriverCollectStatus
+  paidAt: string | null
+  approvalRef: string | null
+}
+
+export type DriverCompleted = {
+  orderNumber: string
+  customerName: string
+  deliveredAt: string
+  tripMinutes: number
+  distanceKm: number
+  onTime: boolean
+  storeName: string
+  deliveriesToday: number
+  onPace: boolean
+  avgMinutes: number
+  onTimeRate: number
+  shiftEndsAt: string
+}
+
+export type DriverShift = {
+  period: DriverShiftPeriod
+  from: string
+  to: string
+  deliveries: number
+  deltaVsPrevious: number
+  bars: { date: string; value: number; current: boolean }[]
+  onTimeRate: number
+  onlineHours: number
+  rating: number
+  scheduledHours: number
+  avgMinutes: number
+  lateDeliveries: number
+  nextShift: { startsAt: string; endsAt: string }
+}

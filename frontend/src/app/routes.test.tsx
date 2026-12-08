@@ -55,10 +55,12 @@ describe('routing and guards', () => {
     expect(screen.queryByText('Products')).not.toBeInTheDocument()
   })
 
-  it('lets a driver open deliveries with a reduced sidebar and keeps them out of the kitchen', async () => {
+  it('lets a driver open the driver app without the admin sidebar and keeps them out of the kitchen', async () => {
     signInAs('driver')
     renderApp('/driver')
-    expect(await screen.findByRole('heading', { name: 'Deliveries', level: 1 })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /ready to ride/, level: 1 }),
+    ).toBeInTheDocument()
     expect(screen.queryByText('Products')).not.toBeInTheDocument()
     expect(screen.queryByText('Kitchen board')).not.toBeInTheDocument()
   })

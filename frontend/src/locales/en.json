@@ -460,10 +460,161 @@
     "TABLE_NO_ORDERS": "There is nothing to bill yet."
   },
   "driver": {
-    "title": "Deliveries",
-    "subtitle": "Your delivery orders will show up here.",
-    "emptyTitle": "No deliveries yet",
-    "emptyBody": "Order assignment isn't available yet. Check back soon."
+    "back": "Back",
+    "min": "{{count}} min",
+    "km": "{{value}} km",
+    "hours": "{{count}}h",
+    "emptyRecent": "No deliveries yet",
+    "tabs": {
+      "label": "Driver navigation",
+      "home": "Home",
+      "deliveries": "Deliveries",
+      "shift": "My shift",
+      "profile": "Profile"
+    },
+    "home": {
+      "eyebrow": "Driver · {{zone}}",
+      "greeting": "Hi {{name}}, ready to ride?",
+      "statusLabel": "Availability",
+      "online": "You're online",
+      "offline": "You're offline",
+      "waiting": "Waiting for assignments in {{zone}}",
+      "goOnline": "Go online to receive assignments",
+      "toggle": "Online",
+      "onlineFor": "Online for {{duration}}",
+      "notReceiving": "Not receiving assignments",
+      "shiftEnds": "Shift ends {{time}}",
+      "hasAssignment": "You have an assignment waiting",
+      "viewAssignment": "View",
+      "avgTime": "Avg time",
+      "deliveries": "Deliveries",
+      "rating": "Rating",
+      "zone": "Your zone",
+      "zoneBadge": "{{zone}} · your delivery zone",
+      "recent": "Recent deliveries",
+      "seeAll": "See all"
+    },
+    "noAssignment": {
+      "title": "No assignment right now",
+      "body": "New assignments show up here as soon as one is ready.",
+      "offlineTitle": "You're offline",
+      "offlineBody": "Go online from Home to receive assignments.",
+      "home": "Back to Home"
+    },
+    "assignment": {
+      "online": "You're online · {{zone}}",
+      "title": "New assignment",
+      "tripTime": "Estimated trip time",
+      "distance": "distance",
+      "pickup": "Pickup",
+      "dropoff": "Drop-off",
+      "summary": "{{count}} items · Order #{{order}} · {{payment}}",
+      "paidOnline": "Paid online",
+      "payOnDelivery": "Pay on delivery",
+      "start": "Start pickup"
+    },
+    "pickup": {
+      "title": "Pick up order",
+      "subtitle": "Step 1 of 2 · Head to the counter",
+      "ready": "Ready",
+      "order": "Order #{{order}}",
+      "for": "For {{name}} · {{count}} items",
+      "checkItems": "Check items",
+      "checkItem": "Mark {{name}} as picked up",
+      "progress": "{{checked}} of {{total}} items checked",
+      "confirm": "Confirm pickup"
+    },
+    "deliver": {
+      "title": "Delivering",
+      "inMeters": "In {{meters}} m",
+      "turnRight": "Turn right on {{street}}",
+      "arriveBy": "{{distance}} · Arrive by {{time}}",
+      "onTheWay": "On the way",
+      "call": "Call {{name}}",
+      "message": "Message (not available yet)",
+      "paidInfo": "Paid online · nothing to collect",
+      "collectInfo": "Pay on delivery · collect {{amount}} with Pey",
+      "items": "{{count}} items · Order #{{order}}",
+      "markDelivered": "Mark as delivered",
+      "collectButton": "Collect {{amount}} with Pey"
+    },
+    "collect": {
+      "title": "Collect payment",
+      "subtitle": "Order #{{order}} · pay on delivery",
+      "unpaid": "Unpaid",
+      "amountDue": "Amount due",
+      "qrAlt": "Pey payment QR code",
+      "scan": "Customer scans with Pey and approves in their wallet.",
+      "waiting": "Waiting for payment · {{time}}",
+      "expired": "The QR expired",
+      "renew": "Generate a new QR",
+      "sendLink": "Send pay link by WhatsApp",
+      "linkSent": "Pay link sent (demo)"
+    },
+    "paid": {
+      "title": "Payment received",
+      "subtitle": "Order #{{order}} · paid with Pey",
+      "badge": "Paid",
+      "amountReceived": "Amount received",
+      "approved": "Approved in the customer's wallet at {{time}} · ref {{ref}}",
+      "nothingLeft": "Paid · nothing left to collect"
+    },
+    "done": {
+      "title": "Delivered!",
+      "subtitle": "Order #{{order}} handed to {{name}} at {{time}}",
+      "today": "Deliveries today",
+      "onPace": "On pace",
+      "avgTime": "Avg delivery time",
+      "onTimeRate": "On-time rate",
+      "shiftEnds": "Shift ends",
+      "time": "Time",
+      "distance": "Distance",
+      "status": "Status",
+      "onTime": "On time",
+      "late": "Late",
+      "rate": "Rate the pickup",
+      "stars": "{{count}} stars",
+      "next": "Ready for next order"
+    },
+    "shift": {
+      "title": "My shift",
+      "period": "Period",
+      "periods": {
+        "day": "Day",
+        "week": "Week",
+        "month": "Month"
+      },
+      "caption": {
+        "day": "Deliveries today · {{range}}",
+        "week": "Deliveries this week · {{range}}",
+        "month": "Deliveries this month · {{range}}"
+      },
+      "vsPrevious": {
+        "day": "{{delta}} vs yesterday",
+        "week": "{{delta}} vs last week",
+        "month": "{{delta}} vs last month"
+      },
+      "chart": "Deliveries per period",
+      "onTime": "On time",
+      "online": "Online",
+      "rating": "Rating",
+      "summary": "Shift summary",
+      "scheduled": "Scheduled hours",
+      "avgTime": "Avg delivery time",
+      "late": "Late deliveries",
+      "next": "Next shift · {{day}}",
+      "schedule": "Schedule",
+      "scheduleSoon": "Scheduling isn't available yet."
+    },
+    "deliveries": {
+      "title": "Deliveries",
+      "emptyBody": "Completed deliveries will show up here.",
+      "footer": "Most recent deliveries first"
+    },
+    "profile": {
+      "title": "Profile",
+      "signOut": "Sign out"
+    }
   },
   "kitchen": {
     "subtitle": "Live tickets · refreshes every 10 seconds",

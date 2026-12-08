@@ -17,7 +17,12 @@ import { ProductEditorPage } from '../features/admin/ProductEditorPage'
 import { ProductsPage } from '../features/admin/ProductsPage'
 import { ReportsPage } from '../features/admin/ReportsPage'
 import { ShiftPage } from '../features/admin/ShiftPage'
-import { DriverPage } from '../features/driver/DriverPage'
+import { DonePage } from '../features/driver/DriverDonePage'
+import { DriverHomePage } from '../features/driver/DriverHomePage'
+import { DriverLayout } from '../features/driver/DriverLayout'
+import { CollectPage, PaidPage } from '../features/driver/DriverPayPages'
+import { DeliveriesPage, DriverShiftPage, ProfilePage } from '../features/driver/DriverTabPages'
+import { AssignmentPage, DeliverPage, PickupPage } from '../features/driver/DriverTripPages'
 import { KitchenDisplayPage } from '../features/kitchen/KitchenDisplayPage'
 import { KitchenPage } from '../features/kitchen/KitchenPage'
 import { FloorPage } from '../features/staff/FloorPage'
@@ -68,6 +73,27 @@ export const routes: RouteObject[] = [
     children: [{ path: '/kitchen/display', element: <KitchenDisplayPage /> }],
   },
   {
+    // Driver App D1-D8: mobile shell with its own chrome (no admin sidebar).
+    element: <RequireRole roles={['driver', 'admin']} />,
+    children: [
+      {
+        element: <DriverLayout />,
+        children: [
+          { path: '/driver', element: <DriverHomePage /> },
+          { path: '/driver/assignment', element: <AssignmentPage /> },
+          { path: '/driver/pickup', element: <PickupPage /> },
+          { path: '/driver/deliver', element: <DeliverPage /> },
+          { path: '/driver/collect', element: <CollectPage /> },
+          { path: '/driver/paid', element: <PaidPage /> },
+          { path: '/driver/done', element: <DonePage /> },
+          { path: '/driver/deliveries', element: <DeliveriesPage /> },
+          { path: '/driver/shift', element: <DriverShiftPage /> },
+          { path: '/driver/profile', element: <ProfilePage /> },
+        ],
+      },
+    ],
+  },
+  {
     element: <AdminLayout />,
     children: [
       {
@@ -77,10 +103,6 @@ export const routes: RouteObject[] = [
           { path: '/staff/pos', element: <PosPage /> },
           { path: '/staff/floor', element: <FloorPage /> },
         ],
-      },
-      {
-        element: <RequireRole roles={['driver', 'admin']} />,
-        children: [{ path: '/driver', element: <DriverPage /> }],
       },
       {
         element: <RequireRole roles={['admin']} />,

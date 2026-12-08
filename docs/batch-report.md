@@ -29,7 +29,7 @@ SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is f
 - Capabilities: env vars documented — coded. Aware JWT timestamps — coded, passing on fakes (auth tests).
 - Left: `order_service.py:170` still uses naive `datetime.utcnow()` for store-hours checks; changing it touches order logic and naive/aware comparisons, so it is outside Lot 0.
 
-### Lot 1: Staff screens S1–S4 — done
+### Lot 1: Staff screens S1–S4 — done · `624449d`
 
 - Implementer: Sonnet subagent (one run plus one fidelity pass requested by Opus). Reviewed by Opus: diff read, no hex or UI money arithmetic, deviations checked against update.md, the four screens opened at 1440px in the local dev server on MSW (admin account from the mock seed); no console errors.
 - Figma: Opus `get_screenshot` on `76:2230`, `77:2348`, `78:2520`, `78:3163`. Sonnet `get_screenshot` on the same plus `78:3044`, and `get_design_context` on all five (the first build used screenshots only; the design context was fetched in the fidelity pass and spacing/type/token differences were fixed).
@@ -38,3 +38,13 @@ SHAs: each lot's own commit cannot contain its own SHA, so the SHA of lot N is f
 - Capabilities: S1–S4 screens — coded, passing on mocks. Ticket Start/Bump — uses the real status endpoint (Flask exists), verified on mocks only. 86 list, POS charge/collect, floor, tables, approvals, shift — mock-contract only, passing on mocks. End to end: none.
 - Deviations: see the Roadmap entry in CLAUDE.md. Allergy badges were not built (no data source). "+ Add items" is a select + Add button, not a grid. Mock table totals include one service fee per round (mock data only).
 - Not verified: 390px layout, dark-KDS contrast, e2e/axe on the new routes.
+
+### Lot 2: Driver App D1–D8 — done
+
+- Implementer: Sonnet subagent. Reviewed by Opus: diff read; scan for driver-pay terms clean; the one changed existing test (`routes.test.tsx`, it asserted the removed placeholder heading) still checks that a driver sees no admin catalog or kitchen; walked D1 → D2 → D3 → D4b → D7 → D8 at 390px in the dev server on MSW (light theme, EN); the mock flipped the QR to paid and D8 showed amount and currency from the payload.
+- Figma: Opus `get_screenshot` on D1 `58:691`, D2 `58:859`, D3 `59:845`, D6 `60:1032`, D7 `104:1040`. Sonnet `get_design_context` + `get_screenshot` on all nine frames (58:691, 58:859, 59:845, 59:934, 60:929, 60:1032, 105:1025, 104:1040, 105:1065).
+- Files: new `features/driver/` (`DriverLayout`, `DriverMap`, `parts`, `driver.ts`, `queries.ts`, `driver.css`, `DriverHomePage`, `DriverTripPages`, `DriverPayPages`, `DriverDonePage`, `DriverTabPages`, `driver.test.tsx`), `mocks/driverState.ts`, `mocks/driverHandlers.ts`; changed `app/routes.tsx`, `app/routes.test.tsx`, `design-system/components/TabBar.tsx` (optional `end`), `lib/api/types.ts`, `lib/api/endpoints.ts`, `mocks/db.ts`, `mocks/handlers.ts`, `locales/{en,es}.json`; deleted `features/driver/DriverPage.tsx`.
+- Checks: lint pass · typecheck pass · prettier (EOL-neutral) pass · `npm test` 156 passed (14 files; +16) · `npm run build` passed (run by the implementer).
+- Capabilities: D1–D8 screens and flows — coded, passing on mocks. Pay-on-delivery collect (QR SVG, polling, paid) — mock only; real collection blocked. End to end: none.
+- Deviations: map is a token-built SVG illustration; "Open map" omitted; "Online for" counts from going online; "Confirm pickup" needs every item checked (Figma shows it enabled at 2/3); message button disabled (no channel), call is `tel:`; "Schedule" is a toast stub; D7 adds an expired-QR state with "Generate a new QR"; the QR card stays light in dark theme for scanning; status bar not drawn.
+- Left: `AdminLayout` keeps an unreachable `driver` branch (harmless). Browser console during the session showed only HMR-time provider errors from earlier hot reloads, none on a clean load of the driver flow.

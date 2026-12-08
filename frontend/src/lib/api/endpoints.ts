@@ -17,6 +17,12 @@ import type {
   CheckoutRequest,
   CheckoutResult,
   Dashboard,
+  DriverAssignment,
+  DriverCollect,
+  DriverCompleted,
+  DriverShift,
+  DriverShiftPeriod,
+  DriverState,
   EightySixItem,
   FloorBoard,
   DashboardRange,
@@ -228,6 +234,50 @@ export const api = {
       method: 'POST',
       body: { decision },
     }),
+
+  // ---- Driver App D1-D8 (mock-contract only: not in Flask) ----
+  driverMe: () => request<DriverState>('/driver/me'),
+
+  setDriverOnline: (online: boolean) =>
+    request<DriverState>('/driver/online', { method: 'PUT', body: { online } }),
+
+  // The API never answers `data: null` (the client would hand back the envelope), so the nullable
+  // payloads are wrapped in an object.
+  driverAssignment: (lang: Language) =>
+    request<{ assignment: DriverAssignment | null }>(`/driver/assignment?lang=${lang}`).then(
+      (result) => result.assignment,
+    ),
+
+  setDriverChecklist: (id: number, checked: number[], lang: Language) =>
+    request<DriverAssignment>(`/driver/deliveries/${id}/checklist?lang=${lang}`, {
+      method: 'PUT',
+      body: { checked },
+    }),
+
+  confirmPickup: (id: number, lang: Language) =>
+    request<DriverAssignment>(`/driver/deliveries/${id}/pickup?lang=${lang}`, { method: 'POST' }),
+
+  startCollect: (id: number) =>
+    request<DriverCollect>(`/driver/deliveries/${id}/collect`, { method: 'POST' }),
+
+  driverCollect: (id: number) =>
+    request<{ collect: DriverCollect | null }>(`/driver/deliveries/${id}/collect`).then(
+      (result) => result.collect,
+    ),
+
+  sendPayLink: (id: number) =>
+    request<{ sent: boolean }>(`/driver/deliveries/${id}/pay-link`, { method: 'POST' }),
+
+  completeDelivery: (id: number) =>
+    request<DriverCompleted>(`/driver/deliveries/${id}/deliver`, { method: 'POST' }),
+
+  lastDelivery: () =>
+    request<{ delivery: DriverCompleted | null }>('/driver/deliveries/last').then(
+      (result) => result.delivery,
+    ),
+
+  driverShift: (period: DriverShiftPeriod) =>
+    request<DriverShift>(`/driver/shift?period=${period}`),
 
   logout: () => request<unknown>('/auth/logout', { method: 'POST' }),
 }

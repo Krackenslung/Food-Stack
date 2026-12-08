@@ -460,10 +460,161 @@
     "TABLE_NO_ORDERS": "Todavía no hay nada que cobrar."
   },
   "driver": {
-    "title": "Entregas",
-    "subtitle": "Aquí aparecerán tus pedidos a domicilio.",
-    "emptyTitle": "Aún no hay entregas",
-    "emptyBody": "Todavía no se pueden asignar pedidos. Vuelve pronto."
+    "back": "Atrás",
+    "min": "{{count}} min",
+    "km": "{{value}} km",
+    "hours": "{{count}} h",
+    "emptyRecent": "Aún no hay entregas",
+    "tabs": {
+      "label": "Navegación del repartidor",
+      "home": "Inicio",
+      "deliveries": "Entregas",
+      "shift": "Mi turno",
+      "profile": "Perfil"
+    },
+    "home": {
+      "eyebrow": "Repartidor · {{zone}}",
+      "greeting": "Hola {{name}}, ¿listo para rodar?",
+      "statusLabel": "Disponibilidad",
+      "online": "Estás en línea",
+      "offline": "Estás desconectado",
+      "waiting": "Esperando asignaciones en {{zone}}",
+      "goOnline": "Conéctate para recibir asignaciones",
+      "toggle": "En línea",
+      "onlineFor": "En línea desde hace {{duration}}",
+      "notReceiving": "No estás recibiendo asignaciones",
+      "shiftEnds": "Tu turno termina a las {{time}}",
+      "hasAssignment": "Tienes una asignación esperando",
+      "viewAssignment": "Ver",
+      "avgTime": "Tiempo prom.",
+      "deliveries": "Entregas",
+      "rating": "Calificación",
+      "zone": "Tu zona",
+      "zoneBadge": "{{zone}} · tu zona de reparto",
+      "recent": "Entregas recientes",
+      "seeAll": "Ver todas"
+    },
+    "noAssignment": {
+      "title": "Sin asignación por ahora",
+      "body": "Las nuevas asignaciones aparecen aquí en cuanto haya una lista.",
+      "offlineTitle": "Estás desconectado",
+      "offlineBody": "Conéctate desde Inicio para recibir asignaciones.",
+      "home": "Volver al inicio"
+    },
+    "assignment": {
+      "online": "Estás en línea · {{zone}}",
+      "title": "Nueva asignación",
+      "tripTime": "Tiempo estimado del viaje",
+      "distance": "distancia",
+      "pickup": "Recolección",
+      "dropoff": "Entrega",
+      "summary": "{{count}} artículos · Pedido #{{order}} · {{payment}}",
+      "paidOnline": "Pagado en línea",
+      "payOnDelivery": "Pago al entregar",
+      "start": "Iniciar recolección"
+    },
+    "pickup": {
+      "title": "Recoge el pedido",
+      "subtitle": "Paso 1 de 2 · Ve al mostrador",
+      "ready": "Listo",
+      "order": "Pedido #{{order}}",
+      "for": "Para {{name}} · {{count}} artículos",
+      "checkItems": "Revisa los artículos",
+      "checkItem": "Marcar {{name}} como recogido",
+      "progress": "{{checked}} de {{total}} artículos revisados",
+      "confirm": "Confirmar recolección"
+    },
+    "deliver": {
+      "title": "En camino",
+      "inMeters": "En {{meters}} m",
+      "turnRight": "Gira a la derecha en {{street}}",
+      "arriveBy": "{{distance}} · Llegas a las {{time}}",
+      "onTheWay": "En camino",
+      "call": "Llamar a {{name}}",
+      "message": "Mensaje (aún no disponible)",
+      "paidInfo": "Pagado en línea · nada que cobrar",
+      "collectInfo": "Pago al entregar · cobra {{amount}} con Pey",
+      "items": "{{count}} artículos · Pedido #{{order}}",
+      "markDelivered": "Marcar como entregado",
+      "collectButton": "Cobrar {{amount}} con Pey"
+    },
+    "collect": {
+      "title": "Cobrar pago",
+      "subtitle": "Pedido #{{order}} · pago al entregar",
+      "unpaid": "Sin pagar",
+      "amountDue": "Monto a cobrar",
+      "qrAlt": "Código QR de pago con Pey",
+      "scan": "El cliente escanea con Pey y aprueba en su cartera.",
+      "waiting": "Esperando el pago · {{time}}",
+      "expired": "El QR expiró",
+      "renew": "Generar un QR nuevo",
+      "sendLink": "Enviar liga de pago por WhatsApp",
+      "linkSent": "Liga de pago enviada (demo)"
+    },
+    "paid": {
+      "title": "Pago recibido",
+      "subtitle": "Pedido #{{order}} · pagado con Pey",
+      "badge": "Pagado",
+      "amountReceived": "Monto recibido",
+      "approved": "Aprobado en la cartera del cliente a las {{time}} · ref {{ref}}",
+      "nothingLeft": "Pagado · nada más que cobrar"
+    },
+    "done": {
+      "title": "¡Entregado!",
+      "subtitle": "Pedido #{{order}} entregado a {{name}} a las {{time}}",
+      "today": "Entregas de hoy",
+      "onPace": "Buen ritmo",
+      "avgTime": "Tiempo prom. de entrega",
+      "onTimeRate": "Entregas a tiempo",
+      "shiftEnds": "Fin del turno",
+      "time": "Tiempo",
+      "distance": "Distancia",
+      "status": "Estado",
+      "onTime": "A tiempo",
+      "late": "Tarde",
+      "rate": "Califica la recolección",
+      "stars": "{{count}} estrellas",
+      "next": "Listo para el siguiente pedido"
+    },
+    "shift": {
+      "title": "Mi turno",
+      "period": "Periodo",
+      "periods": {
+        "day": "Día",
+        "week": "Semana",
+        "month": "Mes"
+      },
+      "caption": {
+        "day": "Entregas de hoy · {{range}}",
+        "week": "Entregas de esta semana · {{range}}",
+        "month": "Entregas de este mes · {{range}}"
+      },
+      "vsPrevious": {
+        "day": "{{delta}} vs ayer",
+        "week": "{{delta}} vs la semana pasada",
+        "month": "{{delta}} vs el mes pasado"
+      },
+      "chart": "Entregas por periodo",
+      "onTime": "A tiempo",
+      "online": "En línea",
+      "rating": "Calificación",
+      "summary": "Resumen del turno",
+      "scheduled": "Horas programadas",
+      "avgTime": "Tiempo prom. de entrega",
+      "late": "Entregas tardías",
+      "next": "Próximo turno · {{day}}",
+      "schedule": "Programar",
+      "scheduleSoon": "Programar turnos aún no está disponible."
+    },
+    "deliveries": {
+      "title": "Entregas",
+      "emptyBody": "Las entregas completadas aparecerán aquí.",
+      "footer": "Las más recientes primero"
+    },
+    "profile": {
+      "title": "Perfil",
+      "signOut": "Cerrar sesión"
+    }
   },
   "kitchen": {
     "subtitle": "Tickets en vivo · se actualiza cada 10 segundos",
