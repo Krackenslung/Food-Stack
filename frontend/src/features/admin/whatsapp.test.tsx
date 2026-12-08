@@ -8,6 +8,13 @@ import { fillBody, filterTemplates, nextPlaceholder, placeholdersOf, splitBody }
 
 setupMockApi()
 
+// The first screen of each test waits for the session, the admin guard and two API calls, and
+// the first test of a file also pays the worker's cold start (module graph, i18n, MSW). In the
+// full suite (19 jsdom workers at once) that took 1580ms against findBy's default of 1000ms and
+// failed the first test, while the same test takes ~600ms alone or with 2 workers. Later
+// assertions in a test are not cold, so they keep the default timeout.
+const COLD = { timeout: 8000 }
+
 describe('template helpers', () => {
   it('substitutes sample text and finds placeholders', () => {
     expect(fillBody('Hi {{1}}, order {{2}} {{3}}', { 1: 'Ana', 2: '#FS-1' })).toBe(
@@ -33,7 +40,7 @@ describe('WhatsApp templates screen', () => {
   it('lists templates with the three review statuses', async () => {
     signInAs('admin')
     renderApp('/admin/whatsapp')
-    const list = await screen.findByRole('region', { name: 'Templates' })
+    const list = await screen.findByRole('region', { name: 'Templates' }, COLD)
     expect(await within(list).findByText('welcome_menu')).toBeInTheDocument()
     expect(within(list).getAllByText('Approved').length).toBeGreaterThan(0)
     expect(within(list).getByText('In review')).toBeInTheDocument()
@@ -44,7 +51,7 @@ describe('WhatsApp templates screen', () => {
   it('moves a template to in review when submitted', async () => {
     signInAs('admin')
     renderApp('/admin/whatsapp')
-    const list = await screen.findByRole('region', { name: 'Templates' })
+    const list = await screen.findByRole('region', { name: 'Templates' }, COLD)
     await userEvent.click(await within(list).findByRole('button', { name: /weekend_promo/ }))
     await userEvent.click(await screen.findByRole('button', { name: 'Submit for review' }))
     await waitFor(() => expect(within(list).getAllByText('In review')).toHaveLength(2))
@@ -53,7 +60,7 @@ describe('WhatsApp templates screen', () => {
   it('fills the preview with sample data', async () => {
     signInAs('admin')
     renderApp('/admin/whatsapp')
-    const list = await screen.findByRole('region', { name: 'Templates' })
+    const list = await screen.findByRole('region', { name: 'Templates' }, COLD)
     await userEvent.click(await within(list).findByRole('button', { name: /order_confirmed/ }))
     const preview = await screen.findByTestId('wa-preview-body')
     expect(preview).toHaveTextContent('Hi Ana! Your order #FS-1048 is confirmed.')
@@ -80,7 +87,7 @@ describe('orders with the WhatsApp channel', () => {
   it('shows the channel and the payment column, and the paid-with row in the drawer', async () => {
     signInAs('admin')
     renderApp('/admin/orders')
-    const table = await screen.findByRole('table')
+    const table = await screen.findByRole('table', {}, COLD)
     expect((await within(table).findAllByText('WhatsApp')).length).toBeGreaterThan(0)
     expect(within(table).getAllByText('Wallet').length).toBeGreaterThan(0)
 
