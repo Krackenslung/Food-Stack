@@ -152,6 +152,9 @@ def test_assignment_lifecycle_events_and_reports(repo, place_order):
 
 def test_the_database_refuses_double_assignment(repo, place_order):
     one, two = repo.ensure_rider(make_user()), repo.ensure_rider(make_user())
+    now = datetime.now(UTC)
+    repo.set_online(one.id, True, now)
+    repo.set_online(two.id, True, now)
     first, second = place_order(), place_order()
     repo.create_delivery(NewDelivery(first, "own", rider_id=one.id), None)
     with pytest.raises(DeliveryConflict) as same_order:
