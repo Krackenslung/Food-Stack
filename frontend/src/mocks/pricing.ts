@@ -5,16 +5,13 @@
  */
 import type { CartLineInput, FulfillmentType, PromoResult, Quote } from '../lib/api/types'
 import { db } from './db'
+import type { MockPromo } from './db'
 
 export const MOCK_FEES = {
   /** basis points: 800 = 8% */
   taxRateBp: 800,
   serviceFeeCents: 150,
   deliveryFeeCents: 299,
-}
-
-export const MOCK_PROMOS: Record<string, { percentOff: number; firstOrderOnly: boolean }> = {
-  FOODSTACK20: { percentOff: 20, firstOrderOnly: true },
 }
 
 export function toCents(amount: string): number {
@@ -85,6 +82,43 @@ function priceLine(item: CartLineInput) {
   }
 }
 
+/**
+ * Mirrors order_service.validate_promo + compute_discount on the admin-managed promo rows
+ * (`db.promos()`, seeded with FOODSTACK20), so a code created in the admin screen is the one the
+ * quote and checkout accept. Returns the reason code in Flask's check order, else the discount.
+ */
+function applyPromo(
+  code: string,
+  subtotal: number,
+  hasPriorOrder: boolean,
+  now: number,
+): { promo: PromoResult; discount: number } {
+  const invalid = (reason: string) => ({
+    promo: { code, valid: false, reason } as PromoResult,
+    discount: 0,
+  })
+  const row: MockPromo | undefined = db
+    .promos()
+    .find((candidate) => !candidate.deleted && candidate.code.toUpperCase() === code)
+  if (!row) return invalid('PROMO_NOT_FOUND')
+  if (row.startsAt && now < Date.parse(row.startsAt)) return invalid('PROMO_NOT_STARTED')
+  if (row.expiresAt && now > Date.parse(row.expiresAt)) return invalid('PROMO_EXPIRED')
+  if (subtotal < toCents(row.minSubtotal ?? '0')) return invalid('PROMO_MIN_SUBTOTAL')
+  if (row.maxRedemptions !== null && row.timesRedeemed >= row.maxRedemptions) {
+    return invalid('PROMO_EXHAUSTED')
+  }
+  if (row.firstOrderOnly && hasPriorOrder) return invalid('PROMO_FIRST_ORDER_ONLY')
+
+  let discount = 0
+  if (row.percentOff !== null) {
+    // Percent has two decimals at most: hundredths of a percent keep the rounding exact.
+    discount = roundDiv(subtotal * toCents(row.percentOff), 10000)
+  } else if (row.amountOff !== null) {
+    discount = toCents(row.amountOff)
+  }
+  return { promo: { code, valid: true, reason: null }, discount: Math.min(discount, subtotal) }
+}
+
 export function quoteCart(
   items: CartLineInput[],
   fulfillmentType: FulfillmentType,
@@ -99,17 +133,7 @@ export function quoteCart(
   let promo: PromoResult | null = null
   let discount = 0
   const code = promoCode?.trim().toUpperCase()
-  if (code) {
-    const definition = MOCK_PROMOS[code]
-    if (!definition) {
-      promo = { code, valid: false, reason: 'PROMO_NOT_FOUND' }
-    } else if (definition.firstOrderOnly && hasPriorOrder) {
-      promo = { code, valid: false, reason: 'PROMO_FIRST_ORDER_ONLY' }
-    } else {
-      promo = { code, valid: true, reason: null }
-      discount = Math.min(roundDiv(subtotal * definition.percentOff, 100), subtotal)
-    }
-  }
+  if (code) ({ promo, discount } = applyPromo(code, subtotal, hasPriorOrder, Date.now()))
 
   const serviceFee = MOCK_FEES.serviceFeeCents
   const deliveryFee = fulfillmentType === 'delivery' ? MOCK_FEES.deliveryFeeCents : 0

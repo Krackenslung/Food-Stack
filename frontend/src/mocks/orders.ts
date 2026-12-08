@@ -113,6 +113,14 @@ export function consumeStock(order: MockOrder, direction: 1 | -1) {
     }
   }
   db.saveProducts(products)
+  if (order.promoCode) {
+    const promos = db.promos()
+    const promo = promos.find((row) => row.code.toUpperCase() === order.promoCode?.toUpperCase())
+    if (promo) {
+      promo.timesRedeemed = Math.max(0, promo.timesRedeemed + direction)
+      db.savePromos(promos)
+    }
+  }
   order.stockConsumed = direction === 1
 }
 
