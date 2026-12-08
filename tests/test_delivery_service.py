@@ -9,7 +9,10 @@ from backend.errors import AppError, ConflictError, RecordNotFoundException, Val
 from backend.Services.delivery_ports import (
     Coordinates,
     CourierEvent,
+    DeliveryConflict,
+    GatewayError,
     NewDelivery,
+    RouteInfo,
     SignatureError,
 )
 from backend.Services.delivery_service import DeliveryService
@@ -50,8 +53,8 @@ def geo():
 
 
 @pytest.fixture
-def courier():
-    return FakeCourier()
+def courier(repo):
+    return FakeCourier(repo=repo)
 
 
 @pytest.fixture
@@ -131,13 +134,88 @@ def test_no_rider_and_no_courier_is_a_409(repo, geo, clock):
     assert code(excinfo) == "DELIVERY_NO_RIDER_AVAILABLE"
 
 
-def test_courier_failure_is_a_502_and_nothing_is_saved(service, repo, courier):
+def test_courier_failure_is_a_502_and_keeps_a_pending_reservation(service, repo, courier):
     courier.fail = True
     order = repo.add_order()
     with pytest.raises(AppError) as excinfo:
         service.dispatch(order.id, None, 9)
     assert code(excinfo) == "DELIVERY_COURIER_UNAVAILABLE" and excinfo.value.http_status == 502
-    assert repo.deliveries == {}
+    (pending,) = repo.deliveries.values()
+    assert pending.provider == "uber_direct" and pending.provider_ref is None
+    assert pending.state == "assigned" and pending.rider_id is None
+    assert courier.reservation_seen_before_call == [True]
+
+
+def test_uber_reservation_exists_before_the_http_call_and_success_fills_it(service, repo, courier):
+    order = repo.add_order()
+    row = service.dispatch(order.id, None, 9)
+    assert courier.reservation_seen_before_call == [True]
+    assert courier.requests[0].idempotency_key == f"foodstack-delivery-{row['id']}"
+    assert courier.requests[0].external_id == "FS-0001"
+    delivery = repo.deliveries[row["id"]]
+    assert delivery.provider_ref == "del_uber_1" and delivery.courier_name == "Carlos R"
+    assert delivery.tracking_url == "https://track.example/1" and delivery.eta_minutes == 25
+    assert delivery.arrive_by == NOW + timedelta(minutes=25)
+    assert len(repo.deliveries) == 1
+
+
+def test_a_failed_courier_call_is_retried_with_the_same_key_and_the_same_row(
+    service, repo, courier
+):
+    order = repo.add_order()
+    courier.fail = True
+    with pytest.raises(AppError):
+        service.dispatch(order.id, None, 9)
+    (pending,) = repo.deliveries.values()
+    courier.fail = False
+
+    row = service.dispatch(order.id, None, 9)  # not a 409: it finishes the reservation
+
+    assert row["id"] == pending.id and len(repo.deliveries) == 1
+    assert repo.deliveries[pending.id].provider_ref == "del_uber_1"
+    assert courier.requests[0].idempotency_key == f"foodstack-delivery-{pending.id}"
+    # A confirmed courier delivery is a normal active one: a third dispatch is refused.
+    with pytest.raises(ConflictError) as excinfo:
+        service.dispatch(order.id, None, 9)
+    assert code(excinfo) == "DELIVERY_ALREADY_DISPATCHED" and len(courier.requests) == 1
+
+
+def test_retrying_after_an_ambiguous_timeout_cannot_create_two_couriers(service, repo, courier):
+    """Uber created the delivery but the answer was lost: the retry reuses the key, so a real
+    provider (which the fake imitates) returns the same delivery."""
+    order = repo.add_order()
+    first_key = None
+    original = courier.create_delivery
+
+    def lose_the_answer(request):
+        nonlocal first_key
+        first_key = request.idempotency_key
+        original(request)  # the provider got it...
+        raise GatewayError("timeout")  # ...but we never heard back
+
+    courier.create_delivery = lose_the_answer
+    with pytest.raises(AppError):
+        service.dispatch(order.id, None, 9)
+    courier.create_delivery = original
+    row = service.dispatch(order.id, None, 9)
+    assert courier.requests[-1].idempotency_key == first_key
+    assert {r.idempotency_key for r in courier.requests} == {first_key}
+    assert repo.deliveries[row["id"]].provider_ref == "del_uber_1"  # one courier, one ref
+
+
+def test_a_conflict_on_the_reservation_never_calls_uber(service, repo, courier):
+    order = repo.add_order()
+    original = repo.create_delivery
+
+    def lose_the_race(data, actor):
+        raise DeliveryConflict("order")
+
+    repo.create_delivery = lose_the_race
+    with pytest.raises(ConflictError) as excinfo:
+        service.dispatch(order.id, None, 9)
+    repo.create_delivery = original
+    assert code(excinfo) == "DELIVERY_ALREADY_DISPATCHED"
+    assert courier.requests == [] and courier.reservation_seen_before_call == []
 
 
 # ---- manual dispatch and eligibility -----------------------------------------------------------
@@ -178,6 +256,146 @@ def test_an_order_cannot_be_dispatched_twice_but_can_after_a_cancel(service, rep
     service.set_online(1, False)  # assigned, not picked up: goes back to dispatch
     assert repo.deliveries[row["id"]].state == "cancelled"
     assert service.dispatch(order.id, two.id, 7)["riderId"] == two.id
+
+
+def finish(repo, service, rider_user_id, delivery_id):
+    service.set_checklist(rider_user_id, delivery_id, [1, 2], "en")
+    service.pickup(rider_user_id, delivery_id, "en")
+    return service.deliver(rider_user_id, delivery_id)
+
+
+def test_a_delivered_order_cannot_be_dispatched_again(service, repo):
+    rider = repo.add_rider(1, "One")
+    order = repo.add_order()
+    row = service.dispatch(order.id, rider.id, 7)
+    finish(repo, service, 1, row["id"])
+    for rider_id in (rider.id, None):
+        with pytest.raises(ConflictError) as excinfo:
+            service.dispatch(order.id, rider_id, 7)
+        assert code(excinfo) == "DELIVERY_ALREADY_DISPATCHED"
+    assert len(repo.deliveries) == 1
+
+
+@pytest.mark.parametrize("final", ["cancelled", "failed"])
+def test_a_cancelled_or_failed_delivery_can_be_retried(service, repo, final):
+    rider = repo.add_rider(1, "One")
+    order = repo.add_order()
+    row = service.dispatch(order.id, rider.id, 7)
+    repo.transition(row["id"], ("assigned",), final, None, NOW)
+    again = service.dispatch(order.id, rider.id, 7)
+    assert again["id"] != row["id"] and again["state"] == "assigned"
+
+
+def test_the_repository_itself_refuses_a_delivered_or_active_order(repo):
+    rider = repo.add_rider(1, "One")
+    order = repo.add_order()
+    first = repo.create_delivery(NewDelivery(order.id, "own", rider_id=rider.id), None)
+    with pytest.raises(DeliveryConflict) as active:
+        repo.create_delivery(NewDelivery(order.id, "uber_direct"), None)
+    assert active.value.reason == "order"
+    repo.transition(first.id, ("assigned",), "picked_up", None, NOW)
+    repo.transition(first.id, ("picked_up",), "delivered", None, NOW)
+    with pytest.raises(DeliveryConflict) as delivered:
+        repo.create_delivery(NewDelivery(order.id, "own", rider_id=rider.id), None)
+    assert delivered.value.reason == "order"
+
+
+def test_a_rider_who_goes_offline_between_ranking_and_create_is_skipped(
+    service, repo, geo, clock, courier
+):
+    first = near(repo, 1, "Goes offline", 32.5301, -117.0201, clock)
+    second = near(repo, 2, "Stays", 32.531, -117.021, clock)
+    for rider in (first, second):  # both within the pickup limit; the first is nearer
+        geo.routes[(Coordinates(rider.lat, rider.lng), STORE)] = RouteInfo(500, 120)
+    order = repo.add_order()
+    original = repo.create_delivery
+
+    def go_offline_first(data, actor):
+        if data.rider_id == first.id:
+            first.is_online = False  # the rider went offline after the list was read
+        return original(data, actor)
+
+    repo.create_delivery = go_offline_first
+    row = service.dispatch(order.id, None, 9)
+    assert row["riderId"] == second.id and courier.requests == []
+
+
+def test_a_rider_who_goes_offline_before_a_manual_dispatch_is_a_conflict(service, repo):
+    rider = repo.add_rider(1, "One")
+    order = repo.add_order()
+    original = repo.get_rider
+
+    def stale_rider(rider_id):
+        found = original(rider_id)
+        found_copy = type(found)(**vars(found))  # what the service read: still online
+        found.is_online = False  # offline by the time the delivery is created
+        return found_copy
+
+    repo.get_rider = stale_rider
+    with pytest.raises(ConflictError) as excinfo:
+        service.dispatch(order.id, rider.id, 7)
+    assert code(excinfo) == "DELIVERY_RIDER_UNAVAILABLE" and repo.deliveries == {}
+
+
+def test_an_order_cancelled_between_read_and_create_is_a_conflict(service, repo):
+    rider = repo.add_rider(1, "One")
+    order = repo.add_order()
+    original = repo.create_delivery
+
+    def cancel_first(data, actor):
+        repo.orders[order.id].status = "cancelled"
+        return original(data, actor)
+
+    repo.create_delivery = cancel_first
+    for rider_id in (rider.id, None):
+        with pytest.raises(ConflictError) as excinfo:
+            service.dispatch(order.id, rider_id, 7)
+        assert code(excinfo) == "DELIVERY_ORDER_NOT_ELIGIBLE"
+    assert repo.deliveries == {}
+
+
+@pytest.mark.parametrize("payment_status", ["pay_at_counter", "unpaid", "failed", "refunded"])
+def test_only_paid_orders_are_dispatched(service, repo, payment_status):
+    rider = repo.add_rider(1, "One")
+    order = repo.add_order(payment_status=payment_status)
+    for rider_id in (rider.id, None):
+        with pytest.raises(ConflictError) as excinfo:
+            service.dispatch(order.id, rider_id, 7)
+        assert code(excinfo) == "DELIVERY_ORDER_NOT_ELIGIBLE"
+    assert repo.deliveries == {}
+
+
+def test_a_paid_order_is_dispatched_and_payment_is_rechecked_under_the_lock(service, repo):
+    rider = repo.add_rider(1, "One")
+    order = repo.add_order(payment_status="paid")
+    original = repo.create_delivery
+
+    def refund_first(data, actor):
+        repo.orders[order.id].payment_status = "refunded"
+        return original(data, actor)
+
+    repo.create_delivery = refund_first
+    with pytest.raises(ConflictError) as excinfo:
+        service.dispatch(order.id, rider.id, 7)
+    assert code(excinfo) == "DELIVERY_ORDER_NOT_ELIGIBLE"
+    repo.create_delivery = original
+    repo.orders[order.id].payment_status = "paid"
+    assert service.dispatch(order.id, rider.id, 7)["state"] == "assigned"
+
+
+def test_location_rule_missing_stale_and_fresh(service, repo, geo, clock):
+    """Documented behaviour: with store coordinates set, only riders with a fresh location are
+    ranked. The others are excluded (not an error)."""
+    missing = repo.add_rider(1, "Missing", online=True)
+    stale = near(repo, 2, "Stale", 32.531, -117.021, clock)
+    stale.location_at = clock.now - timedelta(seconds=10_000)
+    fresh = near(repo, 3, "Fresh", 32.5305, -117.0205, clock)
+    geo.routes[(Coordinates(fresh.lat, fresh.lng), STORE)] = RouteInfo(500, 120)
+    ranked = [r.id for r, _ in service._ranked_riders(clock.now)]
+    assert ranked == [fresh.id]
+    assert missing.id not in ranked and stale.id not in ranked
+    order = repo.add_order()
+    assert service.dispatch(order.id, None, 9)["riderId"] == fresh.id
 
 
 @pytest.mark.parametrize(
@@ -428,31 +646,92 @@ def uber_delivery(service, repo):
     return service.dispatch(order.id, None, 7)["id"]
 
 
+def webhook(service, courier, event):
+    courier.event = event
+    return service.handle_courier_webhook(b"{}", {"X-Postmates-Signature": "good"})
+
+
 def test_webhook_moves_forward_and_replays_are_no_ops(service, repo, courier):
     delivery_id = uber_delivery(service, repo)
-    courier.event = CourierEvent("del_uber_1", "picked_up", courier_name="Carlos R")
-    assert service.handle_courier_webhook(b"{}", {"X-Postmates-Signature": "good"}) is True
+    assert webhook(service, courier, CourierEvent("del_uber_1", "picked_up", courier_name="C")) == (
+        "applied"
+    )
     assert repo.deliveries[delivery_id].state == "picked_up"
+    # Same state and nothing new: ignored, nothing written.
     events = len(repo.events)
-    assert service.handle_courier_webhook(b"{}", {"X-Postmates-Signature": "good"}) is False
-    assert len(repo.events) == events  # replay: nothing written
-    courier.event = CourierEvent("del_uber_1", "assigned")
-    assert service.handle_courier_webhook(b"{}", {"X-Postmates-Signature": "good"}) is False
-    courier.event = CourierEvent("del_uber_1", "delivered")
-    assert service.handle_courier_webhook(b"{}", {"X-Postmates-Signature": "good"}) is True
-    courier.event = CourierEvent("del_uber_1", "cancelled")  # terminal: never reopened
-    assert service.handle_courier_webhook(b"{}", {"X-Postmates-Signature": "good"}) is False
+    assert webhook(service, courier, CourierEvent("del_uber_1", "picked_up")) == "ignored"
+    assert len(repo.events) == events
+    assert webhook(service, courier, CourierEvent("del_uber_1", "assigned")) == "ignored"
+    assert webhook(service, courier, CourierEvent("del_uber_1", "delivered")) == "applied"
+    # Terminal: never reopened.
+    assert webhook(service, courier, CourierEvent("del_uber_1", "cancelled")) == "ignored"
     assert repo.deliveries[delivery_id].state == "delivered"
     assert repo.orders[1].status == "ready"  # the order is never touched
 
 
-def test_webhook_ignores_unknown_deliveries_and_rejects_bad_signatures(service, courier):
-    courier.event = CourierEvent("nope", "delivered")
-    assert service.handle_courier_webhook(b"{}", {"X-Postmates-Signature": "good"}) is False
-    courier.event = None
-    assert service.handle_courier_webhook(b"{}", {"X-Postmates-Signature": "good"}) is False
+def test_webhook_unknown_reference_is_reported_so_the_provider_retries(service, courier):
+    assert webhook(service, courier, CourierEvent("nope", "delivered")) == "unknown"
+    assert webhook(service, courier, None) == "ignored"
     with pytest.raises(SignatureError):
         service.handle_courier_webhook(b"{}", {"X-Postmates-Signature": "forged"})
+
+
+def test_webhook_before_the_reference_is_stored_is_unknown_then_applies_after(
+    service, repo, courier
+):
+    order = repo.add_order()
+    courier.fail = True
+    with pytest.raises(AppError):
+        service.dispatch(order.id, None, 9)  # reservation exists, ref still NULL
+    assert webhook(service, courier, CourierEvent("del_uber_1", "picked_up")) == "unknown"
+    courier.fail = False
+    service.dispatch(order.id, None, 9)
+    assert webhook(service, courier, CourierEvent("del_uber_1", "picked_up")) == "applied"
+
+
+def test_webhook_duplicate_event_id_writes_no_second_history_row(service, repo, courier):
+    uber_delivery(service, repo)
+    event = CourierEvent("del_uber_1", "picked_up", courier_name="Carlos R", event_id="evt-1")
+    assert webhook(service, courier, event) == "applied"
+    rows = len(repo.events)
+    assert webhook(service, courier, event) == "duplicate"
+    assert len(repo.events) == rows
+    # A different event id for the next state still applies.
+    assert webhook(service, courier, CourierEvent("del_uber_1", "delivered", event_id="e2")) == (
+        "applied"
+    )
+
+
+def test_webhook_applies_against_the_state_at_apply_time_not_a_stale_read(service, repo, courier):
+    delivery_id = uber_delivery(service, repo)
+    stale = repo.deliveries[delivery_id]
+    snapshot = type(stale)(**vars(stale))  # what a read before the lock would have seen: assigned
+    repo.delivery_by_provider_ref = lambda provider, ref: snapshot
+    repo.transition(delivery_id, ("assigned",), "picked_up", None, NOW)  # moved meanwhile
+    assert webhook(service, courier, CourierEvent("del_uber_1", "delivered")) == "applied"
+    assert repo.deliveries[delivery_id].state == "delivered"
+
+
+def test_webhook_same_state_event_still_updates_eta_and_courier_name(service, repo, courier, clock):
+    delivery_id = uber_delivery(service, repo)
+    webhook(service, courier, CourierEvent("del_uber_1", "picked_up", courier_name="Carlos R"))
+    outcome = webhook(
+        service,
+        courier,
+        CourierEvent("del_uber_1", "picked_up", courier_name="Dana S", eta_minutes=9),
+    )
+    delivery = repo.deliveries[delivery_id]
+    assert outcome == "applied" and delivery.state == "picked_up"
+    assert delivery.courier_name == "Dana S" and delivery.eta_minutes == 9
+    assert delivery.arrive_by == clock.now + timedelta(minutes=9)
+    # A missing field never blanks what is stored.
+    webhook(service, courier, CourierEvent("del_uber_1", "picked_up", eta_minutes=7))
+    assert delivery.courier_name == "Dana S" and delivery.eta_minutes == 7
+    # An older state's metadata is ignored.
+    webhook(
+        service, courier, CourierEvent("del_uber_1", "assigned", courier_name="Old", eta_minutes=1)
+    )
+    assert delivery.courier_name == "Dana S" and delivery.eta_minutes == 7
 
 
 def test_webhook_without_a_courier_is_refused(repo, clock):

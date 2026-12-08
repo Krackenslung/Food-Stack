@@ -134,26 +134,24 @@ class UberDirectClient:
         quote_id = quote.get("id")
         if not isinstance(quote_id, str) or not quote_id:
             raise GatewayError("Uber Direct sent no quote id.")
-        created = self._request(
-            "POST",
-            f"{base}/deliveries",
-            headers=headers,
-            json={
-                "quote_id": quote_id,
-                "external_id": request.external_id,
-                "pickup_name": request.pickup_name,
-                "pickup_address": request.pickup_address,
-                "pickup_phone_number": request.pickup_phone,
-                "dropoff_name": request.dropoff_name,
-                "dropoff_address": request.dropoff_address,
-                "dropoff_phone_number": request.dropoff_phone,
-                "dropoff_notes": request.notes[:280],
-                "manifest_items": [
-                    {"name": name[:100], "quantity": qty, "size": "small"}
-                    for name, qty in request.items
-                ],
-            },
-        )
+        body = {
+            "quote_id": quote_id,
+            "external_id": request.external_id,
+            "pickup_name": request.pickup_name,
+            "pickup_address": request.pickup_address,
+            "pickup_phone_number": request.pickup_phone,
+            "dropoff_name": request.dropoff_name,
+            "dropoff_address": request.dropoff_address,
+            "dropoff_phone_number": request.dropoff_phone,
+            "dropoff_notes": request.notes[:280],
+            "manifest_items": [
+                {"name": name[:100], "quantity": qty, "size": "small"}
+                for name, qty in request.items
+            ],
+        }
+        if request.idempotency_key:
+            body["idempotency_key"] = request.idempotency_key[:100]
+        created = self._request("POST", f"{base}/deliveries", headers=headers, json=body)
         ref = created.get("id")
         if not isinstance(ref, str) or not ref:
             raise GatewayError("Uber Direct sent no delivery id.")
@@ -182,7 +180,9 @@ class UberDirectClient:
         if not isinstance(ref, str) or not ref or state is None:
             return None
         merged = {**data, **payload}
+        event_id = payload.get("id")
         return CourierEvent(
+            event_id=event_id[:100] if isinstance(event_id, str) and event_id else None,
             ref=ref[:100],
             state=state,
             tracking_url=_tracking(merged),

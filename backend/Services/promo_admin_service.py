@@ -141,6 +141,11 @@ class PromoAdminService:
                     error_code="PROMO_PERCENT_RANGE",
                 )
             percent = percent.quantize(Decimal("0.01"))
+            if percent <= 0:  # 0.001 passes the range check but is stored as 0.00
+                raise ValidationError(
+                    "The percentage must be above 0 and at most 100.",
+                    error_code="PROMO_PERCENT_RANGE",
+                )
         else:
             amount = _decimal(amount_raw)
             if amount is None or not Decimal(0) < amount <= MAX_MONEY:
@@ -148,6 +153,10 @@ class PromoAdminService:
                     "The amount must be greater than 0.", error_code="PROMO_AMOUNT_INVALID"
                 )
             amount = amount.quantize(Decimal("0.01"))
+            if amount <= 0:  # 0.001 passes the range check but is stored as 0.00
+                raise ValidationError(
+                    "The amount must be greater than 0.", error_code="PROMO_AMOUNT_INVALID"
+                )
 
         minimum = None
         if _present(body.get("minSubtotal")):

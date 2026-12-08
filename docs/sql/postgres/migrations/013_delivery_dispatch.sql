@@ -65,7 +65,13 @@ CREATE TABLE IF NOT EXISTS Delivery_Events (
     To_State           VARCHAR(12)  NOT NULL,
     Changed_By_User_Id INT          NULL REFERENCES Users(id),
     Note               VARCHAR(300) NULL,
+    Provider_Event_Id  VARCHAR(100) NULL,
     Status             INT          NOT NULL DEFAULT 1,
     Created_At         TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
+-- For a database that already ran an earlier copy of this file (never applied anywhere so far).
+ALTER TABLE Delivery_Events ADD COLUMN IF NOT EXISTS Provider_Event_Id VARCHAR(100) NULL;
 CREATE INDEX IF NOT EXISTS IX_Delivery_Events_Delivery ON Delivery_Events (Delivery_Id, Created_At);
+-- A provider event id is applied at most once (webhook redelivery); NULL = no dedupe.
+CREATE UNIQUE INDEX IF NOT EXISTS UX_Delivery_Events_Provider_Event
+    ON Delivery_Events (Provider_Event_Id) WHERE Provider_Event_Id IS NOT NULL;

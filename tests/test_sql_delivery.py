@@ -64,7 +64,7 @@ def place_order():
     customer = make_user()
 
     def place() -> int:
-        return checkout.place_order(
+        order_id = checkout.place_order(
             {
                 "items": [{"productId": 1, "quantity": 1, "ingredients": []}],
                 "fulfillmentType": "delivery",
@@ -74,6 +74,10 @@ def place_order():
             },
             customer,
         )["orderId"]
+        # Dispatch only accepts paid orders; the fixture's counter order is marked paid.
+        with SqlDeliveryRepository()._tx() as cur:
+            cur.execute("UPDATE Orders SET Payment_Status = 'paid' WHERE Id = ?", order_id)
+        return order_id
 
     return place
 
@@ -170,3 +174,52 @@ def test_an_uber_delivery_is_found_by_its_reference(repo, place_order):
         delivery.id, ("assigned",), "picked_up", None, datetime.now(UTC), tracking_url="https://t/x"
     )
     assert moved.tracking_url == "https://t/x" and moved.courier_name == "Carlos R"
+
+
+def test_create_delivery_rechecks_everything_under_the_locks(repo, place_order):
+    rider = repo.ensure_rider(make_user())
+    order_id = place_order()
+    # Offline rider.
+    with pytest.raises(DeliveryConflict) as offline:
+        repo.create_delivery(NewDelivery(order_id, "own", rider_id=rider.id), None)
+    assert offline.value.reason == "rider_unavailable"
+    repo.set_online(rider.id, True, datetime.now(UTC))
+    # Unpaid / cancelled orders are not dispatchable.
+    with repo._tx() as cur:
+        cur.execute("UPDATE Orders SET Payment_Status = 'pay_at_counter' WHERE Id = ?", order_id)
+    with pytest.raises(DeliveryConflict) as unpaid:
+        repo.create_delivery(NewDelivery(order_id, "own", rider_id=rider.id), None)
+    assert unpaid.value.reason == "ineligible"
+    with repo._tx() as cur:
+        cur.execute("UPDATE Orders SET Payment_Status = 'paid' WHERE Id = ?", order_id)
+    first = repo.create_delivery(NewDelivery(order_id, "own", rider_id=rider.id), None)
+    repo.transition(first.id, ("assigned",), "picked_up", None, datetime.now(UTC))
+    repo.transition(first.id, ("picked_up",), "delivered", None, datetime.now(UTC))
+    with pytest.raises(DeliveryConflict) as again:  # delivered: never dispatched again
+        repo.create_delivery(NewDelivery(order_id, "own", rider_id=rider.id), None)
+    assert again.value.reason == "order"
+
+
+def test_pending_courier_reservation_attach_and_events(repo, place_order):
+    order_id = place_order()
+    pending = repo.create_delivery(NewDelivery(order_id, "uber_direct"), 1)
+    assert pending.provider_ref is None and pending.rider_id is None
+    ref = f"del_{uuid.uuid4().hex[:10]}"
+    at = datetime.now(UTC)
+    assert repo.apply_courier_event("uber_direct", ref, "picked_up", at) == "unknown"
+    attached = repo.attach_courier(pending.id, ref, "Carlos R", "https://t/x", 20, at)
+    assert attached.provider_ref == ref and attached.courier_name == "Carlos R"
+    assert repo.attach_courier(pending.id, "other", None, None, None, None) is None
+
+    event = f"evt_{uuid.uuid4().hex[:8]}"
+    assert (
+        repo.apply_courier_event("uber_direct", ref, "picked_up", at, event_id=event) == "applied"
+    )
+    assert repo.apply_courier_event("uber_direct", ref, "picked_up", at, event_id=event) == (
+        "duplicate"
+    )
+    assert repo.apply_courier_event("uber_direct", ref, "assigned", at, eta_minutes=3) == "ignored"
+    same = repo.apply_courier_event("uber_direct", ref, "picked_up", at, eta_minutes=9)
+    assert same == "applied" and repo.get_delivery(pending.id).eta_minutes == 9
+    assert repo.apply_courier_event("uber_direct", ref, "delivered", at) == "applied"
+    assert repo.apply_courier_event("uber_direct", ref, "cancelled", at) == "ignored"

@@ -9,7 +9,7 @@ from flask import Blueprint, request
 from backend.Controllers._http import int_arg, json_body, ok, request_lang, require_service
 from backend.errors import AppError
 from backend.Security.Auth import require_auth, require_roles
-from backend.Services.delivery_ports import SignatureError
+from backend.Services.delivery_ports import EVENT_UNKNOWN, SignatureError
 
 delivery_bp = Blueprint("delivery_bp", __name__)
 uber_bp = Blueprint("uber_bp", __name__)
@@ -131,9 +131,13 @@ def uber_webhook():
     if len(raw) > _MAX_WEBHOOK_BODY:
         raise AppError("Webhook is too large.", http_status=413, error_code="UBER_EVENT_TOO_LARGE")
     try:
-        service.handle_courier_webhook(raw, request.headers)
+        outcome = service.handle_courier_webhook(raw, request.headers)
     except SignatureError:
         raise AppError(
             "Invalid Uber Direct signature.", http_status=401, error_code="UBER_SIGNATURE_INVALID"
         ) from None
+    if outcome == EVENT_UNKNOWN:
+        # The reference may not be stored yet (the courier call is still in flight): a non-2xx
+        # makes Uber retry instead of losing the event.
+        raise AppError("Delivery not found.", http_status=404, error_code="DELIVERY_NOT_FOUND")
     return "", 204

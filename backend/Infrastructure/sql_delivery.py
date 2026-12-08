@@ -1,6 +1,6 @@
 """PostgreSQL repository for delivery dispatch (Riders, Deliveries, Delivery_Events)."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 import psycopg
@@ -9,7 +9,14 @@ from backend.Infrastructure.sql_common import SqlBase
 from backend.Services.delivery_ports import (
     ACTIVE_STATES,
     DELIVERED,
+    DISPATCHABLE_ORDER_STATUSES,
+    DISPATCHABLE_PAYMENT_STATUS,
+    EVENT_APPLIED,
+    EVENT_DUPLICATE,
+    EVENT_IGNORED,
+    EVENT_UNKNOWN,
     PICKED_UP,
+    RANK,
     DeliveryConflict,
     DeliveryItem,
     DeliveryOrder,
@@ -21,6 +28,9 @@ from backend.Services.delivery_ports import (
 
 _ACTIVE_SQL = "('assigned', 'picked_up')"
 assert ACTIVE_STATES == ("assigned", "picked_up")
+# Active plus delivered: states that forbid a new delivery for the same order.
+_BLOCKING_SQL = "('assigned', 'picked_up', 'delivered')"
+assert DISPATCHABLE_ORDER_STATUSES == ("received", "preparing", "ready")
 
 _DELIVERY_SELECT = (
     "SELECT d.*, o.Order_Number, COALESCE(o.Contact_Name, '') AS Customer_Name, "
@@ -225,21 +235,35 @@ class SqlDeliveryRepository(SqlBase):
         try:
             with self._tx() as cur:
                 # Lock order is always rider, then order, so two dispatches cannot deadlock.
+                # Everything the service checked before is re-checked here, under the locks.
                 if data.rider_id is not None:
-                    cur.execute(
-                        "SELECT Id FROM Riders WHERE Id = ? AND Status = 1 FOR UPDATE",
+                    rider = cur.execute(
+                        "SELECT Is_Online FROM Riders WHERE Id = ? AND Status = 1 FOR UPDATE",
                         data.rider_id,
-                    )
+                    ).fetchone()
+                    if rider is None or not rider.Is_Online:
+                        raise DeliveryConflict("rider_unavailable")
                     if cur.execute(
                         "SELECT 1 FROM Deliveries WHERE Rider_Id = ? AND Status = 1 "
                         f"AND Delivery_State IN {_ACTIVE_SQL}",
                         data.rider_id,
                     ).fetchone():
                         raise DeliveryConflict("rider")
-                cur.execute("SELECT Id FROM Orders WHERE Id = ? FOR UPDATE", data.order_id)
+                order = cur.execute(
+                    "SELECT Status, Fulfillment_Type, Payment_Status FROM Orders "
+                    "WHERE Id = ? FOR UPDATE",
+                    data.order_id,
+                ).fetchone()
+                if (
+                    order is None
+                    or order.Fulfillment_Type != "delivery"
+                    or order.Status not in DISPATCHABLE_ORDER_STATUSES
+                    or order.Payment_Status != DISPATCHABLE_PAYMENT_STATUS
+                ):
+                    raise DeliveryConflict("ineligible")
                 if cur.execute(
                     "SELECT 1 FROM Deliveries WHERE Order_Id = ? AND Status = 1 "
-                    f"AND Delivery_State IN {_ACTIVE_SQL}",
+                    f"AND Delivery_State IN {_BLOCKING_SQL}",
                     data.order_id,
                 ).fetchone():
                     raise DeliveryConflict("order")
@@ -272,6 +296,105 @@ class SqlDeliveryRepository(SqlBase):
         record = self.get_delivery(new_id)
         assert record is not None
         return record
+
+    def attach_courier(
+        self,
+        delivery_id: int,
+        ref: str,
+        courier_name: str | None,
+        tracking_url: str | None,
+        eta_minutes: int | None,
+        arrive_by: datetime | None,
+    ) -> DeliveryRecord | None:
+        with self._tx() as cur:
+            done = cur.execute(
+                "UPDATE Deliveries SET Provider_Ref = ?, Courier_Name = COALESCE(?, Courier_Name), "
+                "Tracking_Url = COALESCE(?, Tracking_Url), Eta_Minutes = COALESCE(?, Eta_Minutes), "
+                "Arrive_By = COALESCE(?, Arrive_By), Updated_At = now() "
+                "WHERE Id = ? AND Status = 1 AND Provider = 'uber_direct' "
+                f"AND Provider_Ref IS NULL AND Delivery_State IN {_ACTIVE_SQL} RETURNING Id",
+                ref,
+                courier_name,
+                tracking_url,
+                eta_minutes,
+                arrive_by,
+                delivery_id,
+            ).fetchone()
+        return self.get_delivery(delivery_id) if done else None
+
+    def apply_courier_event(
+        self,
+        provider: str,
+        ref: str,
+        to_state: str,
+        at: datetime,
+        *,
+        event_id: str | None = None,
+        note: str | None = None,
+        courier_name: str | None = None,
+        tracking_url: str | None = None,
+        eta_minutes: int | None = None,
+    ) -> str:
+        with self._tx() as cur:
+            row = cur.execute(
+                "SELECT Id, Delivery_State FROM Deliveries "
+                "WHERE Provider = ? AND Provider_Ref = ? AND Status = 1 FOR UPDATE",
+                provider,
+                ref,
+            ).fetchone()
+            if row is None:
+                return EVENT_UNKNOWN
+            if (
+                event_id
+                and cur.execute(
+                    "SELECT 1 FROM Delivery_Events WHERE Provider_Event_Id = ?", event_id
+                ).fetchone()
+            ):
+                return EVENT_DUPLICATE
+            # Compared with the state read under the lock, never one read earlier.
+            current = row.Delivery_State
+            if current not in ACTIVE_STATES or RANK[to_state] < RANK[current]:
+                return EVENT_IGNORED
+            forward = RANK[to_state] > RANK[current]
+            if not forward and not (courier_name or tracking_url or eta_minutes is not None):
+                return EVENT_IGNORED  # same state and nothing new to store
+            sets = ["Updated_At = now()"]
+            params: list = []
+            if forward:
+                sets.append("Delivery_State = ?")
+                params.append(to_state)
+                if to_state == PICKED_UP:
+                    sets.append("Picked_Up_At = ?")
+                    params.append(at)
+                if to_state == DELIVERED:
+                    sets.append("Delivered_At = ?")
+                    params.append(at)
+            sets += [
+                "Courier_Name = COALESCE(?, Courier_Name)",
+                "Tracking_Url = COALESCE(?, Tracking_Url)",
+                "Eta_Minutes = COALESCE(?, Eta_Minutes)",
+                "Arrive_By = COALESCE(?, Arrive_By)",
+            ]
+            params += [
+                courier_name,
+                tracking_url,
+                eta_minutes,
+                at + timedelta(minutes=eta_minutes) if eta_minutes is not None else None,
+                row.Id,
+            ]
+            cur.execute(f"UPDATE Deliveries SET {', '.join(sets)} WHERE Id = ?", *params)
+            cur.execute(
+                "INSERT INTO Delivery_Events (Delivery_Id, From_State, To_State, "
+                "Changed_By_User_Id, Note, Created_At, Provider_Event_Id) "
+                "VALUES (?, ?, ?, NULL, ?, ?, ?)",
+                row.Id,
+                current,
+                to_state if forward else current,
+                note,
+                at,
+                event_id or None,
+            )
+        return EVENT_APPLIED
 
     def save_checklist(self, delivery_id: int, item_ids: list[int]) -> None:
         with self._tx() as cur:

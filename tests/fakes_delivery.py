@@ -1,12 +1,19 @@
 """In-memory stand-ins for the delivery repository and the Google / Uber gateways."""
 
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from backend.Services.delivery_ports import (
     ACTIVE_STATES,
     DELIVERED,
+    DISPATCHABLE_ORDER_STATUSES,
+    DISPATCHABLE_PAYMENT_STATUS,
+    EVENT_APPLIED,
+    EVENT_DUPLICATE,
+    EVENT_IGNORED,
+    EVENT_UNKNOWN,
     PICKED_UP,
+    RANK,
     Coordinates,
     CourierDelivery,
     CourierEvent,
@@ -55,6 +62,7 @@ class MemoryDeliveryRepo:
         self.riders: dict[int, RiderRecord] = {}
         self.deliveries: dict[int, DeliveryRecord] = {}
         self.events: list[tuple] = []
+        self.event_ids: set[str] = set()
         self._next_delivery = 1
 
     # ---- seeding helpers (not part of the port) ----
@@ -133,14 +141,26 @@ class MemoryDeliveryRepo:
         return None
 
     def create_delivery(self, data: NewDelivery, actor_user_id):
-        if data.rider_id is not None and self._busy(data.rider_id):
-            raise DeliveryConflict("rider")
+        # Mirrors the SQL adapter: everything is re-validated at the moment of the insert.
+        if data.rider_id is not None:
+            rider = self.riders.get(data.rider_id)
+            if rider is None or not rider.is_online:
+                raise DeliveryConflict("rider_unavailable")
+            if self._busy(data.rider_id):
+                raise DeliveryConflict("rider")
+        order = self.orders.get(data.order_id)
+        if (
+            order is None
+            or order.fulfillment_type != "delivery"
+            or order.status not in DISPATCHABLE_ORDER_STATUSES
+            or order.payment_status != DISPATCHABLE_PAYMENT_STATUS
+        ):
+            raise DeliveryConflict("ineligible")
         if any(
-            d.order_id == data.order_id and d.state in ACTIVE_STATES
+            d.order_id == data.order_id and (d.state in ACTIVE_STATES or d.state == DELIVERED)
             for d in self.deliveries.values()
         ):
             raise DeliveryConflict("order")
-        order = self.orders[data.order_id]
         rider = self.riders.get(data.rider_id) if data.rider_id else None
         record = DeliveryRecord(
             id=self._next_delivery,
@@ -169,6 +189,70 @@ class MemoryDeliveryRepo:
         self.deliveries[record.id] = record
         self.events.append((record.id, None, "assigned", actor_user_id, data.note))
         return record
+
+    def attach_courier(self, delivery_id, ref, courier_name, tracking_url, eta_minutes, arrive_by):
+        d = self.deliveries.get(delivery_id)
+        if (
+            d is None
+            or d.provider != "uber_direct"
+            or d.provider_ref is not None
+            or d.state not in ACTIVE_STATES
+        ):
+            return None
+        d.provider_ref = ref
+        d.courier_name = courier_name or d.courier_name
+        d.tracking_url = tracking_url or d.tracking_url
+        if eta_minutes is not None:
+            d.eta_minutes = eta_minutes
+        d.arrive_by = arrive_by or d.arrive_by
+        return d
+
+    def apply_courier_event(
+        self,
+        provider,
+        ref,
+        to_state,
+        at: datetime,
+        *,
+        event_id=None,
+        note=None,
+        courier_name=None,
+        tracking_url=None,
+        eta_minutes=None,
+    ):
+        # Looked up directly (not through delivery_by_provider_ref): it stands for the locked row.
+        d = next(
+            (
+                x
+                for x in self.deliveries.values()
+                if x.provider == provider and x.provider_ref == ref
+            ),
+            None,
+        )
+        if d is None:
+            return EVENT_UNKNOWN
+        if event_id and event_id in self.event_ids:
+            return EVENT_DUPLICATE
+        if d.state not in ACTIVE_STATES or RANK[to_state] < RANK[d.state]:
+            return EVENT_IGNORED
+        forward = RANK[to_state] > RANK[d.state]
+        if not forward and not (courier_name or tracking_url or eta_minutes is not None):
+            return EVENT_IGNORED
+        self.events.append((d.id, d.state, to_state if forward else d.state, None, note))
+        if event_id:
+            self.event_ids.add(event_id)
+        if forward:
+            d.state = to_state
+            if to_state == PICKED_UP:
+                d.picked_up_at = at
+            if to_state == DELIVERED:
+                d.delivered_at = at
+        d.courier_name = courier_name or d.courier_name
+        d.tracking_url = tracking_url or d.tracking_url
+        if eta_minutes is not None:
+            d.eta_minutes = eta_minutes
+            d.arrive_by = at + timedelta(minutes=eta_minutes)
+        return EVENT_APPLIED
 
     def save_checklist(self, delivery_id, item_ids):
         self.deliveries[delivery_id].checked_item_ids = list(item_ids)
@@ -261,18 +345,35 @@ class FakeGeo:
 
 
 class FakeCourier:
-    def __init__(self, signature="good"):
+    def __init__(self, signature="good", repo=None):
         self.requests: list[CourierRequest] = []
         self.fail = False
         self.signature = signature
         self.event: CourierEvent | None = None
+        self.repo = repo  # when set, every call asserts the local reservation already exists
+        self._refs: dict[str, str] = {}  # idempotency key -> ref: the provider dedupes by it
+        self.reservation_seen_before_call: list[bool] = []
 
     def create_delivery(self, request):
+        if self.repo is not None:
+            key = request.idempotency_key
+            local_id = int(key.rsplit("-", 1)[-1]) if key else 0
+            local = self.repo.deliveries.get(local_id)
+            self.reservation_seen_before_call.append(
+                local is not None and local.provider == "uber_direct"
+            )
         if self.fail:
             raise GatewayError("down")
         self.requests.append(request)
+        key = request.idempotency_key
+        if key and key in self._refs:
+            ref = self._refs[key]
+        else:
+            ref = f"del_uber_{len(set(self._refs.values())) + 1}"
+            if key:
+                self._refs[key] = ref
         return CourierDelivery(
-            ref="del_uber_1",
+            ref=ref,
             state="assigned",
             tracking_url="https://track.example/1",
             courier_name="Carlos R",

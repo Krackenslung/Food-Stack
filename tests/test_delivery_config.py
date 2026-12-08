@@ -116,7 +116,12 @@ def test_the_013_migration_is_idempotent_and_adds_only_new_tables():
     assert sql.count("CREATE TABLE IF NOT EXISTS") == 3
     for table in ("Riders", "Deliveries", "Delivery_Events"):
         assert f"CREATE TABLE IF NOT EXISTS {table} " in sql or f"IF NOT EXISTS {table}" in sql
-    assert "ALTER TABLE" not in sql.upper() and "DROP " not in sql.upper()
+    # The only ALTER is the idempotent re-add of a column of one of the three new tables.
+    alters = [line for line in sql.splitlines() if line.upper().startswith("ALTER TABLE")]
+    assert alters == [
+        "ALTER TABLE Delivery_Events ADD COLUMN IF NOT EXISTS Provider_Event_Id VARCHAR(100) NULL;"
+    ]
+    assert "DROP " not in sql.upper()
     for line in sql.splitlines():
         if line.startswith("CREATE") and "INDEX" in line:
             assert "IF NOT EXISTS" in line

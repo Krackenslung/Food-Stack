@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -183,6 +184,19 @@ def test_create_delivery_authenticates_quotes_and_creates():
     assert body["quote_id"] == "dqt_1" and body["external_id"] == "FS-0042"
     assert body["manifest_items"] == [{"name": "Burger", "quantity": 2, "size": "small"}]
     assert body["dropoff_phone_number"] == "+526645550101"
+    assert "idempotency_key" not in body  # none given: nothing is sent
+
+
+def test_create_delivery_sends_the_idempotency_key():
+    http = FakeHttp(
+        FakeResponse(payload={"access_token": "tok", "expires_in": 3600}),
+        FakeResponse(payload={"id": "dqt_1"}),
+        FakeResponse(payload={"id": "del_9", "status": "pending"}),
+    )
+    request = replace(REQUEST, idempotency_key="foodstack-delivery-12")
+    uber(http).create_delivery(request)
+    body = http.calls[2][2]["json"]
+    assert body["idempotency_key"] == "foodstack-delivery-12" and body["external_id"] == "FS-0042"
 
 
 def test_the_token_is_reused_until_it_expires():
@@ -238,6 +252,15 @@ def test_webhook_signature_valid_maps_the_state():
     nested = json.dumps({"data": {"id": "del_1", "status": "delivered"}}).encode()
     event = uber(FakeHttp()).parse_webhook(nested, {"X-Postmates-Signature": sign(nested)})
     assert (event.ref, event.state) == ("del_1", "delivered")
+
+
+def test_webhook_event_id_is_the_top_level_id_and_optional():
+    raw = event_body("pickup_complete", id="evt_77")
+    event = uber(FakeHttp()).parse_webhook(raw, {"X-Postmates-Signature": sign(raw)})
+    assert event.event_id == "evt_77" and event.ref == "del_9"
+    plain = event_body("pickup_complete")
+    event = uber(FakeHttp()).parse_webhook(plain, {"X-Postmates-Signature": sign(plain)})
+    assert event.event_id is None
 
 
 @pytest.mark.parametrize(

@@ -99,6 +99,8 @@ def test_amount_off_codes_and_dates(api, admin):
         ({"percentOff": 101}, "PROMO_PERCENT_RANGE"),
         ({"percentOff": "abc"}, "PROMO_PERCENT_RANGE"),
         ({"percentOff": True}, "PROMO_PERCENT_RANGE"),
+        ({"percentOff": "0.001"}, "PROMO_PERCENT_RANGE"),  # quantizes to 0.00: no discount
+        ({"percentOff": None, "amountOff": "0.001"}, "PROMO_AMOUNT_INVALID"),
         ({"percentOff": None, "amountOff": 0}, "PROMO_AMOUNT_INVALID"),
         ({"percentOff": None, "amountOff": "-2"}, "PROMO_AMOUNT_INVALID"),
         ({"percentOff": None, "amountOff": "1e999"}, "PROMO_AMOUNT_INVALID"),

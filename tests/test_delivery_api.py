@@ -439,3 +439,30 @@ def test_uber_webhook_rejects_bad_signatures_and_accepts_good_ones():
 
     huge = b"x" * (300 * 1024)
     assert client.post("/api/uber/webhook", data=huge).status_code == 413
+
+
+def test_uber_webhook_unknown_reference_is_a_404_so_the_provider_retries():
+    app, repo, _ = build(UBER_ENV)
+    client = app.test_client()
+    raw = json.dumps({"delivery_id": "del_missing", "status": "delivered"}).encode()
+    good = hmac.new(SIGNING_KEY.encode(), raw, hashlib.sha256).hexdigest()
+    response = client.post("/api/uber/webhook", data=raw, headers={"X-Postmates-Signature": good})
+    assert response.status_code == 404
+    assert response.get_json()["errorCode"] == "DELIVERY_NOT_FOUND"
+    nothing = json.dumps({"delivery_id": "del_missing", "status": "unheard_of"}).encode()
+    sig = hmac.new(SIGNING_KEY.encode(), nothing, hashlib.sha256).hexdigest()
+    ignored = client.post("/api/uber/webhook", data=nothing, headers={"X-Postmates-Signature": sig})
+    assert ignored.status_code == 204  # nothing to apply: not worth a retry
+
+
+def test_uber_webhook_dedupes_by_the_provider_event_id():
+    app, repo, _ = build(UBER_ENV)
+    client = app.test_client()
+    order = repo.add_order()
+    record = repo.create_delivery(NewDelivery(order.id, "uber_direct", provider_ref="del_9"), None)
+    raw = json.dumps({"id": "evt_1", "delivery_id": "del_9", "status": "pickup_complete"}).encode()
+    sig = {"X-Postmates-Signature": hmac.new(SIGNING_KEY.encode(), raw, hashlib.sha256).hexdigest()}
+    assert client.post("/api/uber/webhook", data=raw, headers=sig).status_code == 204
+    rows = len(repo.events)
+    assert client.post("/api/uber/webhook", data=raw, headers=sig).status_code == 204
+    assert len(repo.events) == rows and repo.deliveries[record.id].state == "picked_up"

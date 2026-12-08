@@ -20,10 +20,25 @@ ACTIVE_STATES = (ASSIGNED, PICKED_UP)
 ALL_STATES = (ASSIGNED, PICKED_UP, DELIVERED, CANCELLED, FAILED)
 PROVIDER_OWN = "own"
 PROVIDER_UBER = "uber_direct"
+# Forward-only order of the delivery states (the three final ones share a rank).
+RANK = {ASSIGNED: 0, PICKED_UP: 1, DELIVERED: 2, CANCELLED: 2, FAILED: 2}
+
+# An order can be dispatched only in these states and only once it is paid: pay on delivery is
+# blocked, so a rider could not collect anything (interim rule until the payment policy is set).
+DISPATCHABLE_ORDER_STATUSES = ("received", "preparing", "ready")
+DISPATCHABLE_PAYMENT_STATUS = "paid"
+
+# What :meth:`DeliveryRepository.apply_courier_event` did with an event.
+EVENT_APPLIED = "applied"
+EVENT_DUPLICATE = "duplicate"
+EVENT_IGNORED = "ignored"
+EVENT_UNKNOWN = "unknown"
 
 
 class DeliveryConflict(Exception):
-    """The repository refused an assignment: ``reason`` is ``order`` or ``rider``."""
+    """The repository refused an assignment. ``reason`` is ``order`` (it already has an active or
+    delivered delivery), ``ineligible`` (the order is no longer dispatchable), ``rider`` (the
+    rider already has a delivery) or ``rider_unavailable`` (offline or gone)."""
 
     def __init__(self, reason: str):
         super().__init__(reason)
@@ -159,6 +174,8 @@ class CourierRequest:
     dropoff_phone: str
     items: list[tuple[str, int]]
     notes: str = ""
+    # Stable per local delivery: the provider dedupes retries (ambiguous timeouts) by it.
+    idempotency_key: str = ""
 
 
 @dataclass(frozen=True)
@@ -177,6 +194,7 @@ class CourierEvent:
     tracking_url: str | None = None
     courier_name: str | None = None
     eta_minutes: int | None = None
+    event_id: str | None = None  # the provider's id of this event; None disables deduping
 
 
 class GeoGateway(Protocol):
@@ -224,9 +242,43 @@ class DeliveryRepository(Protocol):
     def delivery_by_provider_ref(self, provider: str, ref: str) -> DeliveryRecord | None: ...
 
     def create_delivery(self, data: NewDelivery, actor_user_id: int | None) -> DeliveryRecord:
-        """Insert the delivery and its first event in one transaction. Raises
-        :class:`DeliveryConflict` when the order already has an active delivery or the rider
-        is already busy (the database enforces both)."""
+        """Insert the delivery and its first event in one transaction. Under the row locks
+        (rider, then order) it re-validates that the order is still a paid, dispatchable delivery
+        order without an active or delivered delivery and that an own rider is still online and
+        free. Raises :class:`DeliveryConflict` otherwise. A ``uber_direct`` row may be created
+        with ``provider_ref`` None: a reservation waiting for the courier ("pending courier")."""
+        ...
+
+    def attach_courier(
+        self,
+        delivery_id: int,
+        ref: str,
+        courier_name: str | None,
+        tracking_url: str | None,
+        eta_minutes: int | None,
+        arrive_by: datetime | None,
+    ) -> DeliveryRecord | None:
+        """Store the provider's data on a pending-courier reservation (``uber_direct``, ref
+        NULL, still active). None when it is no longer one."""
+        ...
+
+    def apply_courier_event(
+        self,
+        provider: str,
+        ref: str,
+        to_state: str,
+        at: datetime,
+        *,
+        event_id: str | None = None,
+        note: str | None = None,
+        courier_name: str | None = None,
+        tracking_url: str | None = None,
+        eta_minutes: int | None = None,
+    ) -> str:
+        """Apply a provider event under a row lock and return an ``EVENT_*`` outcome. The state
+        is compared with the locked row: only forward moves change it, terminal deliveries never
+        reopen, and courier name / tracking url / eta are updated (never blanked) even on a
+        same-state event. ``event_id`` (when given) is recorded and makes a repeat a duplicate."""
         ...
 
     def save_checklist(self, delivery_id: int, item_ids: list[int]) -> None: ...

@@ -23,10 +23,13 @@ from backend.Services.delivery_ports import (
     ASSIGNED,
     CANCELLED,
     DELIVERED,
-    FAILED,
+    DISPATCHABLE_ORDER_STATUSES,
+    DISPATCHABLE_PAYMENT_STATUS,
+    EVENT_IGNORED,
     PICKED_UP,
     PROVIDER_OWN,
     PROVIDER_UBER,
+    RANK,
     Coordinates,
     CourierGateway,
     CourierRequest,
@@ -45,14 +48,12 @@ from backend.store_hours import parse_hours
 
 logger = logging.getLogger(__name__)
 
-DISPATCHABLE_ORDER_STATUSES = ("received", "preparing", "ready")
 PERIODS = ("day", "week", "month")
 RECENT_SHOWN = 5
 MAX_ROUTED_CANDIDATES = 5
 FALLBACK_SPEED_KMH = 20.0  # used only when Google Routes is not configured
 DETOUR_FACTOR = 1.3  # straight line -> road distance
 ON_PACE_MIN_ON_TIME_RATE = 80
-RANK = {ASSIGNED: 0, PICKED_UP: 1, DELIVERED: 2, CANCELLED: 2, FAILED: 2}
 
 _MODIFIERS = {
     "en": {"no": "No {name}", "less": "Less {name}", "extra": "Extra {name}", "add": "Add {name}"},
@@ -506,18 +507,25 @@ class DeliveryService:
         if (
             order.fulfillment_type != "delivery"
             or order.status not in DISPATCHABLE_ORDER_STATUSES
+            or order.payment_status != DISPATCHABLE_PAYMENT_STATUS
             or not order.address
         ):
             raise ConflictError(
                 "This order can't be dispatched.", error_code="DELIVERY_ORDER_NOT_ELIGIBLE"
             )
-        latest = self._repo.latest_delivery_for_order(order_id)
-        if latest is not None and latest.state in ACTIVE_STATES:
-            raise ConflictError(
-                "This order already has a delivery.", error_code="DELIVERY_ALREADY_DISPATCHED"
-            )
-
         now = self._clock()
+        latest = self._repo.latest_delivery_for_order(order_id)
+        if latest is not None:
+            # Retries are allowed only after a cancel or a failure, never after a delivery.
+            if latest.state == DELIVERED:
+                raise self._conflict(DeliveryConflict("order"))
+            if latest.state in ACTIVE_STATES:
+                if rider_id is None and self._pending_courier(latest):
+                    # A reservation whose courier call did not complete: retry it with the same
+                    # idempotency key instead of creating a second delivery.
+                    return self._admin_row(self._finish_courier(order, latest, now))
+                raise self._conflict(DeliveryConflict("order"))
+
         dest = self._geocode(order.address)
         trip = self._trip(dest)
 
@@ -610,9 +618,9 @@ class DeliveryService:
             try:
                 return self._repo.create_delivery(data, actor_user_id)
             except DeliveryConflict as conflict:
-                if conflict.reason == "order":
+                if conflict.reason in ("order", "ineligible"):
                     raise self._conflict(conflict) from None
-                continue  # the rider took another delivery meanwhile: try the next one
+                continue  # the rider went offline or took another delivery: try the next one
         return self._assign_courier(order, dest, trip, actor_user_id, now)
 
     def _ranked_riders(self, now: datetime) -> list[tuple[RiderRecord, tuple[float, int] | None]]:
@@ -636,9 +644,51 @@ class DeliveryService:
             return ConflictError(
                 "This order already has a delivery.", error_code="DELIVERY_ALREADY_DISPATCHED"
             )
+        if conflict.reason == "ineligible":
+            return ConflictError(
+                "This order can't be dispatched.", error_code="DELIVERY_ORDER_NOT_ELIGIBLE"
+            )
+        if conflict.reason == "rider_unavailable":
+            return ConflictError(
+                "That rider is not online.", error_code="DELIVERY_RIDER_UNAVAILABLE"
+            )
         return ConflictError("That rider already has a delivery.", error_code="DELIVERY_RIDER_BUSY")
 
+    @staticmethod
+    def _pending_courier(delivery: DeliveryRecord) -> bool:
+        """An active Uber Direct reservation whose courier was never confirmed."""
+        return (
+            delivery.provider == PROVIDER_UBER
+            and delivery.provider_ref is None
+            and delivery.state in ACTIVE_STATES
+        )
+
     def _assign_courier(self, order, dest, trip, actor_user_id, now) -> DeliveryRecord:
+        if self._courier is None:
+            raise ConflictError(
+                "No rider is available right now.", error_code="DELIVERY_NO_RIDER_AVAILABLE"
+            )
+        # Reserve locally first (under the same locks and checks as an own rider), then call
+        # Uber: a timeout can no longer leave a courier with no local record.
+        data = self._new(
+            order,
+            PROVIDER_UBER,
+            trip,
+            dest,
+            None,
+            now,
+            note="No own rider free: Uber Direct fallback.",
+        )
+        try:
+            reservation = self._repo.create_delivery(data, actor_user_id)
+        except DeliveryConflict as conflict:
+            raise self._conflict(conflict) from None
+        return self._finish_courier(order, reservation, now)
+
+    def _finish_courier(self, order, reservation: DeliveryRecord, now) -> DeliveryRecord:
+        """Call Uber for a local reservation. The idempotency key derives from the local delivery
+        id, so a retry (even after an ambiguous timeout) cannot create a second courier. On
+        failure the reservation stays as "pending courier" and a later dispatch retries it."""
         if self._courier is None:
             raise ConflictError(
                 "No rider is available right now.", error_code="DELIVERY_NO_RIDER_AVAILABLE"
@@ -653,35 +703,30 @@ class DeliveryService:
             dropoff_phone=order.contact_phone,
             items=[(item.name, item.quantity) for item in order.items],
             notes=order.notes,
+            idempotency_key=f"foodstack-delivery-{reservation.id}",
         )
         try:
             created = self._courier.create_delivery(request)
         except GatewayError:
-            logger.warning("Courier delivery could not be created for order %s.", order.id)
+            logger.warning(
+                "Courier delivery could not be created for delivery %s; kept as pending.",
+                reservation.id,
+            )
             raise AppError(
                 "The courier service is unavailable.",
                 error_code="DELIVERY_COURIER_UNAVAILABLE",
                 http_status=502,
             ) from None
-        data = self._new(
-            order,
-            PROVIDER_UBER,
-            trip,
-            dest,
-            None,
-            now,
-            provider_ref=created.ref,
-            courier_name=created.courier_name,
-            tracking_url=created.tracking_url,
-            note="No own rider free: Uber Direct fallback.",
+        eta = created.eta_minutes
+        updated = self._repo.attach_courier(
+            reservation.id,
+            created.ref,
+            created.courier_name,
+            created.tracking_url,
+            eta,
+            now + timedelta(minutes=eta) if eta is not None else None,
         )
-        if created.eta_minutes is not None:
-            data.eta_minutes = created.eta_minutes
-            data.arrive_by = now + timedelta(minutes=created.eta_minutes)
-        try:
-            return self._repo.create_delivery(data, actor_user_id)
-        except DeliveryConflict as conflict:
-            raise self._conflict(conflict) from None
+        return updated or self._repo.get_delivery(reservation.id) or reservation
 
     # ---- admin list and customer card --------------------------------------------------------
 
@@ -741,29 +786,24 @@ class DeliveryService:
 
     # ---- Uber Direct webhook -----------------------------------------------------------------
 
-    def handle_courier_webhook(self, raw: bytes, headers: Mapping[str, str]) -> bool:
-        """Apply a verified courier event. Returns False when it changed nothing (unknown
-        delivery, stale or repeated event). Raises :class:`SignatureError` on a bad signature."""
+    def handle_courier_webhook(self, raw: bytes, headers: Mapping[str, str]) -> str:
+        """Apply a verified courier event and return an ``EVENT_*`` outcome: applied, duplicate
+        (same provider event id), ignored (stale, terminal or nothing to apply) or unknown (no
+        delivery has that reference yet: the caller answers non-2xx so the provider retries).
+        Raises :class:`SignatureError` on a bad signature."""
         if self._courier is None:
             raise SignatureError("Courier webhooks are not configured.")
         event = self._courier.parse_webhook(raw, headers)
-        if event is None:
-            return False
-        delivery = self._repo.delivery_by_provider_ref(PROVIDER_UBER, event.ref)
-        if delivery is None or event.state not in RANK:
-            return False
-        # Only forward moves apply, so a replayed or out-of-order event is a no-op.
-        if delivery.state not in ACTIVE_STATES or RANK[event.state] <= RANK[delivery.state]:
-            return False
-        moved = self._repo.transition(
-            delivery.id,
-            (delivery.state,),
+        if event is None or event.state not in RANK:
+            return EVENT_IGNORED
+        return self._repo.apply_courier_event(
+            PROVIDER_UBER,
+            event.ref,
             event.state,
-            None,
             self._clock(),
+            event_id=event.event_id,
             note="Uber Direct update.",
             courier_name=event.courier_name,
             tracking_url=event.tracking_url,
             eta_minutes=event.eta_minutes,
         )
-        return moved is not None
