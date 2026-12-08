@@ -21,6 +21,7 @@ import {
   Utensils,
 } from '../../design-system'
 import { api } from '../../lib/api/endpoints'
+import { isDemoMode } from '../../lib/demoMode'
 import type { KitchenTicket } from '../../lib/api/types'
 import { useNow } from '../../lib/useNow'
 import { apiErrorMessage, describeChanges } from '../shared/helpers'
@@ -188,7 +189,8 @@ export function KitchenDisplayPage() {
             )}
           </section>
 
-          <EightySixPanel />
+          {/* 86 list: its endpoints exist only in the mock API. */}
+          {isDemoMode() && <EightySixPanel />}
         </aside>
       </div>
     </div>

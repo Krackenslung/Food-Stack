@@ -34,10 +34,11 @@ import { PosPage } from '../features/staff/PosPage'
 import { AdminLayout } from './layouts/AdminLayout'
 import { CustomerLayout } from './layouts/CustomerLayout'
 import { DesignSystemPreview } from './pages/DesignSystemPreview'
-import { NotFound } from './pages/NotFound'
+import { DemoOnly, NotFound } from './pages/NotFound'
 import { RequireRole } from './RequireRole'
 
 /** Screen -> route map from CLAUDE.md. Customer screens are real (Phase 3); staff/admin are Phase 6. */
+// S2, S3, S4, A11 and W1 have endpoints only in the mock API (<DemoOnly>): NotFound without it.
 export const routes: RouteObject[] = [
   {
     element: <CustomerLayout />,
@@ -108,8 +109,22 @@ export const routes: RouteObject[] = [
         element: <RequireRole roles={['staff', 'admin']} />,
         children: [
           { path: '/kitchen', element: <KitchenPage /> },
-          { path: '/staff/pos', element: <PosPage /> },
-          { path: '/staff/floor', element: <FloorPage /> },
+          {
+            path: '/staff/pos',
+            element: (
+              <DemoOnly>
+                <PosPage />
+              </DemoOnly>
+            ),
+          },
+          {
+            path: '/staff/floor',
+            element: (
+              <DemoOnly>
+                <FloorPage />
+              </DemoOnly>
+            ),
+          },
         ],
       },
       {
@@ -124,9 +139,30 @@ export const routes: RouteObject[] = [
           { path: '/admin/customers', element: <CustomersPage /> },
           { path: '/admin/promo-codes', element: <PromoCodesPage /> },
           { path: '/admin/reports', element: <ReportsPage /> },
-          { path: '/admin/shift', element: <ShiftPage /> },
-          { path: '/admin/whatsapp', element: <WhatsAppPage /> },
-          { path: '/admin/tables/qr', element: <TableQrPage /> },
+          {
+            path: '/admin/shift',
+            element: (
+              <DemoOnly>
+                <ShiftPage />
+              </DemoOnly>
+            ),
+          },
+          {
+            path: '/admin/whatsapp',
+            element: (
+              <DemoOnly>
+                <WhatsAppPage />
+              </DemoOnly>
+            ),
+          },
+          {
+            path: '/admin/tables/qr',
+            element: (
+              <DemoOnly>
+                <TableQrPage />
+              </DemoOnly>
+            ),
+          },
         ],
       },
     ],

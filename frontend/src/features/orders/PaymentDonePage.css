@@ -42,6 +42,10 @@
   background: var(--color-brand-500);
 }
 
+.fs-paydone__icon[data-state='failed'] {
+  background: var(--color-danger);
+}
+
 .fs-paydone__receipt {
   display: flex;
   flex-direction: column;

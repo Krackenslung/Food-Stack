@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../app/providers/LanguageProvider'
@@ -12,7 +12,7 @@ import { initialsOfName } from '../admin/shift'
 import { apiErrorMessage } from '../shared/helpers'
 import { formatClock, formatCountdown, svgDataUrl } from './driver'
 import { DriverError, DriverHeader, DriverLoading } from './parts'
-import { useAssignment, useCollect } from './queries'
+import { settleFinishedDelivery, useAssignment, useCollect } from './queries'
 
 function useCollectMoney() {
   const { language } = useLanguage()
@@ -156,14 +156,18 @@ export function PaidPage() {
   const money = useCollectMoney()
   const assignment = useAssignment()
   const deliveryId = assignment.data?.id
-  const collect = useCollect(deliveryId)
+  // Once the delivery is finished the collect query is dead: that delivery is gone from the API,
+  // so a refetch would 404. `finished` switches the query off before anything is invalidated.
+  const [finished, setFinished] = useState(false)
+  const collect = useCollect(deliveryId, !finished)
 
   const deliver = useMutation({
     mutationFn: (id: number) => api.completeDelivery(id),
-    onSuccess: () => {
+    onSuccess: async () => {
+      setFinished(true)
       // Navigate first: refreshing the queries hands the driver the next assignment.
       navigate('/driver/done')
-      void queryClient.invalidateQueries({ queryKey: ['driver'] })
+      await settleFinishedDelivery(queryClient)
     },
     onError: (failure) => toast.show(apiErrorMessage(failure, t)),
   })

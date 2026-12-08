@@ -162,8 +162,12 @@
   .fs-tableqr__item {
     justify-content: center;
     min-height: 90vh;
-    break-after: page;
     break-inside: avoid;
+  }
+
+  /* N tables print N pages: no break after the last tent (it would add a blank page). */
+  .fs-tableqr__item:not(:last-child) {
+    break-after: page;
   }
 
   .fs-tableqr__tent {

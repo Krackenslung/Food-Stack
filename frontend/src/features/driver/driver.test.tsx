@@ -1,11 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import i18n from '../../lib/i18n'
 import en from '../../locales/en.json'
 import es from '../../locales/es.json'
 import { forceDriverPaid, quoteOf, TEMPLATES } from '../../mocks/driverState'
-import { setupMockApi } from '../../test/msw'
+import { server, setupMockApi } from '../../test/msw'
 import { currentPath, renderApp, signInAs } from '../../test/render'
 import {
   barHeights,
@@ -17,6 +17,7 @@ import {
   svgDataUrl,
   toggleChecked,
 } from './driver'
+import { useDriverLocation } from './useDriverLocation'
 
 setupMockApi()
 
@@ -264,5 +265,128 @@ describe('driver copy', () => {
       expect(text).not.toMatch(DRIVER_MONEY)
       expect(text).not.toMatch(/decline|rechaz/i)
     }
+  })
+})
+
+function recordRequests() {
+  const seen: string[] = []
+  const record = ({ request }: { request: Request }) => {
+    seen.push(`${request.method} ${new URL(request.url).pathname}`)
+  }
+  server.events.on('request:start', record)
+  return { seen, stop: () => server.events.removeListener('request:start', record) }
+}
+
+describe('finishing a pay-on-delivery order', () => {
+  it('makes no further GET .../collect request once the delivery is delivered', async () => {
+    window.localStorage.setItem('foodstack-mock-driver-pod', '1')
+    await goOnline()
+    await pickUpEverything()
+    const amount = money(quoteOf(TEMPLATES[1]).total)
+    await userEvent.click(await screen.findByRole('button', { name: `Collect ${amount} with Pey` }))
+    expect(await screen.findByRole('heading', { name: 'Collect payment' })).toBeInTheDocument()
+    forceDriverPaid()
+    await screen.findByRole('heading', { name: 'Payment received' }, { timeout: 5000 })
+
+    const requests = recordRequests()
+    await userEvent.click(screen.getByRole('button', { name: 'Mark as delivered' }))
+    expect(await screen.findByRole('heading', { name: 'Delivered!' })).toBeInTheDocument()
+    // Longer than the 2 s collect poll: a leftover poll would have fired by now.
+    await new Promise((resolve) => setTimeout(resolve, 2600))
+    requests.stop()
+    const deliver = requests.seen.findIndex((entry) => entry.endsWith('/deliver'))
+    expect(deliver).toBeGreaterThanOrEqual(0)
+    expect(requests.seen.slice(deliver).filter((entry) => entry.includes('/collect'))).toEqual([])
+  }, 20000)
+})
+
+describe('driver location (P1.6)', () => {
+  function mockGeolocation() {
+    const watchers: ((position: GeolocationPosition) => void)[] = []
+    const clearWatch = vi.fn()
+    const watchPosition = vi.fn((success: (position: GeolocationPosition) => void) => {
+      watchers.push(success)
+      return 7
+    })
+    Object.defineProperty(navigator, 'geolocation', {
+      value: { watchPosition, clearWatch },
+      configurable: true,
+    })
+    const fix = (latitude: number, longitude: number) =>
+      watchers.at(-1)?.({ coords: { latitude, longitude } } as GeolocationPosition)
+    return { watchPosition, clearWatch, fix }
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'geolocation')
+  })
+
+  it('sends one PUT /driver/location per 30 s while online, with the body Flask expects', async () => {
+    const geo = mockGeolocation()
+    signInAs('driver')
+    const requests = recordRequests()
+    let body: unknown = null
+    server.events.on('request:start', async ({ request }) => {
+      if (request.method === 'PUT' && request.url.endsWith('/driver/location')) {
+        body = await request.clone().json()
+      }
+    })
+    renderHook(() => useDriverLocation(true))
+    expect(geo.watchPosition).toHaveBeenCalledTimes(1)
+    geo.fix(32.5, -117.01)
+    geo.fix(32.6, -117.02) // inside the throttle window: not sent
+    await waitFor(() => expect(requests.seen).toContain('PUT /api/driver/location'))
+    expect(requests.seen.filter((entry) => entry.includes('/driver/location'))).toHaveLength(1)
+    await waitFor(() => expect(body).toEqual({ lat: 32.5, lng: -117.01 }))
+    requests.stop()
+  })
+
+  it('stops watching when the driver goes offline or leaves', () => {
+    const geo = mockGeolocation()
+    signInAs('driver')
+    const { rerender, unmount } = renderHook(({ online }) => useDriverLocation(online), {
+      initialProps: { online: true },
+    })
+    expect(geo.watchPosition).toHaveBeenCalledTimes(1)
+    rerender({ online: false })
+    expect(geo.clearWatch).toHaveBeenCalledWith(7)
+    rerender({ online: true })
+    expect(geo.watchPosition).toHaveBeenCalledTimes(2)
+    unmount()
+    expect(geo.clearWatch).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not watch while offline', () => {
+    const geo = mockGeolocation()
+    renderHook(() => useDriverLocation(false))
+    expect(geo.watchPosition).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing and shows nothing when the device has no geolocation', async () => {
+    Object.defineProperty(navigator, 'geolocation', { value: undefined, configurable: true })
+    signInAs('driver')
+    const requests = recordRequests()
+    renderHook(() => useDriverLocation(true))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    requests.stop()
+    expect(requests.seen.filter((entry) => entry.includes('/driver/location'))).toEqual([])
+  })
+
+  it('starts the watch when the driver goes online from the app', async () => {
+    const geo = mockGeolocation()
+    await goOnline()
+    await waitFor(() => expect(geo.watchPosition).toHaveBeenCalled())
+  })
+
+  it('the mock rejects invalid coordinates like Flask', async () => {
+    signInAs('driver')
+    const { api } = await import('../../lib/api/endpoints')
+    await expect(api.setDriverLocation(91, 0)).rejects.toMatchObject({
+      errorCode: 'VALIDATION_ERROR',
+    })
+    await expect(api.setDriverLocation(Number.NaN, 0)).rejects.toMatchObject({
+      errorCode: 'VALIDATION_ERROR',
+    })
+    await expect(api.setDriverLocation(10, 20)).resolves.toEqual({ updated: true })
   })
 })

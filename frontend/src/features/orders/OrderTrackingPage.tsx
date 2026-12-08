@@ -24,6 +24,7 @@ import { clearPendingOrder, readPendingOrder } from '../checkout/pendingOrder'
 import { apiErrorMessage } from '../shared/helpers'
 import { useMoney, useStoreInfo } from '../shared/queries'
 import { StatusBadge } from '../shared/StatusBadge'
+import { isWalletOrder } from './wallet'
 import './OrderTrackingPage.css'
 
 const STEPS: { status: OrderStatus; icon: LucideIcon }[] = [
@@ -172,9 +173,7 @@ function Hero({ order, language }: { order: OrderDetail; language: 'en' | 'es' }
 function WalletReceived({ order }: { order: OrderDetail }) {
   const { t } = useTranslation()
   const money = useMoney()
-  if (order.paymentStatus !== 'paid' || order.channel !== 'whatsapp' || !order.paymentLabel) {
-    return null
-  }
+  if (order.paymentStatus !== 'paid' || !isWalletOrder(order)) return null
   return (
     <p className="fs-tracking__wallet" role="status">
       <Check size={16} aria-hidden="true" />

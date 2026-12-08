@@ -1,11 +1,14 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
+import { api } from '../lib/api/endpoints'
+import { ok } from '../mocks/adminHandlers'
 import { db } from '../mocks/db'
 import type { MockOrder } from '../mocks/db'
 import { pushOrder } from '../mocks/staffState'
 import { currentPath, renderApp, signInAs } from '../test/render'
-import { setupMockApi } from '../test/msw'
+import { server, setupMockApi } from '../test/msw'
 import { readableUrl } from './admin/TableQrPage'
 
 setupMockApi()
@@ -30,6 +33,23 @@ function seedOrder(options: { paid: boolean; wallet: boolean; userId?: number })
   }
   db.saveOrders(orders)
   return order
+}
+
+/** Serve the order with some fields changed (the mock cannot produce every payment state). */
+async function overrideOrder(id: number, patch: Record<string, unknown>) {
+  const real = await api.order(id, 'en')
+  server.use(http.get('*/api/orders/:id', () => ok({ ...real, ...patch })))
+}
+
+function countOrderReads() {
+  let reads = 0
+  const count = ({ request }: { request: Request }) => {
+    if (request.method === 'GET' && new URL(request.url).pathname.startsWith('/api/orders/')) {
+      reads += 1
+    }
+  }
+  server.events.on('request:start', count)
+  return { reads: () => reads, stop: () => server.events.removeListener('request:start', count) }
 }
 
 describe('table QR tents (W1)', () => {
@@ -76,6 +96,7 @@ describe('payment received (W5)', () => {
     expect(within(receipt).getByText('Wallet')).toBeInTheDocument()
     expect(within(receipt).getByText('@ana')).toBeInTheDocument()
     expect(within(receipt).getByText('Paid')).toBeInTheDocument()
+    expect(within(receipt).getByText('When')).toBeInTheDocument() // from paidAt
     expect(screen.getAllByText(new RegExp(`\\$${order.quote.total}`)).length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: 'Back to WhatsApp' })).toHaveAttribute(
       'href',
@@ -86,6 +107,53 @@ describe('payment received (W5)', () => {
       `/orders/${order.id}`,
     )
   })
+
+  it('leaves the time out when the API sends no paidAt', async () => {
+    signInAs('customer')
+    const order = seedOrder({ paid: true, wallet: true })
+    await overrideOrder(order.id, { paidAt: null })
+    renderApp(`/pay/done?order=${order.id}`)
+    const receipt = await screen.findByRole('region', { name: 'Payment receipt' })
+    expect(within(receipt).getByText('Paid with')).toBeInTheDocument()
+    expect(within(receipt).queryByText('When')).toBeNull()
+  })
+
+  it('shows a neutral state with a link to the order when it is not a wallet order', async () => {
+    signInAs('customer')
+    const order = seedOrder({ paid: true, wallet: false })
+    renderApp(`/pay/done?order=${order.id}`)
+    expect(await screen.findByRole('heading', { name: 'Nothing to confirm here' })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: 'Payment received' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Payment receipt' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Track my order' })).toHaveAttribute(
+      'href',
+      `/orders/${order.id}`,
+    )
+  })
+
+  it.each([
+    ['failed', { paymentStatus: 'failed' }, "Payment didn't go through"],
+    ['refunded', { paymentStatus: 'refunded' }, 'Payment refunded'],
+    ['cancelled', { status: 'cancelled' }, 'Order cancelled'],
+  ])(
+    'shows a terminal message for a %s order and stops polling',
+    async (_name, patch, title) => {
+      signInAs('customer')
+      const order = seedOrder({ paid: false, wallet: true })
+      await overrideOrder(order.id, patch)
+      const counter = countOrderReads()
+      renderApp(`/pay/done?order=${order.id}`)
+      expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Waiting for your payment' })).toBeNull()
+      expect(screen.getByRole('link', { name: 'Track my order' })).toBeInTheDocument()
+      const afterFirst = counter.reads()
+      // Longer than the 2 s pending poll: a poll would have fired by now.
+      await new Promise((resolve) => setTimeout(resolve, 2500))
+      counter.stop()
+      expect(counter.reads()).toBe(afterFirst)
+    },
+    15000,
+  )
 
   it('waits while unpaid and flips once the payment lands', async () => {
     signInAs('customer')

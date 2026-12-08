@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
 import { useCartStore } from '../features/cart/cartStore'
+import { setDemoModeForTests } from '../lib/demoMode'
 import i18n from '../lib/i18n'
 
 // Newer Node versions ship an experimental global `localStorage` that shadows jsdom's and is
@@ -36,8 +37,13 @@ for (const target of [window, globalThis]) {
   Object.defineProperty(target, 'sessionStorage', { value: session, configurable: true })
 }
 
+// Tests run against the mock API, so the mock-only screens (S2-S4, A11, W1) are on by default.
+// `isDemoMode()` is decided once per boot; a test that needs it off calls setDemoModeForTests(false).
+setDemoModeForTests(true)
+
 afterEach(async () => {
   cleanup()
+  setDemoModeForTests(true)
   storage.clear()
   session.clear()
   useCartStore.setState({ items: [], promoCode: '', fulfillmentType: 'pickup' })

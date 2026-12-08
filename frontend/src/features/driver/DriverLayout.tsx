@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router-dom'
-import { Clock, Home, Package, TabBar, User } from '../../design-system'
+import { Clock, EmptyState, Home, Package, TabBar, User } from '../../design-system'
+import { isDeliveriesDisabled, useDriverMe } from './queries'
+import { useDriverLocation } from './useDriverLocation'
 import './driver.css'
 
 /** Screens that show the bottom tab bar; the delivery flow screens are full-screen. */
@@ -11,6 +13,20 @@ export function DriverLayout() {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const showTabs = TAB_PATHS.includes(pathname.replace(/\/$/, '') || '/driver')
+  // Shares the query with the home screen. A 404 means the API has no driver routes yet.
+  const me = useDriverMe()
+  const disabled = isDeliveriesDisabled(me.error)
+  useDriverLocation(me.data?.online === true)
+
+  if (disabled) {
+    return (
+      <div className="fs-driver">
+        <div className="fs-driver__screen">
+          <EmptyState title={t('driver.disabled.title')} description={t('driver.disabled.body')} />
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="fs-driver">

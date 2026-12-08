@@ -18,6 +18,7 @@ import {
 } from '../../design-system'
 import type { AdminSidebarGroup } from '../../design-system'
 import { initialsOf } from '../../lib/auth'
+import { isDemoMode } from '../../lib/demoMode'
 import type { Role } from '../../lib/auth'
 import { AppearanceControls } from '../components/AppearanceControls'
 import { useKitchenBoard } from '../../features/kitchen/KitchenPage'
@@ -29,6 +30,7 @@ function buildGroups(
   role: Role,
   t: (key: string) => string,
   kitchenCount: number,
+  demo: boolean,
 ): AdminSidebarGroup[] {
   const kitchen = {
     to: '/kitchen',
@@ -42,8 +44,13 @@ function buildGroups(
     title: t('admin.groups.service'),
     items: [
       { to: '/kitchen/display', label: t('admin.items.kitchenDisplay'), icon: Utensils },
-      { to: '/staff/pos', label: t('admin.items.pos'), icon: Receipt },
-      { to: '/staff/floor', label: t('admin.items.floor'), icon: Users },
+      // POS and floor map exist only in the mock API.
+      ...(demo
+        ? [
+            { to: '/staff/pos', label: t('admin.items.pos'), icon: Receipt },
+            { to: '/staff/floor', label: t('admin.items.floor'), icon: Users },
+          ]
+        : []),
     ],
   }
 
@@ -67,7 +74,7 @@ function buildGroups(
       title: t('admin.groups.overview'),
       items: [
         { to: '/admin', label: t('admin.items.dashboard'), icon: Grid },
-        { to: '/admin/shift', label: t('admin.items.shift'), icon: Clock },
+        ...(demo ? [{ to: '/admin/shift', label: t('admin.items.shift'), icon: Clock }] : []),
         { to: '/admin/orders', label: t('admin.items.orders'), icon: Receipt },
         kitchen,
         { to: '/', label: t('admin.items.store'), icon: Home },
@@ -87,8 +94,12 @@ function buildGroups(
       items: [
         { to: '/admin/customers', label: t('admin.items.customers'), icon: Users },
         { to: '/admin/promo-codes', label: t('admin.items.promos'), icon: TicketPercent },
-        { to: '/admin/whatsapp', label: t('admin.items.whatsapp'), icon: MessageCircle },
-        { to: '/admin/tables/qr', label: t('admin.items.tableQr'), icon: Grid },
+        ...(demo
+          ? [
+              { to: '/admin/whatsapp', label: t('admin.items.whatsapp'), icon: MessageCircle },
+              { to: '/admin/tables/qr', label: t('admin.items.tableQr'), icon: Grid },
+            ]
+          : []),
         { to: '/admin/reports', label: t('admin.items.reports'), icon: Chart },
       ],
     },
@@ -107,7 +118,7 @@ export function AdminLayout() {
   return (
     <div className="fs-admin-shell">
       <AdminSidebar
-        groups={buildGroups(role, t, kitchenCount)}
+        groups={buildGroups(role, t, kitchenCount, isDemoMode())}
         comingSoonLabel={t('common.comingSoon')}
         user={{
           initials: initialsOf(user),

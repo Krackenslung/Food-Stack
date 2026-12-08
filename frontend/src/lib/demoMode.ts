@@ -27,3 +27,20 @@ export function shouldMock(): boolean {
   if (env === 'false') return false
   return import.meta.env.DEV
 }
+
+let bootDecision: boolean | null = null
+
+/**
+ * Whether the mock API (MSW) is running. Decided once, the first time it is asked (main.tsx asks
+ * through `enableMocking` before rendering), so the UI always matches whether the worker started.
+ * Screens whose endpoints exist only in the mocks check this and are hidden when it is false.
+ */
+export function isDemoMode(): boolean {
+  if (bootDecision === null) bootDecision = shouldMock()
+  return bootDecision
+}
+
+/** Test hook: force the boot decision (`null` re-reads the flags on the next call). */
+export function setDemoModeForTests(value: boolean | null): void {
+  bootDecision = value
+}

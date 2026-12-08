@@ -1,7 +1,8 @@
 /**
- * Mock of the Driver App D1-D8 endpoints (`/driver/*`). Mock-contract only: they do not exist in
- * Flask yet (Lot 7). Drivers are salaried, so no payload carries pay of any kind. The amount in a
- * pay-on-delivery payload is the order total from the mock quote.
+ * Mock of the Driver App D1-D8 endpoints (`/driver/*`). Flask serves them since Lot 7, only
+ * with DELIVERY_DISPATCH_ENABLED=1; pay on delivery stays mock-only. Drivers are salaried, so no
+ * payload carries pay of any kind. The amount in a pay-on-delivery payload is the order total
+ * from the mock quote.
  */
 import { http } from 'msw'
 import type {
@@ -218,6 +219,26 @@ export const driverHandlers = [
     }
     db.saveDriver(driver)
     return ok(toState(driver))
+  }),
+
+  // Mirrors Flask's delivery_service.update_location: finite numbers inside the valid ranges.
+  http.put(route('/driver/location'), async ({ request }) => {
+    const access = guard(DRIVER)
+    if (access.error) return access.error
+    const body = (await request.json().catch(() => ({}))) as { lat?: unknown; lng?: unknown }
+    const { lat, lng } = body
+    if (
+      typeof lat !== 'number' ||
+      typeof lng !== 'number' ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      Math.abs(lat) > 90 ||
+      Math.abs(lng) > 180
+    ) {
+      return fail('lat and lng must be valid coordinates.', 'VALIDATION_ERROR', 422)
+    }
+    ensureDriver()
+    return ok({ updated: true })
   }),
 
   http.get(route('/driver/assignment'), ({ request }) => {

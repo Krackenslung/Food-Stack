@@ -26,7 +26,7 @@ import { initialsOfName } from '../admin/shift'
 import { formatClock, isPayOnDelivery, toggleChecked } from './driver'
 import { DriverMap } from './DriverMap'
 import { DriverError, DriverHeader, DriverLoading } from './parts'
-import { useAssignment, useDriverMe } from './queries'
+import { settleFinishedDelivery, useAssignment, useDriverMe } from './queries'
 
 /** Money from the API payload, with the payload's own currency (never assumed). */
 function useAssignmentMoney() {
@@ -300,7 +300,7 @@ export function DeliverPage() {
     onSuccess: () => {
       // Navigate first: refreshing the queries hands the driver the next assignment.
       navigate('/driver/done')
-      void queryClient.invalidateQueries({ queryKey: ['driver'] })
+      void settleFinishedDelivery(queryClient)
     },
     onError: (failure) => toast.show(apiErrorMessage(failure, t)),
   })

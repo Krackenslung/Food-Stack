@@ -527,6 +527,10 @@
     "km": "{{value}} km",
     "hours": "{{count}} h",
     "emptyRecent": "Aún no hay entregas",
+    "disabled": {
+      "title": "Las entregas aún no están activadas",
+      "body": "El servicio de entregas todavía no está activo en este restaurante. Vuelve a intentarlo pronto."
+    },
     "tabs": {
       "label": "Navegación del repartidor",
       "home": "Inicio",
@@ -1577,6 +1581,14 @@
     "pendingTitle": "Esperando tu pago",
     "pendingBody": "Pedido #{{number}} · {{total}}. Esta página se actualiza sola en cuanto llegue el pago.",
     "invalid": "No encontramos ese pedido.",
+    "neutralTitle": "Aquí no hay nada que confirmar",
+    "neutralBody": "El pedido #{{number}} no se pagó con una cartera digital. Puedes seguirlo desde la página de tu pedido.",
+    "failedTitle": "El pago no se pudo completar",
+    "failedBody": "Pedido #{{number}} · {{total}}. No se cobró nada. Puedes intentarlo de nuevo desde WhatsApp.",
+    "refundedTitle": "Pago reembolsado",
+    "refundedBody": "Pedido #{{number}} · {{total}}. Tu dinero ya va de regreso.",
+    "cancelledTitle": "Pedido cancelado",
+    "cancelledBody": "El pedido #{{number}} se canceló, así que no hay ningún pago que confirmar.",
     "myOrders": "Mis pedidos"
   }
 }

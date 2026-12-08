@@ -527,6 +527,10 @@
     "km": "{{value}} km",
     "hours": "{{count}}h",
     "emptyRecent": "No deliveries yet",
+    "disabled": {
+      "title": "Deliveries aren't enabled yet",
+      "body": "The delivery service isn't turned on for this restaurant. Check back soon."
+    },
     "tabs": {
       "label": "Driver navigation",
       "home": "Home",
@@ -1577,6 +1581,14 @@
     "pendingTitle": "Waiting for your payment",
     "pendingBody": "Order #{{number}} · {{total}}. This page updates by itself as soon as the payment arrives.",
     "invalid": "We couldn't find that order.",
+    "neutralTitle": "Nothing to confirm here",
+    "neutralBody": "Order #{{number}} wasn't paid with a wallet. You can follow it from your order page.",
+    "failedTitle": "Payment didn't go through",
+    "failedBody": "Order #{{number}} · {{total}}. No money was taken. You can try again from WhatsApp.",
+    "refundedTitle": "Payment refunded",
+    "refundedBody": "Order #{{number}} · {{total}}. The money is on its way back to you.",
+    "cancelledTitle": "Order cancelled",
+    "cancelledBody": "Order #{{number}} was cancelled, so there is no payment to confirm.",
     "myOrders": "My orders"
   }
 }

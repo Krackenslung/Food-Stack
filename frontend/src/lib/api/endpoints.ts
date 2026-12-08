@@ -261,11 +261,15 @@ export const api = {
       body: { decision },
     }),
 
-  // ---- Driver App D1-D8 (mock-contract only: not in Flask) ----
+  // ---- Driver App D1-D8 (Flask serves /driver/* only with DELIVERY_DISPATCH_ENABLED=1) ----
   driverMe: () => request<DriverState>('/driver/me'),
 
   setDriverOnline: (online: boolean) =>
     request<DriverState>('/driver/online', { method: 'PUT', body: { online } }),
+
+  /** Device position of an online driver; Flask ranks riders by a fresh location. */
+  setDriverLocation: (lat: number, lng: number) =>
+    request<{ updated: boolean }>('/driver/location', { method: 'PUT', body: { lat, lng } }),
 
   // The API never answers `data: null` (the client would hand back the envelope), so the nullable
   // payloads are wrapped in an object.
