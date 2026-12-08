@@ -1,6 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
+import { quoteCart } from '../../mocks/pricing'
+import { server } from '../../test/msw'
 import { setupMockApi } from '../../test/msw'
 import { currentPath, renderApp, signInAs } from '../../test/render'
 import type { FloorTable, KitchenTicket } from '../../lib/api/types'
@@ -160,12 +163,12 @@ describe('point of sale (S2)', () => {
     expect(charge).toBeDisabled()
     expect(screen.queryByRole('button', { name: /discount|note for kitchen/i })).toBeNull()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Add Fries' }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Fries/ }))
     const ready = await screen.findByRole('button', { name: /^Charge \$/ })
     await waitFor(() => expect(ready).toBeEnabled())
 
     // Sold-out products are disabled tiles.
-    expect(await screen.findByRole('button', { name: 'Add Cheese Bites' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: /^Cheese Bites/ })).toBeDisabled()
 
     await userEvent.click(ready)
     expect(await screen.findByText(/charged/)).toBeInTheDocument()
@@ -180,12 +183,122 @@ describe('point of sale (S2)', () => {
   })
 })
 
+type QuoteBody = { items: { productId: number; quantity: number }[] }
+
+/** Holds every POST /cart/quote until the test releases it, so responses can arrive in any order. */
+function gateQuotes() {
+  const pending: { body: QuoteBody; release: (mode?: 'ok' | 'error') => void }[] = []
+  server.use(
+    http.post('*/api/cart/quote', async ({ request }) => {
+      const body = (await request.json()) as QuoteBody
+      const mode = await new Promise<'ok' | 'error'>((resolve) => {
+        pending.push({ body, release: (m = 'ok') => resolve(m) })
+      })
+      if (mode === 'error') {
+        return HttpResponse.json(
+          { status: 1, errorMessage: 'boom', errorCode: 'INTERNAL_ERROR' },
+          { status: 500 },
+        )
+      }
+      const quote = quoteCart(
+        body.items.map((item) => ({ ...item, ingredients: [] })),
+        'pickup',
+        undefined,
+        false,
+      )
+      return HttpResponse.json({ status: 0, data: quote })
+    }),
+  )
+  return pending
+}
+
+describe('point of sale quote binding (S2)', () => {
+  const chargeButton = () => screen.getByRole('button', { name: /^Charge/ })
+  const total = () => {
+    const dd = screen.getByText('Total').closest('div')
+    return dd?.querySelector('dd')?.textContent
+  }
+
+  it('disables Charge and hides the old amount while the new quote is pending', async () => {
+    signInAs('staff')
+    const pending = gateQuotes()
+    renderApp('/staff/pos')
+    await userEvent.click(await screen.findByRole('button', { name: /^Fries/ }))
+    await waitFor(() => expect(pending).toHaveLength(1))
+    pending[0].release()
+    const first = await screen.findByRole('button', { name: /^Charge \$/ })
+    await waitFor(() => expect(first).toBeEnabled())
+    const oldLabel = first.textContent
+
+    await userEvent.click(screen.getByRole('button', { name: /^Chicken Burrito/ }))
+    await waitFor(() => expect(pending).toHaveLength(2))
+    expect(chargeButton()).toBeDisabled()
+    expect(chargeButton().textContent).not.toContain('$')
+    expect(total()).toBe('–')
+
+    pending[1].release()
+    const next = await screen.findByRole('button', { name: /^Charge \$/ })
+    await waitFor(() => expect(next).toBeEnabled())
+    expect(next.textContent).not.toBe(oldLabel)
+  })
+
+  it('ignores late responses and charges exactly the last basket', async () => {
+    signInAs('staff')
+    const pending = gateQuotes()
+    renderApp('/staff/pos')
+    await userEvent.click(await screen.findByRole('button', { name: /^Fries/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Chicken Burrito/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /^Chicken Burrito/ }))
+    await waitFor(() => expect(pending).toHaveLength(3))
+    const last = pending[2].body.items.map(({ productId, quantity }) => ({ productId, quantity }))
+    expect(last.map((item) => item.quantity).sort()).toEqual([1, 2])
+
+    // Newest first, then the older ones arrive late.
+    pending[2].release()
+    const ready = await screen.findByRole('button', { name: /^Charge \$/ })
+    await waitFor(() => expect(ready).toBeEnabled())
+    const label = ready.textContent
+    const shownTotal = total()
+    pending[0].release()
+    pending[1].release()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(chargeButton().textContent).toBe(label)
+    expect(total()).toBe(shownTotal)
+
+    let charged: unknown
+    server.use(
+      http.post('*/api/staff/pos/charge', async ({ request }) => {
+        charged = await request.json()
+        return HttpResponse.json({
+          status: 0,
+          data: { orderId: 99, orderNumber: 'FS-99', total: '9.99' },
+        })
+      }),
+    )
+    await userEvent.click(chargeButton())
+    await waitFor(() => expect(charged).toBeDefined())
+    expect(charged).toEqual({ items: last, method: 'cash' })
+  })
+
+  it('keeps Charge disabled when the quote fails', async () => {
+    signInAs('staff')
+    const pending = gateQuotes()
+    renderApp('/staff/pos')
+    await userEvent.click(await screen.findByRole('button', { name: /^Fries/ }))
+    await waitFor(() => expect(pending).toHaveLength(1))
+    pending[0].release('error')
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(chargeButton()).toBeDisabled()
+    expect(total()).toBe('–')
+  })
+})
+
 describe('floor (S3)', () => {
   it('lists the seeded tables with distinct totals', async () => {
     signInAs('staff')
     renderApp('/staff/floor')
     expect(await screen.findByRole('heading', { name: 'Floor', level: 1 })).toBeInTheDocument()
-    const cards = await screen.findAllByRole('button', { name: /^Table T\d+,/ })
+    const cards = await screen.findAllByRole('button', { name: /^T\d+ / })
     expect(cards.length).toBe(8) // main dining zone
     const totals = cards
       .map((card) => card.textContent?.match(/\$\d+\.\d{2}/)?.[0])
@@ -198,7 +311,7 @@ describe('floor (S3)', () => {
   it('seats a free table and sends a new round to the kitchen', async () => {
     signInAs('staff')
     renderApp('/staff/floor')
-    await userEvent.click(await screen.findByRole('button', { name: /^Table T1, Free/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /^T1.*Seat guests/ }))
     await userEvent.click(await screen.findByRole('button', { name: 'Seat guests' }))
     expect(await screen.findByText('No items in this round.')).toBeInTheDocument()
 
@@ -212,7 +325,7 @@ describe('floor (S3)', () => {
   it('shows the T7 detail without a split bill option', async () => {
     signInAs('staff')
     renderApp('/staff/floor')
-    await userEvent.click(await screen.findByRole('button', { name: /^Table T7,/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /^T7/ }))
     expect(await screen.findByText('Sent to kitchen')).toBeInTheDocument()
     expect(screen.getByText('Table total')).toBeInTheDocument()
     expect(screen.queryByText(/split bill/i)).toBeNull()

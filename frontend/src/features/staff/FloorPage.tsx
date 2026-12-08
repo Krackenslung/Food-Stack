@@ -196,16 +196,7 @@ function TableCard({
     .join(' ')
 
   return (
-    <button
-      type="button"
-      className={classes}
-      aria-pressed={selected}
-      aria-label={t('floor.tableAria', {
-        table: table.label,
-        state: t(`floor.states.${table.state}`),
-      })}
-      onClick={onSelect}
-    >
+    <button type="button" className={classes} aria-pressed={selected} onClick={onSelect}>
       <span className="fs-floor__table-head">
         <b>{table.label}</b>
         <span>

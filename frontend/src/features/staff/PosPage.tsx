@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLanguage } from '../../app/providers/LanguageProvider'
@@ -24,6 +24,15 @@ import { changeQuantity, itemCount, toItems } from './staff'
 import type { OrderQuantities } from './staff'
 import './PosPage.css'
 
+type PosItem = ReturnType<typeof toItems>[number]
+
+/** Stable identity of a basket: same products and quantities give the same key. */
+const basketKeyOf = (items: PosItem[]) =>
+  items
+    .map((item) => `${item.productId}x${item.quantity}`)
+    .sort()
+    .join(',')
+
 const soldOut = (product: MenuProduct) => product.stock === 0 || !product.isAvailable
 
 /** S2: point of sale. Always pickup; prices and totals come from the server quote. */
@@ -40,16 +49,18 @@ export function PosPage() {
   const [method, setMethod] = useState<PosPaymentMethod>('cash')
 
   const items = toItems(order)
+  const basketKey = basketKeyOf(items)
   const products = (menu.data ?? []).flatMap((section) => section.products)
+  // The quote is keyed by the exact basket: a response for any other basket can never become
+  // the current one, and nothing is carried over while the new quote is loading.
   const quote = useQuery({
-    queryKey: ['pos-quote', items],
+    queryKey: ['pos-quote', basketKey],
     queryFn: () =>
       api.quote({
         items: items.map((item) => ({ ...item, ingredients: [] })),
         fulfillmentType: 'pickup',
       }),
     enabled: items.length > 0,
-    placeholderData: keepPreviousData,
     retry: false,
   })
   // The public menu hides sold-out products; the 86'd list brings them back as disabled tiles.
@@ -71,11 +82,20 @@ export function PosPage() {
     void queryClient.invalidateQueries({ queryKey: ['floor'] })
   }
 
+  // Usable only when it was computed for exactly the basket on screen and is not refetching.
+  const usableQuote =
+    items.length > 0 && quote.isSuccess && !quote.isPlaceholderData && !quote.isFetching
+      ? quote.data
+      : undefined
+
   const charge = useMutation({
-    mutationFn: () => api.posCharge({ items, method }),
-    onSuccess: (result) => {
+    mutationFn: (snapshot: { items: PosItem[]; method: PosPaymentMethod }) =>
+      api.posCharge(snapshot),
+    onSuccess: (result, snapshot) => {
       toast.show(t('pos.charged', { number: result.orderNumber, total: money(result.total) }))
-      setOrder({})
+      // Keep anything added while the charge was in flight.
+      const charged = basketKeyOf(snapshot.items)
+      setOrder((current) => (basketKeyOf(toItems(current)) === charged ? {} : current))
       refresh()
     },
     onError: (failure) => toast.show(apiErrorMessage(failure, t)),
@@ -116,7 +136,7 @@ export function PosPage() {
     ),
   ].filter((product) => !query || product.name.toLowerCase().includes(query))
 
-  const canCharge = items.length > 0 && !charge.isPending && !!quote.data && !quote.isError
+  const canCharge = !!usableQuote && !charge.isPending
 
   return (
     <div className="fs-pos">
@@ -218,7 +238,6 @@ export function PosPage() {
                       .filter(Boolean)
                       .join(' ')}
                     disabled={out}
-                    aria-label={t('pos.addNamed', { name: product.name })}
                     onClick={() => setOrder((current) => changeQuantity(current, product.id, 1))}
                   >
                     <img src={product.image} alt="" loading="lazy" />
@@ -266,7 +285,7 @@ export function PosPage() {
           <ul className="fs-pos__lines">
             {items.map((item) => {
               const product = products.find((p) => p.id === item.productId)
-              const line = quote.data?.lines.find((l) => l.productId === item.productId)
+              const line = usableQuote?.lines.find((l) => l.productId === item.productId)
               return (
                 <li key={item.productId}>
                   <Stepper
@@ -282,7 +301,7 @@ export function PosPage() {
                     }
                   />
                   <span className="fs-pos__line-name">{product?.name}</span>
-                  <b>{line ? money(line.lineTotal) : ''}</b>
+                  <b>{line ? money(line.lineTotal) : '–'}</b>
                 </li>
               )
             })}
@@ -300,19 +319,19 @@ export function PosPage() {
         <dl className="fs-pos__totals">
           <div>
             <dt>{t('pos.subtotal')}</dt>
-            <dd>{quote.data && items.length > 0 ? money(quote.data.subtotal) : '–'}</dd>
+            <dd>{usableQuote ? money(usableQuote.subtotal) : '–'}</dd>
           </div>
           <div>
             <dt>{t('pos.serviceFee')}</dt>
-            <dd>{quote.data && items.length > 0 ? money(quote.data.serviceFee) : '–'}</dd>
+            <dd>{usableQuote ? money(usableQuote.serviceFee) : '–'}</dd>
           </div>
           <div>
             <dt>{t('pos.tax')}</dt>
-            <dd>{quote.data && items.length > 0 ? money(quote.data.tax) : '–'}</dd>
+            <dd>{usableQuote ? money(usableQuote.tax) : '–'}</dd>
           </div>
           <div className="fs-pos__total">
             <dt>{t('pos.total')}</dt>
-            <dd>{quote.data && items.length > 0 ? money(quote.data.total) : '–'}</dd>
+            <dd>{usableQuote ? money(usableQuote.total) : '–'}</dd>
           </div>
         </dl>
 
@@ -331,11 +350,11 @@ export function PosPage() {
           size="L"
           icon={ArrowRight}
           disabled={!canCharge}
-          onClick={() => charge.mutate()}
+          onClick={() => charge.mutate({ items, method })}
           className="fs-pos__charge"
         >
-          {quote.data && items.length > 0
-            ? t('pos.chargeAmount', { total: money(quote.data.total) })
+          {usableQuote
+            ? t('pos.chargeAmount', { total: money(usableQuote.total) })
             : t('pos.charge')}
         </Button>
         {items.length > 0 && (
