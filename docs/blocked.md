@@ -1,0 +1,24 @@
+# Blocked items (batch from update.md)
+
+Nothing here was decided by the agents. Each row says what is blocked, why, and what unblocks it.
+
+## From update.md (blocked before the run)
+
+| Item | Why it is blocked | What unblocks it |
+|---|---|---|
+| Pey: migration 012, adapter, `codi` in checkout, webhook hostname | Ask-first (state and payment rules); `CLAUDE.md` forbids writing 012 | Jesús approves 012 and `codi` |
+| MXN vs USD for Pey and pay-on-delivery | Ask-first (currency rules) | Decision |
+| Real pay-on-delivery: new payment method, real CoDi QR and collect endpoints | Ask-first (payment state). Lot 2 builds D4b/D7/D8 on MSW only | After the two items above |
+| WhatsApp Business API, real templates, `Orders` columns for channel and wallet | New integration, secrets, schema change on `Orders` | Decision that the bot is in scope, plus approval |
+| Real tables entity, dine-in order marker, real S1–S4 endpoints | New columns/enum on `Orders` (ask-first) | Approval of the schema |
+| Separate cook/cashier/server/manager roles | Auth and role logic | Decision |
+| CSRF double-submit | Auth and cookie logic | Approval |
+| Ingredient stock deducted by orders | Order logic | Approval |
+| Auto-dispatch when the kitchen sets `preparing` | Order transitions | Approval |
+| Mobile admin layout | Figma has no frame | Design decision |
+| Customer rating of the rider | Ratings are out of scope (presentation-only stats are allowed, per JL) | Decision |
+| Real runs of Stripe, Google, Uber, Pey, WhatsApp, Azure Blob | Needs accounts and authorization | Jesús |
+| PostgreSQL production cutover (CLAUDE.md "Phase 11") | Owned by Jesús | Jesús |
+| Push, PR, merge, deploy | Needs authorization | Jesús |
+
+## Found during the run

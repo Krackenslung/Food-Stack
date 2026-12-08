@@ -11,11 +11,12 @@ TOKEN_DURATION_MINUTES = 60 * 10
 
 
 def generate_token(user_id, role):
+    now = datetime.datetime.now(datetime.UTC)
     payload = {
         "user_id": user_id,
         "role": role,
-        "exp": datetime.datetime.utcnow() + datetime.timedelta(minutes=TOKEN_DURATION_MINUTES),
-        "iat": datetime.datetime.utcnow(),
+        "exp": now + datetime.timedelta(minutes=TOKEN_DURATION_MINUTES),
+        "iat": now,
     }
     return jwt.encode(payload, SECRET_KEY, algorithm="HS256")
 
