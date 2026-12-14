@@ -64,6 +64,10 @@ def place_order():
     customer = make_user()
 
     def place() -> int:
+        # Placing an order consumes stock and nothing gives it back, so a database that has
+        # run the suite a few times would sell out and fail here. Top the product up first.
+        with SqlDeliveryRepository()._tx() as cur:
+            cur.execute("UPDATE Products SET Stock = 1000 WHERE Id = 1")
         order_id = checkout.place_order(
             {
                 "items": [{"productId": 1, "quantity": 1, "ingredients": []}],
