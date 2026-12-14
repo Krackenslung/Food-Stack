@@ -68,7 +68,8 @@ class SqlCatalogRepository(SqlBase):
         rows = self._query(
             "SELECT Id, Code, Status, Percent_Off, Amount_Off, Min_Subtotal, First_Order_Only, "
             "Max_Redemptions, Times_Redeemed, Starts_At, Expires_At "
-            "FROM Promo_Codes WHERE Code = ?",
+            "FROM Promo_Codes WHERE Code = ? "
+            "ORDER BY Status DESC, Id DESC LIMIT 1",  # a live row first
             code,
         )
         if not rows:

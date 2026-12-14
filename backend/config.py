@@ -48,6 +48,17 @@ def _positive_int(env, name, default):
     return value
 
 
+def _hops(env):
+    raw = _text(env, "TRUSTED_PROXY_HOPS", "0")
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ConfigError(f"TRUSTED_PROXY_HOPS must be a whole number, got {raw!r}.") from exc
+    if value < 0 or value > 5:
+        raise ConfigError(f"TRUSTED_PROXY_HOPS must be between 0 and 5, got {raw!r}.")
+    return value
+
+
 def _text(env, name, default=""):
     return (env.get(name) or default).strip()
 
@@ -95,6 +106,10 @@ class Config:
     rate_limit_enabled: bool = True
     rate_limit_auth_per_minute: int = 20
     rate_limit_checkout_per_minute: int = 10
+    # Reverse proxies whose X-Forwarded-For we trust (0 = none; see Security/proxy.py).
+    trusted_proxy_hops: int = 0
+    # CSRF double-submit on cookie-authenticated writes (see Security/csrf.py).
+    csrf_enabled: bool = True
 
     @property
     def is_production(self):
@@ -277,6 +292,8 @@ def load_config(env=None):
         rate_limit_enabled=_text(env, "RATE_LIMIT_ENABLED", "1") != "0",
         rate_limit_auth_per_minute=_positive_int(env, "RATE_LIMIT_AUTH_PER_MINUTE", 20),
         rate_limit_checkout_per_minute=_positive_int(env, "RATE_LIMIT_CHECKOUT_PER_MINUTE", 10),
+        trusted_proxy_hops=_hops(env),
+        csrf_enabled=_text(env, "CSRF_ENABLED", "1") != "0",
         **_pey_config(env),
         **_delivery_config(env, app_env),
     )

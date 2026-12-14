@@ -39,6 +39,22 @@ function safeStorage(): Storage | null {
   }
 }
 
+const CSRF_COOKIE = 'csrf_token'
+const CSRF_HEADER = 'X-CSRF-Token'
+
+/**
+ * Double-submit CSRF token. The API sets the readable `csrf_token` cookie with the session; every
+ * write copies it into a header so the server can tell the request came from this page.
+ */
+export function readCsrfToken(): string | null {
+  if (typeof document === 'undefined') return null
+  for (const part of document.cookie.split(';')) {
+    const [name, ...rest] = part.trim().split('=')
+    if (name === CSRF_COOKIE) return decodeURIComponent(rest.join('='))
+  }
+  return null
+}
+
 export function resolveApiBaseUrl(): string {
   const configured = String(import.meta.env.VITE_API_BASE_URL ?? '').trim()
   const stored = safeStorage()?.getItem(API_BASE_STORAGE_KEY)?.trim()
@@ -75,6 +91,10 @@ export async function request<T = unknown>(path: string, options: RequestOptions
   const { method = 'GET', body, form, signal } = options
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (method !== 'GET') {
+    const csrf = readCsrfToken()
+    if (csrf) headers[CSRF_HEADER] = csrf
+  }
 
   let response: Response
   try {

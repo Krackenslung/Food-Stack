@@ -165,7 +165,10 @@ def test_unknown_ids_answer_404_promo_not_found(api, admin):
         api.put("/api/admin/promo-codes/9", json=promo(), headers=admin),
         api.delete("/api/admin/promo-codes/9", headers=admin),
     ):
-        assert (response.status_code, response.get_json()["errorCode"]) == (404, "PROMO_NOT_FOUND")
+        assert (response.status_code, response.get_json()["errorCode"]) == (
+            404,
+            "ADMIN_PROMO_NOT_FOUND",
+        )
 
 
 def test_delete_is_soft_and_hides_the_row(api, admin, repo):
@@ -175,7 +178,10 @@ def test_delete_is_soft_and_hides_the_row(api, admin, repo):
     assert api.get("/api/admin/promo-codes/1", headers=admin).status_code == 404
     assert api.get("/api/admin/promo-codes", headers=admin).get_json()["data"]["total"] == 0
     assert api.delete("/api/admin/promo-codes/1", headers=admin).status_code == 404
-    # The table's UNIQUE key still holds the deleted code.
+    # Migration 014: only live rows hold a code, so a deleted one can be created again...
+    again = create(api, admin)
+    assert again.status_code == 201 and again.get_json()["data"]["code"] == "SUMMER10"
+    # ...but two live rows still cannot share it.
     assert create(api, admin).get_json()["errorCode"] == "PROMO_CODE_TAKEN"
 
 

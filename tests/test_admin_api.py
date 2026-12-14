@@ -15,7 +15,7 @@ from backend.config import load_config
 from backend.Infrastructure.sql_repositories import SqlUserRepository
 from backend.Security.Auth import generate_token
 from backend.Services.container import build_sql_services
-from tests.conftest import require_scratch
+from tests.conftest import require_scratch, spa_client
 
 DATABASE = os.getenv("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not DATABASE, reason="TEST_DATABASE_URL is not set")
@@ -41,7 +41,7 @@ def api():
     # The checkout clock must be inside opening hours whenever the tests run.
     services.checkout._clock = lambda: datetime(2026, 6, 1, 20, 0, tzinfo=UTC)
     services.admin._clock = lambda: datetime.now(UTC)
-    return create_app(config, services=services).test_client()
+    return spa_client(create_app(config, services=services))
 
 
 def make_user(role="customer"):
@@ -177,7 +177,12 @@ def test_admin_orders_and_dashboard(api):
 
 def test_product_crud_validation_and_soft_delete(api):
     _, admin = make_user("admin")
-    created = api.post("/api/admin/products", json=product_body(), headers=admin)
+    # A name no other run has used, so the search below finds this product however many
+    # "Test Burger" rows earlier runs (or an aborted one) left on the scratch database.
+    unique = f"Test Burger {uuid.uuid4().hex[:8]}"
+    named = product_body()
+    named["translations"]["en"]["name"] = unique
+    created = api.post("/api/admin/products", json=named, headers=admin)
     assert created.status_code == 201, created.json
     product = created.json["data"]
     assert product["sku"].startswith("SKU-") and len(product["ingredients"]) == 1
@@ -200,7 +205,7 @@ def test_product_crud_validation_and_soft_delete(api):
     no_name["translations"]["es"]["name"] = " "
     assert api.post("/api/admin/products", json=no_name, headers=admin).status_code == 422
 
-    listing = api.get("/api/admin/products?q=Test Burger", headers=admin).json["data"]
+    listing = api.get(f"/api/admin/products?q={unique}", headers=admin).json["data"]
     assert product["id"] in [row["id"] for row in listing["items"]]
 
     assert api.delete(f"/api/admin/products/{product['id']}", headers=admin).status_code == 200

@@ -9,7 +9,7 @@ import pytest
 from backend.app_factory import create_app
 from backend.config import load_config
 from backend.Services.container import build_sql_services
-from tests.conftest import require_scratch
+from tests.conftest import require_scratch, spa_client
 
 DATABASE = os.getenv("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not DATABASE, reason="TEST_DATABASE_URL is not set")
@@ -29,7 +29,7 @@ def api():
     open_now = lambda: datetime(2026, 6, 1, 20, 0, tzinfo=UTC)  # noqa: E731  13:00 in Tijuana
     services.checkout._clock = open_now
     services.public._clock = open_now
-    return create_app(config, services=services).test_client()
+    return spa_client(create_app(config, services=services))
 
 
 def signup(api, email=None, password="Sup3rSecret!"):
@@ -148,8 +148,8 @@ def test_my_orders_and_order_detail_are_private_to_the_owner(api):
     )
 
     services = api.application.extensions["foodstack_services"]
-    stranger = create_app(load_config({}), services=services).test_client()
+    stranger = spa_client(create_app(load_config({}), services=services))
     signup(stranger)
     assert stranger.get(f"/api/orders/{order_id}").status_code == 404
-    anonymous = create_app(load_config({}), services=services).test_client()
+    anonymous = spa_client(create_app(load_config({}), services=services))
     assert anonymous.get(f"/api/orders/{order_id}").status_code == 401

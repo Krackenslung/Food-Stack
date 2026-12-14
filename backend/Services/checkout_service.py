@@ -153,7 +153,7 @@ class CheckoutService:
         return {
             "product_id": product.id,
             "unit_price": product.price,
-            "quantity": raw.get("quantity"),
+            "quantity": orders.validate_quantity(raw.get("quantity")),
             "allow_customization": product.allow_customization,
             "ingredients": choices,
             "notes": notes,

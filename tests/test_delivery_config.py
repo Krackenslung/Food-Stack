@@ -104,15 +104,33 @@ def test_the_sql_services_have_no_delivery_when_the_flag_is_off(monkeypatch):
 
 def test_the_migration_runner_copes_with_the_012_gap():
     names = [path.name for path in migration_files()]
-    assert names[0].startswith("000_") and names[-1] == "013_delivery_dispatch.sql"
-    assert not any(name.startswith("012_") for name in names)  # Pey's 012 is not written
+    assert names[0].startswith("000_")
+    assert names[-2:] == ["013_delivery_dispatch.sql", "014_promo_code_reuse.sql"]
+    # Pey's 012 is only a draft (docs/sql/postgres/drafts/): migrate.py, and so the production
+    # cutover, must never find it in migrations/.
+    assert not any(name.startswith("012_") for name in names)
     assert names == sorted(names)
+
+
+def test_the_014_migration_is_idempotent_and_changes_no_data():
+    from pathlib import Path
+
+    file_014 = next(f for f in migration_files() if f.name.startswith("014_"))
+    sql = Path(file_014).read_text(encoding="utf-8")
+    code = " ".join(line for line in sql.splitlines() if not line.startswith("--"))
+    assert "CREATE UNIQUE INDEX IF NOT EXISTS UX_Promo_Codes_Code_Live" in code
+    assert "WHERE Status = 1" in code
+    # The only DROP is the old inline UNIQUE, found by its columns inside a DO block.
+    assert code.upper().count("DROP ") == 1 and "DO $m014$" in code
+    for statement in ("INSERT ", "UPDATE ", "DELETE ", "TRUNCATE "):
+        assert statement not in code.upper()
 
 
 def test_the_013_migration_is_idempotent_and_adds_only_new_tables():
     from pathlib import Path
 
-    sql = (Path(migration_files()[-1])).read_text(encoding="utf-8")
+    file_013 = next(f for f in migration_files() if f.name.startswith("013_"))
+    sql = Path(file_013).read_text(encoding="utf-8")
     assert sql.count("CREATE TABLE IF NOT EXISTS") == 3
     for table in ("Riders", "Deliveries", "Delivery_Events"):
         assert f"CREATE TABLE IF NOT EXISTS {table} " in sql or f"IF NOT EXISTS {table}" in sql

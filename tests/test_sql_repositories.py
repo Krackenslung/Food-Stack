@@ -114,10 +114,17 @@ def test_cancelling_restores_the_stock(stack, user_id):
 
 
 def test_ordering_more_than_the_stock_is_refused(stack, user_id):
-    checkout, *_ = stack
-    with pytest.raises(ConflictError) as error:
-        checkout.place_order(request(1, 10_000), user_id)
-    assert error.value.error_code == "INSUFFICIENT_STOCK"
+    checkout, _payments, _orders, catalog, _gateway = stack
+    before = stock_of(catalog, 1)
+    with catalog._tx() as cur:  # a small stock, so one more than it is inside the quantity cap
+        cur.execute("UPDATE Products SET Stock = 3 WHERE Id = 1")
+    try:
+        with pytest.raises(ConflictError) as error:
+            checkout.place_order(request(1, 4), user_id)
+        assert error.value.error_code == "INSUFFICIENT_STOCK"
+    finally:  # leave the shared scratch database as this test found it
+        with catalog._tx() as cur:
+            cur.execute("UPDATE Products SET Stock = ? WHERE Id = 1", before)
 
 
 def test_a_card_order_waits_for_the_webhook_which_is_idempotent(stack, user_id):

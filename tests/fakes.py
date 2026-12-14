@@ -207,8 +207,8 @@ def make_catalog(repo: MemoryRepo):
 
 
 class MemoryPromoAdmin:
-    """In-memory ``PromoAdminRepository``. Like the table's UNIQUE key, the code check also
-    covers soft-deleted rows."""
+    """In-memory ``PromoAdminRepository``. Like the partial unique index (migration 014), the
+    code check covers live rows only: a deleted code can be created again."""
 
     def __init__(self):
         self.rows: dict[int, PromoRecord] = {}
@@ -227,7 +227,8 @@ class MemoryPromoAdmin:
 
     def promo_code_exists(self, code, exclude_id=None):
         return any(
-            r.code.lower() == code.lower() and r.id != exclude_id for r in self.rows.values()
+            r.status == 1 and r.code.lower() == code.lower() and r.id != exclude_id
+            for r in self.rows.values()
         )
 
     def save_promo(self, promo_id, data):

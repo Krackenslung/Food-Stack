@@ -76,7 +76,8 @@ def register_rate_limits(app, config, limiter: SlidingWindowLimiter | None = Non
         group = route_group(request.path)
         if group is None:
             return None
-        # remote_addr only: the app has no ProxyFix, so X-Forwarded-For is client-controlled.
+        # remote_addr is the real client only when TRUSTED_PROXY_HOPS is set (Security/proxy.py);
+        # otherwise X-Forwarded-For is client-controlled and is never read.
         if not limiter.allow(group, request.remote_addr or "unknown", limits[group]):
             raise RateLimited("Too many requests. Try again in a minute.")
         return None

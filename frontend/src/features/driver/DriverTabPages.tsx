@@ -5,7 +5,7 @@ import { AppearanceControls } from '../../app/components/AppearanceControls'
 import { useAuth } from '../../app/providers/AuthProvider'
 import { useLanguage } from '../../app/providers/LanguageProvider'
 import { useToast } from '../../app/providers/ToastProvider'
-import { Badge, Button, Check, Clock, EmptyState, Package, Star } from '../../design-system'
+import { Badge, Button, Check, Clock, EmptyState, Package } from '../../design-system'
 import type { DriverShiftPeriod } from '../../lib/api/types'
 import { initialsOfName } from '../admin/shift'
 import {
@@ -114,13 +114,6 @@ export function DriverShiftPage() {
             <p className="fs-driver__stat-value">
               {t('driver.hours', { count: data.onlineHours })}
             </p>
-          </div>
-          <div className="fs-driver__stat">
-            <p className="fs-driver__stat-label">
-              <Star size={12} aria-hidden="true" />
-              {t('driver.shift.rating')}
-            </p>
-            <p className="fs-driver__stat-value">{data.rating.toFixed(1)}</p>
           </div>
         </div>
         <section className="fs-driver__summary" aria-label={t('driver.shift.summary')}>

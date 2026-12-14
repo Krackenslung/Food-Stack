@@ -3,16 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { useLanguage } from '../../app/providers/LanguageProvider'
 import { useToast } from '../../app/providers/ToastProvider'
-import {
-  Badge,
-  EmptyState,
-  MapPin,
-  Package,
-  Star,
-  Toggle,
-  Zap,
-  CreditCard,
-} from '../../design-system'
+import { Badge, EmptyState, MapPin, Package, Toggle, Zap, CreditCard } from '../../design-system'
 import { api } from '../../lib/api/endpoints'
 import { useNow } from '../../lib/useNow'
 import { initialsOfName } from '../admin/shift'
@@ -131,13 +122,6 @@ export function DriverHomePage() {
             {t('driver.home.deliveries')}
           </p>
           <p className="fs-driver__stat-value">{state.stats.deliveriesToday}</p>
-        </div>
-        <div className="fs-driver__stat">
-          <p className="fs-driver__stat-label">
-            <Star size={12} aria-hidden="true" />
-            {t('driver.home.rating')}
-          </p>
-          <p className="fs-driver__stat-value">{state.stats.rating.toFixed(1)}</p>
         </div>
       </div>
 

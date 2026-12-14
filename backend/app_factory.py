@@ -6,6 +6,9 @@ from werkzeug.exceptions import HTTPException
 
 from backend.config import Config, load_config
 from backend.errors import AppError, RecordNotFoundException
+from backend.Security.csrf import register_csrf
+from backend.Security.input_guard import register_input_guard
+from backend.Security.proxy import install_proxy_fix
 from backend.Security.rate_limit import SlidingWindowLimiter, register_rate_limits
 from backend.Services.container import Services
 from backend.Services.pey_payment_service import PeyPaymentService
@@ -74,7 +77,9 @@ def register_cors(app, config):
         if config.frontend_origin and origin == config.frontend_origin:
             response.headers["Access-Control-Allow-Origin"] = config.frontend_origin
             response.headers["Access-Control-Allow-Credentials"] = "true"
-            response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+            response.headers["Access-Control-Allow-Headers"] = (
+                "Content-Type, Authorization, X-CSRF-Token"
+            )
             response.headers["Access-Control-Allow-Methods"] = (
                 "GET, POST, PUT, PATCH, DELETE, OPTIONS"
             )
@@ -180,10 +185,13 @@ def create_app(
     if config.pey_enabled and pey_service is not None:
         app.extensions["foodstack_pey"] = pey_service
 
+    install_proxy_fix(app, config.trusted_proxy_hops)
+    register_input_guard(app)  # before the blueprints: it swaps the <int:> converter
     register_blueprints(app, config)
     register_cors(app, config)
     register_security_headers(app)
     register_rate_limits(app, config, rate_limiter)
+    register_csrf(app, config)
     register_error_handlers(app, config)
 
     @app.route("/api/test")

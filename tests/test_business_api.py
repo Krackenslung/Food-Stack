@@ -17,7 +17,7 @@ from backend.Infrastructure.sql_business import SqlBusinessRepository
 from backend.Infrastructure.sql_repositories import SqlUserRepository
 from backend.Security.Auth import generate_token
 from backend.Services.container import build_sql_services
-from tests.conftest import require_scratch
+from tests.conftest import require_scratch, spa_client
 
 DATABASE = os.getenv("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not DATABASE, reason="TEST_DATABASE_URL is not set")
@@ -36,7 +36,7 @@ def api():
     config = load_config({})
     services = build_sql_services(config)
     services.checkout._clock = lambda: datetime(2026, 6, 1, 20, 0, tzinfo=UTC)
-    client = create_app(config, services=services).test_client()
+    client = spa_client(create_app(config, services=services))
     yield client
     # Give the stock back: cancel every order the test placed (the state machine restores it).
     staff = make_user("admin")[1]
@@ -59,6 +59,15 @@ def make_user(role="customer"):
         avatar_url=None,
     )
     return user.id, {"Authorization": f"Bearer {generate_token(user.id, role)}"}
+
+
+def row_of(api, admin, user_id, query=""):
+    """One customer's row, found by their own unique email. The scratch database accumulates
+    hundreds of test customers per run, so a fixed page of the whole list is not a safe lookup."""
+    with SqlBusinessRepository()._tx() as cur:
+        email = cur.execute("SELECT email FROM Users WHERE id = ?", user_id).fetchone()[0]
+    page = api.get(f"/api/admin/customers?q={email}&pageSize=50{query}", headers=admin).json["data"]
+    return next((c for c in page["items"] if c["id"] == user_id), None)
 
 
 def place_order(api, headers, product_id=1, quantity=1):
@@ -262,23 +271,19 @@ def test_customer_segments_follow_the_configured_rules(api, admin):
     idle_id, _ = make_user()  # never ordered: "new" while the account is young
 
     services.business._config = replace(base, vip_min_spend=Decimal("1000"))
-    before = api.get("/api/admin/customers?pageSize=500", headers=admin).json["data"]
-    by_id = {c["id"]: c for c in before["items"]}
-    assert by_id[two_id]["segment"] == "repeat" and by_id[two_id]["orders"] == 2
-    assert by_id[big_id]["segment"] == "new" and by_id[idle_id]["segment"] == "new"
-    assert by_id[idle_id]["orders"] == 0 and by_id[idle_id]["avgOrder"] == "0.00"
-    assert Decimal(by_id[two_id]["totalSpent"]) == Decimal(by_id[two_id]["avgOrder"]) * 2
+    two_row, big_row, idle_row = (row_of(api, admin, uid) for uid in (two_id, big_id, idle_id))
+    assert two_row["segment"] == "repeat" and two_row["orders"] == 2
+    assert big_row["segment"] == "new" and idle_row["segment"] == "new"
+    assert idle_row["orders"] == 0 and idle_row["avgOrder"] == "0.00"
+    assert Decimal(two_row["totalSpent"]) == Decimal(two_row["avgOrder"]) * 2
 
     services.business._config = replace(base, vip_min_spend=Decimal("1"))
-    vip = api.get("/api/admin/customers?segment=vip&pageSize=500", headers=admin).json["data"]
-    assert {big_id, two_id} <= {c["id"] for c in vip["items"]}
-    assert all(c["segment"] == "vip" for c in vip["items"])
+    for uid in (big_id, two_id):
+        assert row_of(api, admin, uid, "&segment=vip")["segment"] == "vip"
+    assert row_of(api, admin, idle_id, "&segment=vip") is None  # never ordered: not a VIP
 
     services.business._config = replace(base, customer_inactive_days=0)
-    inactive = api.get("/api/admin/customers?segment=inactive&pageSize=500", headers=admin).json[
-        "data"
-    ]
-    assert big_id in {c["id"] for c in inactive["items"]}
+    assert row_of(api, admin, big_id, "&segment=inactive")["segment"] == "inactive"
 
     services.business._config = base
     data = api.get("/api/admin/customers?pageSize=2&page=1", headers=admin).json["data"]
@@ -361,5 +366,9 @@ def test_promo_code_crud_soft_delete_and_uniqueness_on_sql(api, admin):
 
     assert api.delete(f"/api/admin/promo-codes/{promo['id']}", headers=admin).status_code == 200
     assert api.get(f"/api/admin/promo-codes/{promo['id']}", headers=admin).status_code == 404
+    # Migration 014: only live rows hold a code, so the deleted code can be created again...
     again = api.post("/api/admin/promo-codes", json=body, headers=admin)
-    assert again.json["errorCode"] == "PROMO_CODE_TAKEN"  # the UNIQUE key keeps deleted codes
+    assert again.status_code == 201 and again.json["data"]["id"] != promo["id"]
+    # ...and while that new row is live, a third one is refused.
+    third = api.post("/api/admin/promo-codes", json=body, headers=admin)
+    assert (third.status_code, third.json["errorCode"]) == (409, "PROMO_CODE_TAKEN")

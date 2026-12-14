@@ -471,7 +471,8 @@ const promoJson = (row: MockPromo): AdminPromo => ({
   state: promoState(row),
 })
 
-const promoNotFound = (id: number) => fail(`Promo code ${id} not found.`, 'PROMO_NOT_FOUND', 404)
+const promoNotFound = (id: number) =>
+  fail(`Promo code ${id} not found.`, 'ADMIN_PROMO_NOT_FOUND', 404)
 
 // ---- handlers -----------------------------------------------------------------------------------
 
@@ -684,8 +685,8 @@ export const businessHandlers = [
     const checked = checkedPromo((await request.json()) as Partial<AdminPromoInput>)
     if (checked.error) return checked.error
     const stored = db.promos()
-    // The table's UNIQUE key also covers soft-deleted rows, like the real adapter.
-    if (stored.some((row) => row.code === checked.value.code)) {
+    // Only live rows hold a code (migration 014), like the real adapter.
+    if (stored.some((row) => !row.deleted && row.code === checked.value.code)) {
       return fail('That promo code already exists.', 'PROMO_CODE_TAKEN', 409)
     }
     const created: MockPromo = {
@@ -713,7 +714,9 @@ export const businessHandlers = [
     const stored = db.promos()
     const target = stored.find((row) => row.id === Number(params.id) && !row.deleted)
     if (!target) return promoNotFound(Number(params.id))
-    if (stored.some((row) => row.code === checked.value.code && row.id !== target.id)) {
+    if (
+      stored.some((row) => !row.deleted && row.code === checked.value.code && row.id !== target.id)
+    ) {
       return fail('That promo code already exists.', 'PROMO_CODE_TAKEN', 409)
     }
     const updated = { ...target, ...checked.value }

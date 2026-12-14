@@ -104,7 +104,7 @@ class PromoAdminService:
     @staticmethod
     def _not_found(promo_id: int) -> AppError:
         return AppError(
-            f"Promo code {promo_id} not found.", error_code="PROMO_NOT_FOUND", http_status=404
+            f"Promo code {promo_id} not found.", error_code="ADMIN_PROMO_NOT_FOUND", http_status=404
         )
 
     def _require(self, promo_id: int) -> PromoRecord:

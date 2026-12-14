@@ -232,6 +232,27 @@ describe('my shift (D6)', () => {
   })
 })
 
+describe('driver rating (hidden)', () => {
+  // Ratings are out of scope: Flask always returns 0 while the mock returns 4.9, so neither is shown.
+  it('shows no rating on Home (D1)', async () => {
+    signInAs('driver')
+    renderApp('/driver')
+    expect(await screen.findByRole('heading', { name: /ready to ride/ })).toBeInTheDocument()
+    expect(screen.getByText('Avg time')).toBeInTheDocument() // the other stats still render
+    expect(screen.queryByText('Rating')).toBeNull()
+    expect(screen.queryByText('4.9')).toBeNull()
+  })
+
+  it('shows no rating on My shift (D6)', async () => {
+    signInAs('driver')
+    renderApp('/driver/shift')
+    expect(await screen.findByText(/Deliveries this week/)).toBeInTheDocument()
+    expect(screen.getByText('Online')).toBeInTheDocument()
+    expect(screen.queryByText('Rating')).toBeNull()
+    expect(screen.queryByText('4.9')).toBeNull()
+  })
+})
+
 describe('tabs', () => {
   it('lists recent deliveries and signs out from the profile tab', async () => {
     signInAs('driver')

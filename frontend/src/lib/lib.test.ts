@@ -115,6 +115,50 @@ describe('api-client', () => {
     expect(init.headers.Authorization).toBeUndefined()
   })
 
+  describe('csrf token', () => {
+    afterEach(() => {
+      document.cookie = 'csrf_token=; max-age=0; path=/'
+    })
+
+    it('copies the csrf_token cookie into X-CSRF-Token on every write', async () => {
+      const { request } = await loadClient()
+      document.cookie = 'csrf_token=abc%2Fdef-123; path=/'
+      const fetchMock = mockFetch(200, { status: 0, data: {} })
+
+      for (const method of ['POST', 'PUT', 'PATCH', 'DELETE'] as const) {
+        await request('/x', { method })
+      }
+      const sent = fetchMock.mock.calls.map(([, init]) => init.headers['X-CSRF-Token'])
+      expect(sent).toEqual(['abc/def-123', 'abc/def-123', 'abc/def-123', 'abc/def-123'])
+    })
+
+    it('does not send it on reads', async () => {
+      const { request } = await loadClient()
+      document.cookie = 'csrf_token=abc; path=/'
+      const fetchMock = mockFetch(200, { status: 0, data: {} })
+      await request('/x')
+      expect(fetchMock.mock.calls[0][1].headers['X-CSRF-Token']).toBeUndefined()
+    })
+
+    it('sends nothing when there is no session cookie (anonymous visitors, demo mode)', async () => {
+      const { request, readCsrfToken } = await loadClient()
+      const fetchMock = mockFetch(200, { status: 0, data: {} })
+      await request('/x', { method: 'POST', body: {} })
+      expect(readCsrfToken()).toBeNull()
+      expect(fetchMock.mock.calls[0][1].headers['X-CSRF-Token']).toBeUndefined()
+    })
+
+    it('finds the cookie among others', async () => {
+      const { readCsrfToken } = await loadClient()
+      document.cookie = 'theme=dark; path=/'
+      document.cookie = 'csrf_token=tok; path=/'
+      document.cookie = 'other=1; path=/'
+      expect(readCsrfToken()).toBe('tok')
+      document.cookie = 'theme=; max-age=0; path=/'
+      document.cookie = 'other=; max-age=0; path=/'
+    })
+  })
+
   it('purges tokens left in localStorage by the legacy HTML app', async () => {
     const { purgeLegacyAuthStorage } = await loadClient()
     window.localStorage.setItem('foodstack-auth-token', 'stale-token')

@@ -3,7 +3,7 @@
    Runs only when Products is empty; users are created by scripts/seed_users.py.
    Safe to run more than once. */
 INSERT INTO Promo_Codes (Code, Percent_Off, First_Order_Only) VALUES ('FOODSTACK20', 20, 1)
-ON CONFLICT (Code) DO NOTHING;
+ON CONFLICT (Code) WHERE Status = 1 DO NOTHING;  -- partial unique index from 014
 
 DO $seed$
 DECLARE pid INT;

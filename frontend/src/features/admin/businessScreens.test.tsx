@@ -234,7 +234,7 @@ describe('promo codes screen', () => {
     expect(await within(dialog).findByText(/Use 3 to 32 letters/)).toBeInTheDocument()
     expect(within(dialog).getByText(/Enter a valid number/)).toBeInTheDocument()
 
-    // The API refuses a code that already exists (deleted ones too): its message is shown.
+    // The API refuses a code that is already live: its message is shown.
     await userEvent.type(within(dialog).getByLabelText('Code'), 'foodstack20')
     await userEvent.type(within(dialog).getByLabelText('Percent off'), '15')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))

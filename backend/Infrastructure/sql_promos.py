@@ -60,10 +60,14 @@ class SqlPromoRepository(SqlBase):
 
     def promo_code_exists(self, code: str, exclude_id: int | None = None) -> bool:
         if exclude_id is None:
-            rows = self._query("SELECT 1 FROM Promo_Codes WHERE Code = ? LIMIT 1", code)
+            rows = self._query(
+                "SELECT 1 FROM Promo_Codes WHERE Code = ? AND Status = 1 LIMIT 1", code
+            )
         else:
             rows = self._query(
-                "SELECT 1 FROM Promo_Codes WHERE Code = ? AND Id <> ? LIMIT 1", code, exclude_id
+                "SELECT 1 FROM Promo_Codes WHERE Code = ? AND Status = 1 AND Id <> ? LIMIT 1",
+                code,
+                exclude_id,
             )
         return bool(rows)
 

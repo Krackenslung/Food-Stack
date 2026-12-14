@@ -12,6 +12,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from backend.errors import ConflictError, ValidationError
 
 CENT = Decimal("0.01")
+# Server-side backstop; the cart UI stops at 20. Keeps a line total inside DECIMAL(10,2).
+MAX_LINE_QUANTITY = 99
 
 
 def money(value):
@@ -89,11 +91,23 @@ def _validate_ingredient_choices(item):
     return extras
 
 
+def validate_quantity(quantity) -> int:
+    """A whole number from 1 to MAX_LINE_QUANTITY (not a bool, string or float)."""
+    if (
+        not isinstance(quantity, int)
+        or isinstance(quantity, bool)
+        or not 1 <= quantity <= MAX_LINE_QUANTITY
+    ):
+        raise ValidationError(
+            f"Quantity must be a whole number from 1 to {MAX_LINE_QUANTITY}.",
+            error_code="QUANTITY_INVALID",
+        )
+    return quantity
+
+
 def price_line(item):
     """line = (product price + sum of extras) x quantity."""
-    quantity = item["quantity"]
-    if not isinstance(quantity, int) or quantity < 1:
-        raise ValidationError("Quantity must be at least 1.", error_code="QUANTITY_INVALID")
+    quantity = validate_quantity(item["quantity"])
 
     unit_price = money(item["unit_price"])
     extras = _validate_ingredient_choices(item)

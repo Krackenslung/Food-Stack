@@ -46,6 +46,15 @@ def _read_auth_token():
     return cookie_token or None
 
 
+def session_cookie_in_use() -> bool:
+    """True when this request is (or would be) authenticated by the session cookie.
+
+    Same rule as ``_read_auth_token``: a Bearer header wins, so only without one does the
+    cookie count. The CSRF check applies exactly to these requests.
+    """
+    return not _read_bearer_token() and bool(request.cookies.get("auth_token"))
+
+
 def require_auth(f):
     @wraps(f)
     def wrapper(*args, **kwargs):
