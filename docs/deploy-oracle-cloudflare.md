@@ -13,7 +13,7 @@ Todo lo de este archivo está **preparado en el repo, no aplicado**. Nada de est
 ## Por qué así
 
 - **gunicorn + systemd, no Docker.** La VM ya corre Caddy y gunicorn ya está en `requirements.txt`. Un servicio systemd no añade capas, se reinicia solo y los logs van a `journalctl`.
-- **Un worker con hilos** (`--workers 1 --threads 8`). El limitador de peticiones guarda sus contadores en memoria por proceso: con varios workers cada límite se multiplicaría.
+- **Un worker con hilos** (`--workers 1 --threads 4`). El limitador de peticiones guarda sus contadores en memoria por proceso: con varios workers cada límite se multiplicaría.
 - **`TRUSTED_PROXY_HOPS=1`.** Solo hay un proxy (Caddy) si el registro DNS de la API está en "DNS only" (nube gris). Caddy sobrescribe `X-Forwarded-For`, así que el limitador ve la IP real.
 - **Cookies entre `foodstack.bajatek.com` y `api.foodstack.bajatek.com`.** Los dos hosts son del mismo sitio (`bajatek.com`), así que `SameSite=Lax` funciona con `fetch(..., credentials: 'include')`. La cookie de sesión (`auth_token`) es HttpOnly y solo de la API. La cookie `csrf_token` debe poder leerla el SPA, por eso se le pone `Domain=foodstack.bajatek.com` (`COOKIE_DOMAIN`). El cliente del SPA manda `credentials: 'include'` cuando `VITE_API_BASE_URL` es absoluta.
 
@@ -31,8 +31,8 @@ Archivos preparados: `deploy/Caddyfile.foodstack`, `deploy/foodstack-api.service
 
 ### 2. VM de Oracle: backend
 
-1. Usuario y carpeta: `sudo useradd -r -m -d /opt/foodstack foodstack`, clona el repo en `/opt/foodstack` (rama o commit que decidas desplegar).
-2. Entorno: `python3.11 -m venv /opt/foodstack/.venv && /opt/foodstack/.venv/bin/pip install -r requirements.txt`.
+1. Usuario y carpeta: `sudo useradd -r -m -d /opt/foodstack foodstack`, clona el repo en `/opt/foodstack/app` (rama o commit que decidas desplegar).
+2. Entorno: `python3 -m venv /opt/foodstack/venv && /opt/foodstack/venv/bin/pip install -r requirements.txt` (la VM trae Python 3.12; CI prueba con 3.11).
 3. Variables: crea `/etc/foodstack/api.env` a partir de `deploy/api.env.example` (`chmod 600`, dueño root). Rellena `DATABASE_URL` (pooled, con `-pooler`), genera `JWT_SECRET_KEY` y `FLASK_SECRET_KEY` con `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Las llaves de proveedores pueden quedar vacías: esa función queda apagada.
 4. Servicio: copia `deploy/foodstack-api.service` a `/etc/systemd/system/`, luego `sudo systemctl daemon-reload && sudo systemctl enable --now foodstack-api` y `journalctl -u foodstack-api -f`.
 5. Caddy: agrega el bloque de `deploy/Caddyfile.foodstack` al Caddyfile que ya sirve `martin.bajatek.com`, luego `sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy`. Crea antes `/var/log/caddy` si no existe, o quita el bloque `log`.

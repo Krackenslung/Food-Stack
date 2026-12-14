@@ -1,9 +1,9 @@
 # /etc/systemd/system/foodstack-api.service
-# Assumes the repo is cloned in /opt/foodstack, with a venv in /opt/foodstack/.venv and the
+# Assumes the repo is cloned in /opt/foodstack/app, with a venv in /opt/foodstack/venv and the
 # production environment file at /etc/foodstack/api.env (chmod 600, owner root). See
 # docs/deploy-oracle-cloudflare.md.
 #
-# One worker with threads on purpose: the rate limiter keeps its counters in memory, per process.
+# One worker with 4 threads on purpose (the VM has 1 GB shared with other projects): the rate limiter keeps its counters in memory, per process.
 # With several workers every limit would be multiplied by the number of workers.
 [Unit]
 Description=FoodStack API (gunicorn)
@@ -14,11 +14,11 @@ Wants=network-online.target
 Type=simple
 User=foodstack
 Group=foodstack
-WorkingDirectory=/opt/foodstack
+WorkingDirectory=/opt/foodstack/app
 EnvironmentFile=/etc/foodstack/api.env
-ExecStart=/opt/foodstack/.venv/bin/gunicorn app:app \
+ExecStart=/opt/foodstack/venv/bin/gunicorn app:app \
   --bind 127.0.0.1:8000 \
-  --workers 1 --threads 8 --worker-class gthread \
+  --workers 1 --threads 4 --worker-class gthread \
   --timeout 60 --graceful-timeout 30 \
   --access-logfile - --error-logfile -
 Restart=on-failure
