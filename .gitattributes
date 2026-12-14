@@ -1,0 +1,5 @@
+# Store text files with LF and check them out with LF on every machine. Without this, a Windows
+# checkout with core.autocrlf=true gets CRLF working copies and `npm run format:check` (Prettier,
+# end-of-line "lf") fails locally even though CI, which checks out LF, passes.
+# Files already committed with CRLF (the Azure-generated workflow) are left as they are.
+* text=auto eol=lf
