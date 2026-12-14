@@ -73,7 +73,7 @@ def register_csrf(app, config) -> None:
     @app.after_request
     def issue_csrf_cookie(response):
         if _clears_session(response):
-            response.delete_cookie(CSRF_COOKIE)
+            response.delete_cookie(CSRF_COOKIE, domain=config.cookie_domain or None)
         elif _sets_session(response) or (
             session_cookie_in_use() and not request.cookies.get(CSRF_COOKIE)
         ):
@@ -85,5 +85,6 @@ def register_csrf(app, config) -> None:
                 secure=config.is_production,
                 samesite="Lax",
                 max_age=SESSION_SECONDS,
+                domain=config.cookie_domain or None,
             )
         return response

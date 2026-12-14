@@ -110,6 +110,10 @@ class Config:
     trusted_proxy_hops: int = 0
     # CSRF double-submit on cookie-authenticated writes (see Security/csrf.py).
     csrf_enabled: bool = True
+    # Domain attribute of the readable csrf_token cookie. Empty = host-only (same origin). Set it
+    # when the SPA and the API are on sibling hosts (SPA on foodstack.example.com, API on
+    # api.foodstack.example.com): the SPA can only read a cookie scoped to a parent domain.
+    cookie_domain: str = ""
 
     @property
     def is_production(self):
@@ -294,6 +298,7 @@ def load_config(env=None):
         rate_limit_checkout_per_minute=_positive_int(env, "RATE_LIMIT_CHECKOUT_PER_MINUTE", 10),
         trusted_proxy_hops=_hops(env),
         csrf_enabled=_text(env, "CSRF_ENABLED", "1") != "0",
+        cookie_domain=_text(env, "COOKIE_DOMAIN").lstrip("."),
         **_pey_config(env),
         **_delivery_config(env, app_env),
     )

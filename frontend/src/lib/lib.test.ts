@@ -111,7 +111,7 @@ describe('api-client', () => {
     await expect(request('/orders')).resolves.toEqual({ id: 1 })
     const [url, init] = fetchMock.mock.calls[0]
     expect(url).toMatch(/\/api\/orders$/)
-    expect(init.credentials).toBe('same-origin')
+    expect(init.credentials).toBe('include') // the test API base URL is absolute
     expect(init.headers.Authorization).toBeUndefined()
   })
 

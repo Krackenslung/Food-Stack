@@ -140,3 +140,14 @@ def test_it_can_be_switched_off_by_config():
 
 def test_the_session_lifetime_matches_the_auth_cookie():
     assert csrf.SESSION_SECONDS == public_controller.SESSION_SECONDS
+
+
+def test_the_csrf_cookie_can_be_scoped_to_a_parent_domain():
+    # SPA on foodstack.example.com, API on api.foodstack.example.com: only a cookie with a Domain
+    # attribute is readable by the SPA. The session cookie stays host-only.
+    client = make_client(COOKIE_DOMAIN=".foodstack.example.com")
+    cookies = sign_up(client).headers.getlist("Set-Cookie")
+    token = next(c for c in cookies if c.startswith("csrf_token="))
+    auth = next(c for c in cookies if c.startswith("auth_token="))
+    assert "Domain=foodstack.example.com" in token
+    assert "Domain" not in auth

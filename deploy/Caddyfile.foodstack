@@ -1,0 +1,26 @@
+# Site block for the FoodStack API. Add it to the Caddyfile that already serves martin.bajatek.com
+# (or `import` this file from it), then `sudo caddy validate --config /etc/caddy/Caddyfile` and
+# `sudo systemctl reload caddy`. Caddy gets the certificate by itself.
+#
+# The DNS record for api.foodstack.bajatek.com must be "DNS only" (grey cloud) in Cloudflare so that
+# Caddy is the only proxy in front of Flask. That is what TRUSTED_PROXY_HOPS=1 assumes. If you turn
+# the orange cloud on, there are two proxies: use TRUSTED_PROXY_HOPS=2 and add Cloudflare's ranges
+# to Caddy's trusted_proxies.
+api.foodstack.bajatek.com {
+	encode zstd gzip
+
+	# Product image uploads (admin) are small; 6 MB is plenty.
+	request_body {
+		max_size 6MB
+	}
+
+	reverse_proxy 127.0.0.1:8000 {
+		# Caddy sets X-Forwarded-For / -Proto / -Host itself and overwrites any value a client sent.
+		health_uri /api/test
+		health_interval 30s
+	}
+
+	log {
+		output file /var/log/caddy/foodstack-api.log
+	}
+}

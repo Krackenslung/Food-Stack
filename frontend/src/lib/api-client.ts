@@ -96,12 +96,16 @@ export async function request<T = unknown>(path: string, options: RequestOptions
     if (csrf) headers[CSRF_HEADER] = csrf
   }
 
+  // An API on another origin (Pages + API subdomain) needs the cookies sent explicitly.
+  const base = resolveApiBaseUrl()
+  const credentials = /^https?:\/\//i.test(base) ? 'include' : 'same-origin'
+
   let response: Response
   try {
-    response = await fetch(`${resolveApiBaseUrl()}${path.startsWith('/') ? path : `/${path}`}`, {
+    response = await fetch(`${base}${path.startsWith('/') ? path : `/${path}`}`, {
       method,
       headers,
-      credentials: 'same-origin',
+      credentials,
       body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
       signal,
     })
