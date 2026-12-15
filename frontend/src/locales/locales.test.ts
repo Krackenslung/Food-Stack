@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import en from './en.json'
-import es from './es.json'
+import { en, es } from './index'
 
 function flatten(tree: Record<string, unknown>, prefix = ''): Record<string, string> {
   return Object.entries(tree).reduce<Record<string, string>>((acc, [key, value]) => {

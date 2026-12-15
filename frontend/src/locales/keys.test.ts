@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import en from './en.json'
+import { en } from './index'
 
 function has(tree: unknown, path: string): boolean {
   let node = tree as Record<string, unknown> | undefined
