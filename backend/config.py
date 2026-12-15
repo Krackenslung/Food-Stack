@@ -89,6 +89,9 @@ class Config:
     pey_api_key: str = field(default="", repr=False)
     pey_webhook_secret: str = field(default="", repr=False)
     pey_bank_account_id: str | None = None
+    # Stripe Tap to Pay (F-09). Off by default; MXN orders only (see Services/tap_to_pay_service).
+    stripe_tap_to_pay_enabled: bool = False
+    stripe_terminal_location_id: str = ""
     # Delivery dispatch (Phase 12). Off by default; see docs/phase-12.md.
     delivery_dispatch_enabled: bool = False
     google_maps_api_key: str = field(default="", repr=False)
@@ -106,6 +109,7 @@ class Config:
     rate_limit_enabled: bool = True
     rate_limit_auth_per_minute: int = 20
     rate_limit_checkout_per_minute: int = 10
+    rate_limit_tap_per_minute: int = 60
     # Reverse proxies whose X-Forwarded-For we trust (0 = none; see Security/proxy.py).
     trusted_proxy_hops: int = 0
     # CSRF double-submit on cookie-authenticated writes (see Security/csrf.py).
@@ -166,6 +170,20 @@ def _pey_config(env):
         "pey_webhook_secret": secret,
         "pey_bank_account_id": bank_id or None,
     }
+
+
+def _tap_to_pay_config(env):
+    enabled = _text(env, "STRIPE_TAP_TO_PAY_ENABLED", "0")
+    if enabled not in {"0", "1"}:
+        raise ConfigError("STRIPE_TAP_TO_PAY_ENABLED must be 0 or 1.")
+    if enabled == "0":
+        return {}
+    location = _text(env, "STRIPE_TERMINAL_LOCATION_ID")
+    if not re.fullmatch(r"tml_\w+", location):
+        raise ConfigError("STRIPE_TERMINAL_LOCATION_ID (tml_...) is required for Tap to Pay.")
+    if not (_text(env, "STRIPE_SECRET_KEY") and _text(env, "STRIPE_WEBHOOK_SECRET")):
+        raise ConfigError("Tap to Pay needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET.")
+    return {"stripe_tap_to_pay_enabled": True, "stripe_terminal_location_id": location}
 
 
 TRAVEL_MODES = ("DRIVE", "TWO_WHEELER", "BICYCLE", "WALK")
@@ -296,9 +314,11 @@ def load_config(env=None):
         rate_limit_enabled=_text(env, "RATE_LIMIT_ENABLED", "1") != "0",
         rate_limit_auth_per_minute=_positive_int(env, "RATE_LIMIT_AUTH_PER_MINUTE", 20),
         rate_limit_checkout_per_minute=_positive_int(env, "RATE_LIMIT_CHECKOUT_PER_MINUTE", 10),
+        rate_limit_tap_per_minute=_positive_int(env, "RATE_LIMIT_TAP_PER_MINUTE", 60),
         trusted_proxy_hops=_hops(env),
         csrf_enabled=_text(env, "CSRF_ENABLED", "1") != "0",
         cookie_domain=_text(env, "COOKIE_DOMAIN").lstrip("."),
         **_pey_config(env),
+        **_tap_to_pay_config(env),
         **_delivery_config(env, app_env),
     )
