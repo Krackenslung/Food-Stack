@@ -88,6 +88,17 @@
   color: var(--color-ink-500);
 }
 
+.fs-menu__query button {
+  margin-left: var(--space-8);
+  padding: var(--space-4);
+  border: 0;
+  background: none;
+  color: var(--color-brand-700);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .fs-menu__body {
   display: flex;
   align-items: flex-start;
@@ -139,35 +150,113 @@
   .fs-cart-panel {
     display: none;
   }
-}
 
-@media (width <= 767px) {
   .fs-menu__header {
-    padding: var(--space-16);
-  }
-
-  .fs-menu__title-row {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .fs-menu__controls {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .fs-menu__chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: var(--space-4);
+    padding-inline: var(--space-24);
   }
 
   .fs-menu__body {
-    padding: var(--space-8) var(--space-16) var(--space-24);
+    padding-inline: var(--space-24);
+  }
+}
+
+@media (width <= 767px) {
+  /* Figma page 12, W2. The header box dissolves so the categories can stick for the whole page. */
+  .fs-menu {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-16);
+  }
+
+  .fs-menu__header,
+  .fs-menu__controls {
+    display: contents;
+  }
+
+  .fs-menu__crumbs,
+  .fs-menu__subtitle {
+    display: none;
+  }
+
+  .fs-menu__title-row {
+    align-items: center;
+    margin-top: var(--space-8);
+  }
+
+  .fs-menu__title-row h1 {
+    margin: 0;
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  .fs-menu__status {
+    padding: 6px 10px;
+    font: 600 12px/16px var(--font-sans);
+  }
+
+  .fs-menu__search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    height: 48px;
+    padding-inline: var(--space-16);
+    background: var(--color-surface-card);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    color: var(--color-ink-500);
+  }
+
+  .fs-menu__search:focus-within {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .fs-menu__search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: 400 16px/24px var(--font-sans); /* 16px: iOS zooms into smaller fields */
+    color: var(--color-ink-900);
+  }
+
+  .fs-menu__search input::placeholder {
+    color: var(--color-ink-500);
+  }
+
+  .fs-menu__chips {
+    position: sticky;
+    top: 64px; /* below the header */
+    z-index: 8;
+    flex-wrap: nowrap;
+    margin-inline: calc(var(--space-16) * -1);
+    padding: var(--space-8) var(--space-16);
+    overflow-x: auto;
+    background: var(--color-surface-page);
+    scrollbar-width: none;
+  }
+
+  .fs-menu__chips > * {
+    flex: none;
+  }
+
+  .fs-menu__sort {
+    align-self: flex-end;
+    margin-top: calc(var(--space-8) * -1);
+  }
+
+  .fs-menu__body {
+    padding: 0 0 var(--space-24);
+  }
+
+  .fs-menu__section {
+    gap: var(--space-12);
   }
 
   .fs-menu__cards {
     grid-template-columns: 1fr;
+    gap: var(--space-12);
   }
 
   .fs-floating-cart {
@@ -202,7 +291,7 @@
     flex: 1;
     flex-direction: column;
     font: 400 12px/16px var(--font-sans);
-    color: var(--color-ink-300);
+    color: var(--color-on-dark-muted);
   }
 
   .fs-floating-cart__text strong {

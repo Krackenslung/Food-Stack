@@ -98,6 +98,6 @@
 }
 
 .fs-chart__tooltip span {
-  color: var(--color-ink-300);
+  color: var(--color-on-dark-muted);
   font-weight: 400;
 }

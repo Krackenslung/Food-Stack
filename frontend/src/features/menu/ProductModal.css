@@ -204,6 +204,7 @@
 
 .fs-product-modal__add {
   flex: 1;
+  min-width: 0;
 }
 
 /* Mobile bottom sheet (Figma M2): photo on top, sticky add bar. */
@@ -292,5 +293,9 @@
     padding: var(--space-16);
     padding-bottom: calc(var(--space-16) + env(safe-area-inset-bottom, 0px));
     background: var(--color-surface-card);
+  }
+
+  .fs-product-modal__add {
+    padding-inline: var(--space-12);
   }
 }

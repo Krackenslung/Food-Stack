@@ -65,6 +65,41 @@ describe('menu and cart panel', () => {
     expect(await screen.findByText('Add Crispy bacon')).toBeInTheDocument()
   })
 
+  it('keeps the category and the search in the URL, also after closing a product', async () => {
+    signInAs(null)
+    renderApp('/menu?category=burgers&q=overkill')
+    expect(
+      await screen.findByRole('button', { name: 'Overkill Double Burger' }, SLOW),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Burgers' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Overkill Double Burger' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Close' }))
+    expect(currentPath()).toBe('/menu?category=burgers&q=overkill')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(currentPath()).toBe('/menu?category=burgers')
+    await userEvent.click(screen.getByRole('button', { name: 'All' }))
+    expect(currentPath()).toBe('/menu')
+  })
+
+  it('shows the whole menu for a category that does not exist', async () => {
+    signInAs(null)
+    renderApp('/menu?category=tacos')
+    expect(await screen.findByRole('heading', { name: 'Burgers' }, SLOW)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('home category tiles open the menu on that category', async () => {
+    signInAs(null)
+    renderApp('/')
+    expect(await screen.findByRole('link', { name: /Burritos/ }, SLOW)).toHaveAttribute(
+      'href',
+      '/menu?category=burritos',
+    )
+  })
+
   it('shows extras as Add then a stepper, and recipe rows as Remove / Add back', async () => {
     signInAs(null)
     renderApp('/menu/1')

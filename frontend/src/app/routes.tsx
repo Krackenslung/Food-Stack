@@ -31,6 +31,7 @@ import { KitchenPage } from '../features/kitchen/KitchenPage'
 import { FloorPage } from '../features/staff/FloorPage'
 import { PaymentDonePage } from '../features/orders/PaymentDonePage'
 import { PosPage } from '../features/staff/PosPage'
+import { PageTitle } from './components/PageTitle'
 import { AdminLayout } from './layouts/AdminLayout'
 import { CustomerLayout } from './layouts/CustomerLayout'
 import { DesignSystemPreview } from './pages/DesignSystemPreview'
@@ -39,7 +40,7 @@ import { RequireRole } from './RequireRole'
 
 /** Screen -> route map from CLAUDE.md. Customer screens are real (Phase 3); staff/admin are Phase 6. */
 // S2, S3, S4, A11 and W1 have endpoints only in the mock API (<DemoOnly>): NotFound without it.
-export const routes: RouteObject[] = [
+const pages: RouteObject[] = [
   {
     element: <CustomerLayout />,
     children: [
@@ -165,3 +166,5 @@ export const routes: RouteObject[] = [
   },
   { path: '*', element: <NotFound /> },
 ]
+
+export const routes: RouteObject[] = [{ element: <PageTitle />, children: pages }]

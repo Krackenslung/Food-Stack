@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import { Outlet, useNavigate } from 'react-router-dom'
-import { CustomerNav } from '../../design-system'
+import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { CustomerNav, Sliders } from '../../design-system'
 import { initialsOf } from '../../lib/auth'
 import { useMediaQuery } from '../../lib/useMediaQuery'
-import { AppearanceControls } from '../components/AppearanceControls'
+import { HeaderMenu } from '../components/HeaderMenu'
 import { selectCartCount, useCartStore } from '../../features/cart/cartStore'
 import { useAuth } from '../providers/AuthProvider'
 import './CustomerLayout.css'
@@ -16,6 +16,8 @@ export function CustomerLayout() {
   const isMobile = useMediaQuery('(max-width: 767px)')
   const navigate = useNavigate()
   const cartCount = useCartStore(selectCartCount)
+  const { pathname } = useLocation()
+  const [params] = useSearchParams()
 
   if (isMobile) return <MobileTabLayout />
 
@@ -37,8 +39,9 @@ export function CustomerLayout() {
         cartTo="/cart"
         accountTo={user ? '/account/orders' : '/login'}
         accountLabel={user ? t('nav.account') : t('nav.login')}
-        initials={user ? initialsOf(user) : '?'}
-        actions={<AppearanceControls />}
+        initials={user ? initialsOf(user) : undefined}
+        query={pathname.startsWith('/menu') ? (params.get('q') ?? '') : ''}
+        actions={<HeaderMenu label={t('nav.preferences')} icon={Sliders} />}
       />
       <main className="fs-customer-main">
         <Outlet />

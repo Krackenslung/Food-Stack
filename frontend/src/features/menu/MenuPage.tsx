@@ -1,7 +1,8 @@
 import type { TFunction } from 'i18next'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Outlet, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLanguage } from '../../app/providers/LanguageProvider'
 import {
   ArrowRight,
   Chip,
@@ -9,12 +10,14 @@ import {
   EmptyState,
   ErrorBanner,
   ProductCard,
+  Search,
   Skeleton,
 } from '../../design-system'
 import type { MenuProduct, MenuSection } from '../../lib/api/types'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 import { selectCartCount, useCartStore } from '../cart/cartStore'
 import { useAddToCart } from '../cart/useAddToCart'
-import { apiErrorMessage, formatHour } from '../shared/helpers'
+import { apiErrorMessage, formatHour, searchable } from '../shared/helpers'
 import { useMenu, useMoney, useQuote, useStoreInfo } from '../shared/queries'
 import { CartPanel } from './CartPanel'
 import './MenuPage.css'
@@ -29,12 +32,32 @@ function sortProducts(products: MenuProduct[], sort: Sort): MenuProduct[] {
 
 export function MenuPage() {
   const { t } = useTranslation()
-  const [searchParams] = useSearchParams()
-  const query = (searchParams.get('q') ?? '').trim().toLowerCase()
-  const [category, setCategory] = useState<string>('all')
+  const { language } = useLanguage()
+  // Category and search live in the URL: they can be linked to, and going back keeps them.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const search = searchParams.get('q') ?? ''
+  const query = searchable(search)
+  const isMobile = useMediaQuery('(max-width: 767px)')
   const [sort, setSort] = useState<Sort>('popular')
   const { data: menu, isError, error, refetch } = useMenu()
   const { data: store } = useStoreInfo()
+  const wanted = searchParams.get('category')
+  // An unknown category (an old link) shows the whole menu instead of nothing.
+  const category =
+    wanted && (!menu || menu.some((section) => section.category.slug === wanted)) ? wanted : 'all'
+
+  function setParam(name: 'q' | 'category', value: string | null) {
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        if (value) next.set(name, value)
+        else next.delete(name)
+        return next
+      },
+      { replace: true },
+    )
+  }
+  const setCategory = (slug: string) => setParam('category', slug === 'all' ? null : slug)
 
   const sections = useMemo(() => {
     if (!menu) return []
@@ -46,8 +69,8 @@ export function MenuPage() {
           section.products.filter(
             (product) =>
               !query ||
-              product.name.toLowerCase().includes(query) ||
-              product.description.toLowerCase().includes(query),
+              searchable(product.name).includes(query) ||
+              searchable(product.description).includes(query),
           ),
           sort,
         ),
@@ -57,7 +80,7 @@ export function MenuPage() {
 
   return (
     <div className="fs-menu">
-      <header className="fs-menu__header">
+      <div className="fs-menu__header">
         <nav className="fs-menu__crumbs" aria-label={t('menu.breadcrumb')}>
           <Link to="/">{t('menu.home')}</Link>
           <ChevronRight size={14} aria-hidden="true" />
@@ -68,7 +91,8 @@ export function MenuPage() {
             <h1 className="t-h1">{t('menu.title')}</h1>
             <p className="t-body-m fs-menu__subtitle">
               {t('menu.subtitle')}
-              {store && ` · ${t('menu.kitchenOpenUntil', { time: formatHour(store.closesAt) })}`}
+              {store &&
+                ` · ${t('menu.kitchenOpenUntil', { time: formatHour(store.closesAt, language) })}`}
             </p>
           </div>
           {store && (
@@ -79,11 +103,25 @@ export function MenuPage() {
             >
               <span aria-hidden="true" />
               {store.isOpen
-                ? t('menu.openNow', { minutes: store.waitMinutes })
-                : t('menu.closedOpensAt', { time: formatHour(store.opensAt) })}
+                ? t(isMobile ? 'menu.openShort' : 'menu.openNow', { minutes: store.waitMinutes })
+                : t('menu.closedOpensAt', { time: formatHour(store.opensAt, language) })}
             </span>
           )}
         </div>
+        {isMobile && (
+          // Wider screens search from the top navigation.
+          <label className="fs-menu__search">
+            <Search size={20} aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              placeholder={t('menu.search')}
+              aria-label={t('menu.search')}
+              enterKeyHint="search"
+              onChange={(event) => setParam('q', event.target.value)}
+            />
+          </label>
+        )}
         <div className="fs-menu__controls">
           <div className="fs-menu__chips" role="group" aria-label={t('menu.categories')}>
             <Chip active={category === 'all'} onClick={() => setCategory('all')}>
@@ -104,8 +142,15 @@ export function MenuPage() {
             </select>
           </label>
         </div>
-        {query && <p className="fs-menu__query">{t('menu.searching', { query })}</p>}
-      </header>
+        {query && (
+          <p className="fs-menu__query" role="status">
+            {t('menu.searching', { query: search.trim() })}
+            <button type="button" onClick={() => setParam('q', null)}>
+              {t('menu.clearSearch')}
+            </button>
+          </p>
+        )}
+      </div>
 
       <div className="fs-menu__body">
         <div className="fs-menu__grid">
@@ -135,6 +180,7 @@ export function MenuPage() {
 function Section({ section }: { section: MenuSection }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { search } = useLocation()
   const money = useMoney()
   const addToCart = useAddToCart()
 
@@ -158,7 +204,7 @@ function Section({ section }: { section: MenuSection }) {
             addLabel={t('common.addToCart')}
             disabled={!product.isAvailable || product.stock === 0}
             onAdd={() => addToCart(product)}
-            onSelect={() => navigate(`/menu/${product.id}`)}
+            onSelect={() => navigate({ pathname: `/menu/${product.id}`, search })}
           />
         ))}
       </div>

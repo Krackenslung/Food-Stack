@@ -14,6 +14,7 @@ import {
   X,
 } from '../../design-system'
 import type { ProductDetail } from '../../lib/api/types'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 import { MAX_LINE_QUANTITY, cartItemKey, useCartStore } from '../cart/cartStore'
 import type { CartIngredient } from '../cart/cartStore'
 import { apiErrorMessage } from '../shared/helpers'
@@ -43,7 +44,12 @@ export function ProductModal() {
   const { productId } = useParams()
   const [searchParams] = useSearchParams()
   const editKey = searchParams.get('edit')
-  const close = () => navigate('/menu')
+  // Back to the menu as it was: same category, same search.
+  const close = () => {
+    const back = new URLSearchParams(searchParams)
+    back.delete('edit')
+    navigate({ pathname: '/menu', search: back.toString() })
+  }
 
   const { data: product, isError, error, refetch } = useProduct(Number(productId))
 
@@ -150,6 +156,15 @@ function ProductForm({ product, editKey, money, onClose, onDone }: ProductFormPr
   )
 
   const lineTotal = quote.data?.lines[0]?.lineTotal
+  // The long label does not fit next to the stepper on a phone.
+  const narrow = useMediaQuery('(max-width: 480px)')
+  const submitKey = editing
+    ? narrow
+      ? 'product.updateShort'
+      : 'product.update'
+    : narrow
+      ? 'product.addShort'
+      : 'product.addToOrder'
 
   return (
     <div className="fs-product-modal__body">
@@ -357,7 +372,7 @@ function ProductForm({ product, editKey, money, onClose, onDone }: ProductFormPr
           >
             {unavailable
               ? t('product.outOfStock')
-              : t(editing ? 'product.update' : 'product.addToOrder', {
+              : t(submitKey, {
                   total: lineTotal ? money(lineTotal) : money(product.price),
                 })}
           </Button>

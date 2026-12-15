@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
+import { useLanguage } from '../../app/providers/LanguageProvider'
 import {
   ArrowRight,
   Button,
@@ -9,6 +10,7 @@ import {
   Plus,
   Shield,
 } from '../../design-system'
+import { formatTime } from '../../lib/format'
 import { apiErrorMessage } from '../shared/helpers'
 import { useMenu, useMoney, useQuote, useStoreInfo } from '../shared/queries'
 import { useAddToCart } from './useAddToCart'
@@ -21,6 +23,7 @@ import { CartLines } from './CartLines'
 export function CartPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const { language } = useLanguage()
   const { data: store } = useStoreInfo()
   const items = useCartStore((s) => s.items)
   const promoCode = useCartStore((s) => s.promoCode)
@@ -88,10 +91,7 @@ export function CartPage() {
               </strong>
               <span>
                 {t('cart.estimatedReady', {
-                  time: readyAt.toLocaleTimeString(undefined, {
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  }),
+                  time: formatTime(readyAt, language),
                 })}
               </span>
             </div>

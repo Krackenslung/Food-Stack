@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/providers/AuthProvider'
+import { useLanguage } from '../../app/providers/LanguageProvider'
 import {
   ArrowRight,
   Button,
@@ -44,6 +45,7 @@ const EMAIL = /^\S+@\S+\.\S+$/
 
 export function CheckoutPage() {
   const { t } = useTranslation()
+  const { language } = useLanguage()
   const navigate = useNavigate()
   const money = useMoney()
   const { user } = useAuth()
@@ -194,7 +196,9 @@ export function CheckoutPage() {
             />
           )}
           {closed && !awaiting && store && (
-            <ErrorBanner message={t('checkout.closed', { time: formatHour(store.opensAt) })} />
+            <ErrorBanner
+              message={t('checkout.closed', { time: formatHour(store.opensAt, language) })}
+            />
           )}
           {placeOrder.isError && <ErrorBanner message={apiErrorMessage(placeOrder.error, t)} />}
 
@@ -303,8 +307,8 @@ export function CheckoutPage() {
                     helper={
                       store
                         ? t('checkout.scheduleHint', {
-                            opens: formatHour(store.opensAt),
-                            closes: formatHour(store.closesAt),
+                            opens: formatHour(store.opensAt, language),
+                            closes: formatHour(store.closesAt, language),
                           })
                         : undefined
                     }

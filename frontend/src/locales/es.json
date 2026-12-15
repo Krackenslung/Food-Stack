@@ -6,7 +6,9 @@
     "cart": "Carrito",
     "account": "Cuenta",
     "login": "Inicia sesión",
-    "admin": "Administración"
+    "admin": "Administración",
+    "openMenu": "Abrir menú",
+    "preferences": "Idioma y tema"
   },
   "tabs": {
     "label": "Navegación principal",
@@ -82,45 +84,32 @@
     "myOrders": "Mis pedidos",
     "signup": "Crea tu cuenta",
     "kitchen": "Cocina",
-    "notFound": "Página no encontrada"
+    "notFound": "Página no encontrada",
+    "homeTitle": "FoodStack · Hamburguesas, burritos y bebidas al momento",
+    "menu": "Menú",
+    "checkout": "Finalizar pedido",
+    "tracking": "Rastrea tu pedido",
+    "login": "Inicia sesión"
   },
   "landing": {
-    "new": "Nuevo",
-    "announce": "Ya llegó {{name}}",
+    "new": "De la casa",
+    "announce": "Prueba: {{name}}",
     "headline1": "Comida fresca,",
     "headline2": "armada a tu manera.",
-    "lede": "Pide hamburguesas, burritos, complementos y bebidas hechos al momento. Personaliza cada ingrediente, paga en segundos y sigue tu pedido en vivo, de nuestra cocina a tu mesa.",
+    "lede": "Hamburguesas, burritos, acompañamientos y bebidas hechos al momento. Personaliza cada ingrediente y sigue tu pedido en vivo.",
     "orderNow": "Pedir ahora",
-    "browse": "Ver el menú",
-    "topSeller": "{{price}} · Más vendido",
+    "topSeller": "{{price}} · Recomendado",
     "explore": "Explora",
     "shopByCategory": "Compra por categoría",
     "viewAll": "Ver todo el menú",
-    "mostOrdered": "Los más pedidos",
-    "popular": "Populares de la semana",
-    "howLabel": "Cómo funciona",
-    "howTitle": "Del antojo al mostrador en 3 pasos",
-    "steps": {
-      "pick": {
-        "title": "Elige tus favoritos",
-        "body": "Explora un menú en vivo sincronizado con la cocina: precios y existencias siempre al día."
-      },
-      "customize": {
-        "title": "Personaliza cada ingrediente",
-        "body": "Agrega más queso, quita la cebolla. Cada cambio se cotiza al instante."
-      },
-      "track": {
-        "title": "Síguelo en vivo",
-        "body": "Sigue tu pedido de «Recibido» a «Listo» con actualizaciones en tiempo real."
-      }
-    },
-    "limited": "Oferta por tiempo limitado",
+    "mostOrdered": "Recomendados",
+    "popular": "De la casa",
+    "limited": "Primer pedido",
     "promoTitle": "20% de descuento en tu primer pedido",
-    "promoBody": "Crea una cuenta y usa el código {{code}} al pagar.",
-    "createAccount": "Crear cuenta gratis"
+    "promoBody": "Escribe el código {{code}} en tu carrito. No necesitas cuenta."
   },
   "footer": {
-    "tagline": "Comida fresca, hecha al momento y con pedidos en tiempo real.",
+    "tagline": "Comida fresca, hecha al momento.",
     "order": "Pedir",
     "account": "Cuenta",
     "rights": "© {{year}} FoodStack. Todos los derechos reservados."
@@ -129,7 +118,7 @@
     "breadcrumb": "Ruta de navegación",
     "home": "Inicio",
     "title": "Nuestro menú",
-    "subtitle": "Hamburguesas, burritos, complementos y bebidas",
+    "subtitle": "Hamburguesas, burritos, acompañamientos y bebidas",
     "kitchenOpenUntil": "Cocina abierta hasta las {{time}}",
     "openNow": "Abierto ahora · ~{{minutes}} min de espera",
     "closedOpensAt": "Cerrado · abre a las {{time}}",
@@ -137,7 +126,7 @@
     "all": "Todo",
     "sortLabel": "Ordenar productos",
     "sort": {
-      "popular": "Orden: Más populares",
+      "popular": "Orden: Recomendados",
       "priceAsc": "Orden: Precio, de menor a mayor",
       "priceDesc": "Orden: Precio, de mayor a menor"
     },
@@ -145,7 +134,10 @@
     "empty": "Nada coincide con tu búsqueda",
     "emptyHint": "Prueba con otra palabra o elige otra categoría.",
     "itemCount_one": "{{count}} producto",
-    "itemCount_other": "{{count}} productos"
+    "itemCount_other": "{{count}} productos",
+    "search": "Busca en el menú",
+    "clearSearch": "Quitar búsqueda",
+    "openShort": "Abierto · ~{{minutes}} min"
   },
   "product": {
     "kcal": "kcal",
@@ -176,7 +168,9 @@
     "notesPlaceholder": "Ej. Carne bien cocida, salsa aparte…",
     "outOfStock": "Agotado",
     "addToOrder": "Agregar al pedido · {{total}}",
-    "update": "Actualizar · {{total}}"
+    "update": "Actualizar · {{total}}",
+    "addShort": "Agregar · {{total}}",
+    "updateShort": "Actualizar · {{total}}"
   },
   "cart": {
     "panelTitle": "Tu pedido",
@@ -206,7 +200,7 @@
     "goToCheckout": "Ir a pagar",
     "freeCancel": "Cancelación gratis hasta que la cocina lo acepte",
     "completeMeal": "Completa tu comida",
-    "completeMealHint": "Complementos populares para tu pedido",
+    "completeMealHint": "Acompañamientos y bebidas para tu pedido",
     "promoPlaceholder": "Código promocional",
     "promoApply": "Aplicar",
     "promoRemove": "Quitar",
@@ -1622,5 +1616,12 @@
     "cancelledTitle": "Pedido cancelado",
     "cancelledBody": "El pedido #{{number}} se canceló, así que no hay ningún pago que confirmar.",
     "myOrders": "Mis pedidos"
+  },
+  "store": {
+    "hours": "Horario: {{opens}} – {{closes}}",
+    "openNow": "Abierto ahora",
+    "closedNow": "Cerrado por ahora",
+    "title": "Visítanos",
+    "pickup": "Pide en línea y recoge en el mostrador. Puedes pagar al recoger."
   }
 }

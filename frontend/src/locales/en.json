@@ -6,7 +6,9 @@
     "cart": "Cart",
     "account": "Account",
     "login": "Log in",
-    "admin": "Admin"
+    "admin": "Admin",
+    "openMenu": "Open menu",
+    "preferences": "Language and theme"
   },
   "tabs": {
     "label": "Main navigation",
@@ -82,45 +84,32 @@
     "myOrders": "My orders",
     "signup": "Sign up",
     "kitchen": "Kitchen board",
-    "notFound": "Page not found"
+    "notFound": "Page not found",
+    "homeTitle": "FoodStack · Burgers, burritos and drinks made to order",
+    "menu": "Menu",
+    "checkout": "Checkout",
+    "tracking": "Track your order",
+    "login": "Sign in"
   },
   "landing": {
-    "new": "New",
-    "announce": "{{name}} is here",
+    "new": "House pick",
+    "announce": "Try the {{name}}",
     "headline1": "Fresh food,",
     "headline2": "stacked your way.",
-    "lede": "Order burgers, burritos, sides and drinks made to order. Customize every ingredient, pay in seconds and track your order live — from our kitchen to your table.",
+    "lede": "Burgers, burritos, sides and drinks made to order. Customize every ingredient and follow your order live.",
     "orderNow": "Order now",
-    "browse": "Browse menu",
-    "topSeller": "{{price}} · Top seller",
+    "topSeller": "{{price}} · Recommended",
     "explore": "Explore",
     "shopByCategory": "Shop by category",
     "viewAll": "View the full menu",
-    "mostOrdered": "Most ordered",
-    "popular": "Popular this week",
-    "howLabel": "How it works",
-    "howTitle": "From craving to counter in 3 steps",
-    "steps": {
-      "pick": {
-        "title": "Pick your favorites",
-        "body": "Browse a live menu synced with the kitchen — prices and stock always up to date."
-      },
-      "customize": {
-        "title": "Customize every ingredient",
-        "body": "Add extra cheese, remove onions. Every change is priced instantly."
-      },
-      "track": {
-        "title": "Track it live",
-        "body": "Follow your order from “Received” to “Ready” with live status updates."
-      }
-    },
-    "limited": "Limited offer",
+    "mostOrdered": "Recommended",
+    "popular": "House favorites",
+    "limited": "First order",
     "promoTitle": "Get 20% off your first order",
-    "promoBody": "Create an account and use code {{code}} at checkout.",
-    "createAccount": "Create free account"
+    "promoBody": "Enter code {{code}} in your cart. You don't need an account."
   },
   "footer": {
-    "tagline": "Fresh, made-to-order food with real-time ordering.",
+    "tagline": "Fresh food, made to order.",
     "order": "Order",
     "account": "Account",
     "rights": "© {{year}} FoodStack. All rights reserved."
@@ -137,7 +126,7 @@
     "all": "All",
     "sortLabel": "Sort products",
     "sort": {
-      "popular": "Sort: Most popular",
+      "popular": "Sort: Recommended",
       "priceAsc": "Sort: Price, low to high",
       "priceDesc": "Sort: Price, high to low"
     },
@@ -145,7 +134,10 @@
     "empty": "Nothing matches your search",
     "emptyHint": "Try another word or pick a different category.",
     "itemCount_one": "{{count}} item",
-    "itemCount_other": "{{count}} items"
+    "itemCount_other": "{{count}} items",
+    "search": "Search the menu",
+    "clearSearch": "Clear search",
+    "openShort": "Open · ~{{minutes}} min"
   },
   "product": {
     "kcal": "kcal",
@@ -176,7 +168,9 @@
     "notesPlaceholder": "e.g. Well-done patties, sauce on the side…",
     "outOfStock": "Out of stock",
     "addToOrder": "Add to order · {{total}}",
-    "update": "Update item · {{total}}"
+    "update": "Update item · {{total}}",
+    "addShort": "Add · {{total}}",
+    "updateShort": "Update · {{total}}"
   },
   "cart": {
     "panelTitle": "Your order",
@@ -206,7 +200,7 @@
     "goToCheckout": "Go to checkout",
     "freeCancel": "Free cancellation until the kitchen accepts",
     "completeMeal": "Complete your meal",
-    "completeMealHint": "Popular add-ons for your order",
+    "completeMealHint": "Sides and drinks to go with your order",
     "promoPlaceholder": "Promo code",
     "promoApply": "Apply",
     "promoRemove": "Remove",
@@ -1622,5 +1616,12 @@
     "cancelledTitle": "Order cancelled",
     "cancelledBody": "Order #{{number}} was cancelled, so there is no payment to confirm.",
     "myOrders": "My orders"
+  },
+  "store": {
+    "hours": "Hours: {{opens}} – {{closes}}",
+    "openNow": "Open now",
+    "closedNow": "Closed right now",
+    "title": "Visit us",
+    "pickup": "Order online and pick it up at the counter. You can pay when you collect it."
   }
 }

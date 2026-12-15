@@ -1,18 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import {
-  ArrowRight,
-  Badge,
-  Button,
-  Chip,
-  Clock,
-  Flame,
-  Grid,
-  ProductCard,
-  Skeleton,
-  Sliders,
-} from '../../design-system'
+import { ArrowRight, Badge, Button, Chip, Flame, ProductCard, Skeleton } from '../../design-system'
+import { StoreFacts } from '../../app/components/StoreFacts'
 import { CustomerFooter } from '../../app/layouts/CustomerFooter'
 import { useAddToCart } from '../cart/useAddToCart'
 import { useMenu, useMoney } from '../shared/queries'
@@ -38,11 +28,13 @@ export function LandingPage() {
     <div className="fs-landing">
       <section className="fs-landing__hero">
         <div className="fs-landing__copy">
-          <Link to="/menu" className="fs-landing__announce">
-            <Badge tone="brand">{t('landing.new')}</Badge>
-            <span>{t('landing.announce', { name: hero?.name ?? '…' })}</span>
-            <ArrowRight size={16} aria-hidden="true" />
-          </Link>
+          {hero && (
+            <Link to={`/menu/${hero.id}`} className="fs-landing__announce">
+              <Badge tone="brand">{t('landing.new')}</Badge>
+              <span>{t('landing.announce', { name: hero.name })}</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          )}
           <h1 className="t-display-xl">
             {t('landing.headline1')}
             <br />
@@ -52,9 +44,6 @@ export function LandingPage() {
           <div className="fs-landing__ctas">
             <Button size="L" icon={ArrowRight} onClick={() => navigate('/menu')}>
               {t('landing.orderNow')}
-            </Button>
-            <Button size="L" variant="secondary" onClick={() => navigate('/menu')}>
-              {t('landing.browse')}
             </Button>
           </div>
         </div>
@@ -89,7 +78,7 @@ export function LandingPage() {
           {menu
             ? menu.map((section) => (
                 <li key={section.category.slug}>
-                  <Link to="/menu">
+                  <Link to={`/menu?category=${encodeURIComponent(section.category.slug)}`}>
                     <img src={section.products[0]?.image} alt="" />
                     <span>
                       <strong>{section.category.name}</strong>
@@ -139,6 +128,7 @@ export function LandingPage() {
               }
               image={product.image}
               addLabel={t('common.addToCart')}
+              disabled={!product.isAvailable || product.stock === 0}
               onAdd={() => addToCart(product)}
               onSelect={() => navigate(`/menu/${product.id}`)}
             />
@@ -146,29 +136,14 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="fs-landing__how" aria-labelledby="how-title">
-        <p className="t-overline">{t('landing.howLabel')}</p>
-        <h2 id="how-title" className="t-h1">
-          {t('landing.howTitle')}
-        </h2>
-        <ol>
-          {[
-            { icon: Grid, key: 'pick' },
-            { icon: Sliders, key: 'customize' },
-            { icon: Clock, key: 'track' },
-          ].map(({ icon: Icon, key }, index) => (
-            <li key={key}>
-              <div>
-                <span className="fs-landing__step-icon">
-                  <Icon size={24} aria-hidden="true" />
-                </span>
-                <span className="fs-landing__step-num">{String(index + 1).padStart(2, '0')}</span>
-              </div>
-              <h3 className="t-h4">{t(`landing.steps.${key}.title`)}</h3>
-              <p>{t(`landing.steps.${key}.body`)}</p>
-            </li>
-          ))}
-        </ol>
+      <section className="fs-landing__visit" aria-labelledby="visit-title">
+        <div>
+          <h2 id="visit-title" className="t-h2">
+            {t('store.title')}
+          </h2>
+          <p className="t-body-l">{t('store.pickup')}</p>
+        </div>
+        <StoreFacts />
       </section>
 
       <section className="fs-landing__promo" aria-labelledby="promo-title">
@@ -178,8 +153,8 @@ export function LandingPage() {
             {t('landing.promoTitle')}
           </h2>
           <p className="t-body-l">{t('landing.promoBody', { code: 'FOODSTACK20' })}</p>
-          <Button size="L" icon={ArrowRight} onClick={() => navigate('/signup')}>
-            {t('landing.createAccount')}
+          <Button size="L" icon={ArrowRight} onClick={() => navigate('/menu')}>
+            {t('landing.viewAll')}
           </Button>
         </div>
         <div className="fs-landing__promo-photos" aria-hidden="true">
