@@ -52,3 +52,32 @@ These entries record unresolved decisions and verification limits. [Round 3](aud
 | Colour contrast on new screens (S1 filters 2.48:1, D2 CTA 2.75:1, dark sidebar 2.31:1) | Figma tokens; same as the open Roadmap item | Design decision on token pairs |
 | Line endings: worktree CRLF from system `core.autocrlf=true` makes the literal `npm run format:check` fail locally (CI unaffected) | `.gitattributes` approved 2026-12-14; goes in its own small PR | Merge that PR |
 | ~~PostgreSQL migration 013, the 37 skipped integration cases and multi-connection tests of the dispatch and webhook locks~~ **Done 2026-12-13** on the scratch database: 013 applied, all SQL cases run, and `tests/test_sql_delivery_concurrency.py` races rider, order, transition and webhook-replay on separate connections (6 tests, 4 rounds each, no deadlock). The partial unique indexes also back the one-rider and one-order rules, so those two tests do not isolate the `FOR UPDATE` locks alone. | Still open: a run on `production` (Jesús) and the Uber/Google sandbox runs. |
+
+## Decisions taken by default (missing-features run, 2026-12-15)
+
+Jesús asked to use the spec's default for Q2 to Q8 and keep going. None of these is a real
+approval: each one stays open until he confirms it.
+
+| # | Question | Default used | Consequence |
+|---|---|---|---|
+| Q2 | Prices in MXN | Keep the app's prices and `CURRENCY=USD` for demos | pey and Tap to Pay refuse a non-MXN order (`CURRENCY_NOT_SUPPORTED`). **No real pey payment until answered** |
+| Q3 | IVA included? | `TAX_RATE` 8% added on top (unchanged) | Sample totals in the spec (48.00, 19.73, 28.04) are not asserted exactly |
+| Q4 | Physical card reader | Simulated reader behind an interface | Kiosk card payment and the POS reader path use the fake |
+| Q5 | Pay before the kitchen starts? | Pay first; dine-in from the cashier may go before payment | Table orders stay `pending_payment` until paid |
+| Q6 | Service fee at counter, kiosk, tables | **No default in the spec.** Kept the existing server behavior (the 1.50 fee is added by `POST /cart/quote`) and changed nothing | Figma totals for those screens differ by the fee until Jesús decides |
+| Q7 | Product photo storage | Files in `frontend/public/menu/`; no new Azure use | Azure Blob upload stays optional and off |
+| Q8 | Mexican Stripe account? | Tap to Pay built with the simulated reader only | `STRIPE_TAP_TO_PAY_ENABLED=0`; no real tap |
+
+## Ask-first items built on feature branches (need Jesús's approval before merge)
+
+| Item | Branch | Why it is ask-first |
+|---|---|---|
+| New roles `cashier`, `kiosk`, `menu_board` and the counter-order path | `feat/f00-groundwork` | Auth and role logic |
+| Migration 016 (`Orders` columns, registers, shifts, devices, board screens) | `feat/f00-groundwork` | Schema, new `Orders` columns. Applied to scratch only |
+| Cash at the counter moving `pay_at_counter` to `paid` | `feat/f01-pos` | Payment state change |
+| `dine_in` as a `Fulfillment_Type` | `feat/f00-groundwork` | New enum value |
+| `codi` payment method in checkout | `feat/f08-pey-codi` | Payment rules; off unless `PEY_ENABLED=1` |
+| Extending the 012 draft with the phone request (`pn`) | `feat/f08-pey-codi` | Jesús still reviews and moves it |
+| Migrations 017 (tables) and 018 (display pairing) | later branches | Schema. Scratch only |
+| Idempotency key on order creation (QA N8) | `feat/f00-groundwork` | Needs a migration |
+| `tableId` accepted by `POST /checkout` | `feat/f06-table-qr` | Public API contract |
