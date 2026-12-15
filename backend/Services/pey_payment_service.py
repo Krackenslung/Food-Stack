@@ -1,6 +1,7 @@
 """CoDi charge and reconciliation logic. FoodStack order mutation is a SQL integration step."""
 
 import re
+import secrets
 import time
 from collections.abc import Callable
 from dataclasses import replace
@@ -24,6 +25,7 @@ from backend.Services.pey_ports import (
 )
 
 QR_EXPIRATION = 600
+CHECK_EVERY = 10  # seconds between provider checks of one attempt
 _MAX_PAGES = 20
 _MAX_LINK_TRANSACTIONS = 80
 
@@ -43,6 +45,17 @@ def normalize_event(event_id: str, payload: dict) -> dict | None:
             return {
                 "type": event_type,
                 "codiQrId": identifier(payload.get("codiQrId"), ulid=False),
+                "transactionId": identifier(payload.get("transactionId")),
+                "numRef": reference,
+            }
+        if event_type == "codi.pn.payment_received":
+            reference = payload.get("numRef")
+            if reference is not None and not (
+                isinstance(reference, str) and re.fullmatch(r"[0-9]{1,7}", reference)
+            ):
+                raise ValueError("Invalid request reference.")
+            return {
+                "type": event_type,
                 "transactionId": identifier(payload.get("transactionId")),
                 "numRef": reference,
             }
@@ -78,6 +91,7 @@ class PeyPaymentService:
         self._gateway = gateway
         self._repo = repository
         self._clock = clock
+        self._last_check: dict[str, float] = {}
 
     def start(
         self,
@@ -86,9 +100,15 @@ class PeyPaymentService:
         *,
         success_url: str | None = None,
         back_url: str | None = None,
+        phone: str | None = None,
     ) -> PeyAttempt:
         if type(order_id) is not int or order_id < 1 or not isinstance(kind, ChargeKind):
             raise PeyError("PEY_ORDER_INVALID", 422)
+        if kind == ChargeKind.PN and not (
+            isinstance(phone, str) and re.fullmatch(r"[0-9]{10}", phone)
+        ):
+            # Before anything is reserved: a typo must not burn the order's attempt.
+            raise PeyError("PEY_PHONE_INVALID", 422)
         order = self._repo.read_order(order_id)
         if (
             order is None
@@ -114,7 +134,7 @@ class PeyPaymentService:
             order.currency,
             started,
             str(token.int % 9_999_999 + 1),
-            started + QR_EXPIRATION if kind == ChargeKind.QR else None,
+            started + QR_EXPIRATION if kind != ChargeKind.LINK else None,
         )
         if not self._repo.reserve(attempt):
             raise PeyError("PEY_ATTEMPT_EXISTS", 409)
@@ -122,6 +142,12 @@ class PeyPaymentService:
             if kind == ChargeKind.QR:
                 charge = self._gateway.create_qr(
                     amount, attempt.id, attempt.num_ref, expiration=QR_EXPIRATION
+                )
+            elif kind == ChargeKind.PN:
+                if not isinstance(phone, str) or not re.fullmatch(r"[0-9]{10}", phone):
+                    raise ValueError("A CoDi request needs a 10-digit phone number.")
+                charge = self._gateway.create_phone_request(
+                    amount, attempt.id, attempt.num_ref, phone, expiration=QR_EXPIRATION
                 )
             else:
                 if not success_url or not back_url:
@@ -140,6 +166,113 @@ class PeyPaymentService:
         if kind == ChargeKind.LINK:
             self._check_link(attempt, self._gateway.get_link(charge.id), require_codi=True)
         return attempt
+
+    # ---- what the screens use (F-08) -------------------------------------------------------
+
+    def authorize(
+        self, order_id: int, *, user_id: int | None, role: str | None, guest_token: str | None
+    ) -> CodiOrder:
+        """The order, if this caller may charge it. Anything else is a plain 404: nobody learns
+        that another person's order exists."""
+        order = self._repo.read_order(order_id) if type(order_id) is int else None
+        if order is not None and self._may_use(order, user_id, role, guest_token):
+            return order
+        raise PeyError("PEY_ORDER_NOT_FOUND", 404)
+
+    @staticmethod
+    def _may_use(order: CodiOrder, user_id, role, guest_token) -> bool:
+        if role in ("cashier", "staff", "admin"):
+            return True
+        if role == "kiosk":
+            return user_id is not None and order.created_by_user_id == user_id
+        if role == "customer":
+            return user_id is not None and order.user_id == user_id
+        return (
+            bool(guest_token)
+            and order.guest_token is not None
+            and secrets.compare_digest(order.guest_token, guest_token)
+        )
+
+    def charge(
+        self,
+        order_id: int,
+        kind: ChargeKind,
+        *,
+        phone: str | None = None,
+        success_url: str | None = None,
+        back_url: str | None = None,
+    ) -> PeyAttempt:
+        """Start a charge, replacing the order's current one (the customer changed method, or it
+        expired). The old one is only hidden: pey keeps it payable until it expires, so a late
+        payment is still reconciled and flagged, never lost."""
+        current = self._repo.live_attempt(order_id)
+        if current is not None:
+            self._repo.retire_attempt(current.id)
+        return self.start(order_id, kind, success_url=success_url, back_url=back_url, phone=phone)
+
+    def status(self, order_id: int) -> dict:
+        """What a screen shows: waiting, paid, expired, failed or review. A charge past its expiry
+        is checked with pey once more before it is called expired (pey sends no webhook for it)."""
+        order = self._repo.read_order(order_id)
+        if order is None:
+            raise PeyError("PEY_ORDER_NOT_FOUND", 404)
+        attempt = self._repo.live_attempt(order_id)
+        if order.payment_status == "paid":
+            return self._view("paid", attempt)
+        if attempt is None:
+            return self._view("none", None)
+        if attempt.state in (AttemptState.FAILED,):
+            return self._view("failed", attempt)
+        if attempt.state == AttemptState.UNCERTAIN:
+            return self._view("review", attempt)
+        expired = attempt.expires_at is not None and self._clock() >= attempt.expires_at
+        if (expired or attempt.kind == ChargeKind.LINK) and self._check_due(attempt.id):
+            try:
+                self.reconcile(order_id, attempt.id)
+            except PeyError:
+                pass  # the provider did not answer: say what we know
+            order = self._repo.read_order(order_id)
+            if order is not None and order.payment_status == "paid":
+                return self._view("paid", attempt)
+        return self._view("expired" if expired else "waiting", attempt)
+
+    def _check_due(self, attempt_id: str) -> bool:
+        """At most one provider check per attempt every 10 seconds, however often screens poll."""
+        now = self._clock()
+        if now - self._last_check.get(attempt_id, -1e9) < CHECK_EVERY:
+            return False
+        self._last_check[attempt_id] = now
+        if len(self._last_check) > 1000:
+            self._last_check = {k: v for k, v in self._last_check.items() if now - v < CHECK_EVERY}
+        return True
+
+    @staticmethod
+    def _view(state: str, attempt: PeyAttempt | None) -> dict:
+        view = {"state": state}
+        if attempt is not None:
+            view.update(
+                attemptId=attempt.id,
+                kind=attempt.kind.value,
+                expiresAt=attempt.expires_at,
+                amount=str(attempt.expected),
+            )
+            if state == "waiting" and attempt.charge is not None:
+                view.update(qrString=attempt.charge.qr_string, linkUrl=attempt.charge.url)
+        return view
+
+    def is_codi(self, order_id: int) -> bool:
+        order = self._repo.read_order(order_id)
+        return order is not None and order.payment_method == "codi"
+
+    def request_refund(self, order_id: int, user_id: int, reason: str | None) -> int:
+        """CoDi has no card-style chargeback: a refund is a task for an admin, done by hand."""
+        order = self._repo.read_order(order_id)
+        if order is None or order.payment_method != "codi" or order.payment_status != "paid":
+            raise PeyError("PEY_REFUND_NOT_AVAILABLE", 409)
+        return self._repo.request_refund(order_id, user_id, (reason or "")[:300] or None)
+
+    def review_queue(self) -> list[dict]:
+        return self._repo.review_queue()
 
     @staticmethod
     def _check_link(attempt: PeyAttempt, link: PeyLink, *, require_codi: bool = False) -> None:
@@ -185,6 +318,10 @@ class PeyPaymentService:
             kind = ChargeKind.QR
             charge_id = event["codiQrId"]
             required = {event["transactionId"]}
+        elif event_type == "codi.pn.payment_received":
+            kind = ChargeKind.PN
+            charge_id = event["transactionId"]
+            required = {event["transactionId"]}
         else:
             kind = ChargeKind.LINK
             charge_id = event["paymentLinkId"]
@@ -194,7 +331,7 @@ class PeyPaymentService:
         if attempt is None:
             # A provider notification can arrive before the create response is stored.
             raise PeyError("PEY_ATTEMPT_NOT_LINKED", 503)
-        if kind == ChargeKind.QR and event.get("numRef") not in (None, attempt.num_ref):
+        if kind != ChargeKind.LINK and event.get("numRef") not in (None, attempt.num_ref):
             raise PeyError("PEY_EVENT_REFERENCE_MISMATCH", 422)
         if kind == ChargeKind.LINK and event.get("clientReferenceId") not in (None, attempt.id):
             raise PeyError("PEY_EVENT_REFERENCE_MISMATCH", 422)
@@ -212,6 +349,11 @@ class PeyPaymentService:
         assert attempt.charge is not None
         if attempt.kind == ChargeKind.QR:
             receipts = self._qr_receipts(attempt.charge.id)
+        elif attempt.kind == ChargeKind.PN:
+            # A phone request is one transaction: read it directly. A PENDING one is not paid yet.
+            receipts = (self._gateway.get_transaction(attempt.charge.id),)
+            if receipts[0].id != attempt.charge.id:
+                raise PeyError("PEY_TRANSACTION_MISMATCH", 502)
         else:
             link = self._gateway.get_link(attempt.charge.id)
             self._check_link(attempt, link)
@@ -272,6 +414,12 @@ class PeyPaymentService:
         if attempt.kind == ChargeKind.LINK:
             linked = (
                 receipt.payable_type == "PAYMENT_LINK" and receipt.payable_id == attempt.charge.id
+            )
+        elif attempt.kind == ChargeKind.PN:
+            # The transaction id is the charge. pey does not document what payableId holds for a
+            # push request, so only its type is checked.
+            linked = receipt.payable_type in (None, "API_CODI_PN") and (
+                receipt.id == attempt.charge.id
             )
         else:
             # The authenticated QR listing scopes items to the requested QR. Per-item

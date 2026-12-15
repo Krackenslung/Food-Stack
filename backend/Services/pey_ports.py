@@ -35,6 +35,7 @@ def money(value: object) -> Decimal:
 class ChargeKind(StrEnum):
     QR = "qr"
     LINK = "link"
+    PN = "pn"  # a request pushed to the customer's phone (POST /codi/pn)
 
 
 class AttemptState(StrEnum):
@@ -61,6 +62,12 @@ class CodiOrder:
     currency: str
     status: str
     payment_method: str
+    #: Who may charge it (F-08): the signed-in owner, the guest's secret token, or whoever created
+    #: it at the counter.
+    user_id: int | None = None
+    guest_token: str | None = field(default=None, repr=False)
+    created_by_user_id: int | None = None
+    payment_status: str = "unpaid"
 
 
 @dataclass(frozen=True)
@@ -83,6 +90,7 @@ class PeyAttempt:
     expires_at: int | None = None
     state: AttemptState = AttemptState.CREATING
     charge: PeyCharge | None = None
+    live: bool = True  # False once replaced by a newer attempt
 
 
 @dataclass(frozen=True)
@@ -150,6 +158,10 @@ class PeyGateway(Protocol):
         self, amount: Decimal, reference: str, success_url: str, back_url: str
     ) -> PeyCharge: ...
 
+    def create_phone_request(
+        self, amount: Decimal, reference: str, num_ref: str, phone: str, *, expiration: int
+    ) -> PeyCharge: ...
+
     def get_link(self, charge_id: str) -> PeyLink: ...
 
     def get_transaction(self, transaction_id: str) -> PeyReceipt: ...
@@ -176,6 +188,25 @@ class PeyRepository(Protocol):
     def find_attempt(self, kind: ChargeKind, charge_id: str) -> PeyAttempt | None: ...
 
     def seen_event(self, event_id: str) -> bool: ...
+
+    def live_attempt(self, order_id: int) -> PeyAttempt | None:
+        """The order's current attempt (the one the screens show), or None."""
+        ...
+
+    def retire_attempt(self, attempt_id: str) -> None:
+        """Stop showing an attempt so a new one can be created. The row stays: the provider
+        charge may still be paid until it expires, and that late payment is still reconciled."""
+        ...
+
+    def request_refund(self, order_id: int, user_id: int, reason: str | None) -> int:
+        """Open an admin task to return a CoDi payment by hand. Moves no money. Returns its id;
+        asking twice for the same open order returns the same task."""
+        ...
+
+    def review_queue(self) -> list[dict]:
+        """Receipts that need a person: everything that is not a plain confirmed payment, and the
+        open refund tasks."""
+        ...
 
     def reconcile(
         self,

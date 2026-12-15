@@ -182,6 +182,7 @@ def create_app(
     app.secret_key = config.flask_secret_key
     app.config["FOODSTACK"] = config
     app.extensions["foodstack_services"] = services or Services()
+    pey_service = pey_service or getattr(app.extensions["foodstack_services"], "pey", None)
     if config.pey_enabled and pey_service is not None:
         app.extensions["foodstack_pey"] = pey_service
 

@@ -380,13 +380,14 @@ class SqlOrderRepository(SqlBase):
         )
 
     @staticmethod
-    def _payment_row(cur, order_id, kind, ref, amount, currency) -> None:
+    def _payment_row(cur, order_id, kind, ref, amount, currency, provider="stripe") -> None:
         cur.execute(
             "INSERT INTO Payments (Order_Id, Kind, Provider, Provider_Ref, Amount, Currency) "
-            "SELECT ?, ?, 'stripe', ?, ?, ? "
+            "SELECT ?, ?, ?, ?, ?, ? "
             "WHERE NOT EXISTS (SELECT 1 FROM Payments WHERE Provider_Ref = ? AND Kind = ?)",
             order_id,
             kind,
+            provider,
             ref,
             amount,
             currency,

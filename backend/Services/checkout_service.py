@@ -257,12 +257,24 @@ class CheckoutService:
             )
 
         method = body.get("paymentMethod")
-        if method not in ("card", "counter"):
+        if method not in ("card", "counter", "codi"):
             raise ValidationError("paymentMethod is invalid.", error_code="PAYMENT_METHOD_INVALID")
         if method == "card" and self._payments is None:
             raise ConflictError(
                 "Card payments are not available.", error_code="PAYMENT_METHOD_UNAVAILABLE"
             )
+
+        if method == "codi":
+            # pey CoDi (F-08) is off unless PEY_ENABLED=1, and it charges in pesos only: the order
+            # is refused, never converted, when the store's currency is not MXN (Q2).
+            if not self._config.pey_enabled:
+                raise ConflictError(
+                    "CoDi payments are not available.", error_code="PAYMENT_METHOD_UNAVAILABLE"
+                )
+            if str(self._config.currency).upper() != "MXN":
+                raise ConflictError(
+                    "CoDi charges in Mexican pesos only.", error_code="CURRENCY_NOT_SUPPORTED"
+                )
 
         now = self._clock()
         scheduled = self._validate_schedule(body.get("scheduledFor"), now)
@@ -275,14 +287,15 @@ class CheckoutService:
         guest_token = secrets.token_urlsafe(32) if user_id is None else None
 
         card = method == "card"
+        online = card or method == "codi"  # paid through a provider; the webhook releases it
         # A counter, kiosk or table order paid in cash waits for payment before the kitchen sees it
         # (the cashier collects it from "Waiting for payment"). Dine-in at the register goes first.
         held = (
-            not card
+            not online
             and actor is not None
             and (actor.channel == "kiosk" or fulfillment != "dine_in")
         )
-        pending = card or held
+        pending = online or held
         draft = {
             "user_id": user_id,
             "guest_token": guest_token,
@@ -291,7 +304,7 @@ class CheckoutService:
             "device_id": actor.device_id if actor else None,
             "idempotency_key": scoped_key,
             "status": orders.PENDING_PAYMENT if pending else orders.RECEIVED,
-            "payment_status": "unpaid" if card else "pay_at_counter",
+            "payment_status": "unpaid" if online else "pay_at_counter",
             "payment_method": method,
             "fulfillment_type": fulfillment,
             "contact": contact,

@@ -11,6 +11,7 @@ from backend.Services.checkout_service import CheckoutService
 from backend.Services.delivery_service import DeliveryService
 from backend.Services.device_service import DeviceService
 from backend.Services.payment_service import PaymentService
+from backend.Services.pey_payment_service import PeyPaymentService
 from backend.Services.ports import (
     CatalogRepository,
     GoogleVerifier,
@@ -40,6 +41,7 @@ class Services:
     account: AccountService | None = None
     delivery: DeliveryService | None = None  # only with DELIVERY_DISPATCH_ENABLED=1
     devices: DeviceService | None = None  # kiosk and menu-board sessions (F-00)
+    pey: PeyPaymentService | None = None  # only with PEY_ENABLED=1 (F-08)
 
 
 def _wire_core(
@@ -106,6 +108,7 @@ def build_sql_services(config: Config) -> Services:
         cancellations=cancellations,
         auth=auth,
         devices=devices,
+        pey=_build_pey(config),
         delivery=_build_delivery(config),
         admin=AdminService(public_repo, orders, cancellations, BlobStorage.from_env()),
         business=BusinessService(SqlBusinessRepository(), config),
@@ -113,6 +116,23 @@ def build_sql_services(config: Config) -> Services:
         public=PublicService(public_repo, config, payments_enabled=payments is not None),
         account=AccountService(SqlAccountRepository(), devices=devices),
     )
+
+
+def _build_pey(config: Config) -> PeyPaymentService | None:
+    """CoDi (F-08) exists only with PEY_ENABLED=1, which needs the key and the webhook secret and
+    the 012 tables (not applied by ``migrate.py``: Jesús reviews them). Nothing here calls pey."""
+    if not config.pey_enabled:
+        return None
+    from backend.Infrastructure.pey_client import PeyClient
+    from backend.Infrastructure.sql_pey import SqlPeyRepository
+
+    client = PeyClient(
+        config.pey_api_key,
+        config.pey_api_base_url,
+        bank_account_id=config.pey_bank_account_id,
+        allow_writes=True,
+    )
+    return PeyPaymentService(client, SqlPeyRepository())
 
 
 def _build_delivery(config: Config) -> DeliveryService | None:

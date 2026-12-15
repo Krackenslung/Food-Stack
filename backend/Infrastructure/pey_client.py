@@ -168,6 +168,35 @@ class PeyClient:
         except (KeyError, TypeError, ValueError):
             raise PeyError("PEY_INVALID_RESPONSE", 502, uncertain=True) from None
 
+    def create_phone_request(
+        self, amount: Decimal, reference: str, num_ref: str, phone: str, *, expiration: int
+    ) -> PeyCharge:
+        """Push a CoDi payment request to the customer's phone (``POST /codi/pn``). The phone is
+        sent to pey and never stored or logged here."""
+        if (
+            not re.fullmatch(r"[0-9]{1,7}", num_ref)
+            or not re.fullmatch(r"[0-9]{10}", phone)
+            or type(expiration) is not int
+            or expiration < 360
+        ):
+            raise ValueError("Invalid phone request.")
+        fields = {
+            "phoneNumber": phone,
+            "concept": f"FoodStack {num_ref}",
+            "numRef": num_ref,
+            "expiration": expiration,
+            "metadata": {"foodstackAttempt": _text(reference, 255)},
+        }
+        if self._bank_account_id:
+            fields["bankAccountId"] = self._bank_account_id
+        raw = self._request("POST", "/codi/pn", 200, data=self._body(amount, fields))
+        try:
+            # The transaction is the resource to watch: the webhook and the reconciliation both
+            # carry its id.
+            return PeyCharge(identifier(raw["transactionId"]))
+        except (KeyError, TypeError, ValueError):
+            raise PeyError("PEY_INVALID_RESPONSE", 502, uncertain=True) from None
+
     def create_link(self, amount, reference, success_url, back_url) -> PeyCharge:
         fields = {
             "successUrl": https_url(success_url),

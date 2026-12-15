@@ -142,6 +142,22 @@ def guest_order_token() -> str | None:
     return token if 0 < len(token) <= 128 else None
 
 
+def optional_identity() -> tuple[int | None, str | None]:
+    """(user id, role) of a valid session, else (None, None). Never rejects the request: for
+    endpoints a guest may also use with a secret token. A revoked device counts as no session."""
+    token = _read_auth_token()
+    if not token:
+        return None, None
+    try:
+        decoded = decode_token(token)
+        user_id = int(decoded.get("user_id") or 0) or None
+        if user_id is None or ("dev" in decoded and not _device_is_live(decoded)):
+            return None, None
+        return user_id, str(decoded.get("role") or "").lower()
+    except (InvalidTokenError, ExpiredSignatureError, ValueError):
+        return None, None
+
+
 def get_optional_user_id():
     """User id from a valid token, or None. Never rejects the request (public endpoints)."""
     token = _read_auth_token()

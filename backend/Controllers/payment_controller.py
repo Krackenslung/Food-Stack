@@ -1,9 +1,10 @@
 """Quote, checkout, Stripe webhook, refunds and cancellation. Controllers only parse input and
 return the envelope: all rules live in the services."""
 
-from flask import Blueprint, request
+from flask import Blueprint, current_app, request
 
 from backend.Controllers._http import json_body, ok, require_service
+from backend.errors import AppError
 from backend.Security.Auth import (
     get_optional_user_id,
     guest_order_token,
@@ -13,6 +14,7 @@ from backend.Security.Auth import (
 )
 from backend.Security.roles import CUSTOMER, ORDER_ROLES
 from backend.Services.checkout_service import OrderActor
+from backend.Services.pey_ports import PeyError
 
 payment_bp = Blueprint("payment_bp", __name__)
 
@@ -98,4 +100,14 @@ def _cancel_authenticated(order_id):
 @require_auth
 @require_roles("admin")
 def refund_order(order_id):
+    pey = current_app.extensions.get("foodstack_pey")
+    if pey is not None and pey.is_codi(order_id):
+        # CoDi has no chargeback: the admin returns the money by hand, so this opens a task.
+        try:
+            task = pey.request_refund(order_id, int(request.user_id), json_body().get("reason"))
+        except PeyError as error:
+            raise AppError(
+                "This order can't be refunded.", http_status=409, error_code=error.code
+            ) from None
+        return ok({"refundTask": task, "movesMoney": False}, 202)
     return ok(_payments().refund_order(order_id, json_body().get("amount")))

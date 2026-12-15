@@ -1,5 +1,6 @@
 """Transactional semantics double for Pey. No database or external calls."""
 
+from dataclasses import replace
 from threading import Lock
 
 from backend.Services.pey_ports import AttemptState, ReceiptDisposition, Reconciliation
@@ -12,6 +13,7 @@ class FakePeyRepository:
         self.events = set()
         self.receipts = {}
         self.confirmed_orders = set()
+        self.refunds = {}
         self._lock = Lock()
 
     def read_order(self, order_id):
@@ -21,7 +23,7 @@ class FakePeyRepository:
     def reserve(self, attempt):
         with self._lock:
             if (
-                self.attempts
+                any(a.live and a.order_id == attempt.order_id for a in self.attempts.values())
                 or self.order.id != attempt.order_id
                 or self.order.total != attempt.expected
                 or self.order.currency != attempt.currency
@@ -51,6 +53,27 @@ class FakePeyRepository:
                 ),
                 None,
             )
+
+    def live_attempt(self, order_id):
+        with self._lock:
+            return next(
+                (a for a in self.attempts.values() if a.order_id == order_id and a.live), None
+            )
+
+    def retire_attempt(self, attempt_id):
+        with self._lock:
+            self.attempts[attempt_id] = replace(self.attempts[attempt_id], live=False)
+
+    def request_refund(self, order_id, user_id, reason):
+        with self._lock:
+            return self.refunds.setdefault(order_id, len(self.refunds) + 1)
+
+    def review_queue(self):
+        with self._lock:
+            return [
+                {"type": "refund", "orderId": order_id, "id": task}
+                for order_id, task in self.refunds.items()
+            ]
 
     def seen_event(self, event_id):
         with self._lock:

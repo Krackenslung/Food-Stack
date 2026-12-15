@@ -20,7 +20,7 @@ Build spec for Claude Code and Codex. Put this file at `docs/MISSING-FEATURES.md
 | F-05 | Admin: Screens & devices | F-03, F-04 | 10 | Nothing | Designed |
 | F-06 | Table QR codes (add-on) | F-00 | 11 | `/admin/tables/qr` prints sample codes, in demo mode only | Designed |
 | F-07 | Customer website on mobile | none | 12 | Mostly built. Header, home and menu already follow page 12 | Review the rest |
-| F-08 | pey payments (CoDi) | F-00 | 08, 09, 12 | Client, webhook and tests are done. Not connected to orders | In progress |
+| F-08 | pey payments (CoDi) | F-00 | 08, 09, 12 | Client, webhook and tests are done. Not connected to orders | Backend built on `feat/f08-pey-codi` (phone request, SQL repository, `codi` in checkout, charge/status endpoints, refund task); passing on fakes and a throwaway scratch database. Screens: see F-01, F-02, F-03, F-07. No real pey call. Needs Jesús (012 draft, Q2, keys) |
 | F-09 | Tap to Pay: NFC card payments on the cashier's phone, with Stripe | F-01 | 08 | Online Stripe payments, webhook and refunds are done. Nothing for NFC | Designed |
 
 On hold: WhatsApp ordering, templates and bot. Do not build or extend it, and do not ask for its keys. Leave the existing demo code as it is.
