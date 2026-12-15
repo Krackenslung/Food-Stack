@@ -9,7 +9,7 @@ from backend.Services.ports import OrderRecord
 from tests.fakes import VALID_SIGNATURE, FakeGateway, MemoryRepo, event, make_catalog
 
 OPEN_NOW = datetime(2026, 6, 1, 20, 0, tzinfo=UTC)
-CONTACT = {"name": "Ana", "phone": "123", "email": "ana@example.com"}
+CONTACT = {"name": "Ana", "phone": "6641234567", "email": "ana@example.com"}
 
 
 @pytest.fixture
@@ -77,6 +77,42 @@ def test_without_stripe_keys_card_endpoints_stay_off_but_checkout_still_works(re
         "/api/checkout", json=checkout_body("counter"), headers=auth_header(5, "customer")
     )
     assert counter.status_code == 201
+
+
+def test_a_counter_order_can_be_cancelled_without_stripe(repo, auth_header):
+    config = load_config({})
+    app = create_app(config, services=build_services(config, repo, repo))
+    app.extensions["foodstack_services"].checkout._clock = lambda: OPEN_NOW
+    client = app.test_client()
+
+    mine = client.post(
+        "/api/checkout", json=checkout_body("counter"), headers=auth_header(5, "customer")
+    ).get_json()["data"]["orderId"]
+    url = f"/api/orders/{mine}/cancel"
+    assert client.post(url, json={}, headers=auth_header(6, "customer")).status_code == 403
+    done = client.post(url, json={}, headers=auth_header(5, "customer"))
+    assert done.status_code == 200
+    assert done.get_json()["data"] == {"status": "cancelled", "refunded": None}
+
+    guest = client.post("/api/checkout", json=checkout_body("counter")).get_json()["data"]
+    done = client.post(
+        f"/api/orders/{guest['orderId']}/cancel",
+        json={},
+        headers={"X-Order-Token": guest["guestToken"]},
+    )
+    assert done.status_code == 200 and repo.orders[guest["orderId"]].status == "cancelled"
+
+
+def test_a_paid_card_order_is_not_cancelled_when_it_cannot_be_refunded(repo, auth_header):
+    config = load_config({})
+    client = create_app(config, services=build_services(config, repo, repo)).test_client()
+    order = paid_order(repo)
+    response = client.post(
+        f"/api/orders/{order.id}/cancel", json={}, headers=auth_header(5, "customer")
+    )
+    assert response.status_code == 503
+    assert response.get_json()["errorCode"] == "PAYMENTS_NOT_CONFIGURED"
+    assert repo.orders[order.id].status == "received"
 
 
 # ---- quote and checkout -------------------------------------------------------------------

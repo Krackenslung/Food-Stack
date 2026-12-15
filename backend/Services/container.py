@@ -28,6 +28,9 @@ class Services:
 
     checkout: CheckoutService | None = None
     payments: PaymentService | None = None
+    # Cancelling works without Stripe (pay-at-counter orders): the same service as ``payments``
+    # when card payments are on, one without a gateway when they are off.
+    cancellations: PaymentService | None = None
     auth: AuthService | None = None
     admin: AdminService | None = None
     business: BusinessService | None = None
@@ -67,7 +70,12 @@ def build_services(
     """Wire the services around real (or fake) repositories. Card payments are enabled only when
     both Stripe keys are configured or a gateway is injected."""
     checkout, payments, auth = _wire_core(config, catalog, orders, gateway, users, google)
-    return Services(checkout=checkout, payments=payments, auth=auth)
+    return Services(
+        checkout=checkout,
+        payments=payments,
+        cancellations=payments or PaymentService(None, orders),
+        auth=auth,
+    )
 
 
 def build_sql_services(config: Config) -> Services:
@@ -87,12 +95,14 @@ def build_sql_services(config: Config) -> Services:
     checkout, payments, auth = _wire_core(
         config, SqlCatalogRepository(), orders, None, SqlAccountRepository(), None
     )
+    cancellations = payments or PaymentService(None, orders)
     return Services(
         checkout=checkout,
         payments=payments,
+        cancellations=cancellations,
         auth=auth,
         delivery=_build_delivery(config),
-        admin=AdminService(public_repo, orders, payments, BlobStorage.from_env()),
+        admin=AdminService(public_repo, orders, cancellations, BlobStorage.from_env()),
         business=BusinessService(SqlBusinessRepository(), config),
         promos=PromoAdminService(SqlPromoRepository()),
         public=PublicService(public_repo, config, payments_enabled=payments is not None),

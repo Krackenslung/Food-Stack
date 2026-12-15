@@ -23,7 +23,10 @@ HANDLED_EVENTS = {"payment_intent.succeeded", "payment_intent.payment_failed"}
 
 
 class PaymentService:
-    def __init__(self, gateway: PaymentGateway, repo: OrderRepository):
+    """``gateway`` is None when Stripe is not configured. That instance only cancels orders (see
+    ``Services.cancellations``): an order paid at the counter needs no gateway."""
+
+    def __init__(self, gateway: PaymentGateway | None, repo: OrderRepository):
         self._gateway = gateway
         self._repo = repo
 
@@ -196,6 +199,13 @@ class PaymentService:
         ):
             raise ConflictError(
                 "This order has nothing to refund.", error_code="ORDER_NOT_REFUNDABLE"
+            )
+        if self._gateway is None:
+            # Never cancel a paid order without giving the money back.
+            raise AppError(
+                "Card payments are not available.",
+                error_code="PAYMENTS_NOT_CONFIGURED",
+                http_status=503,
             )
 
         already = self._repo.total_refunded(order.id)
