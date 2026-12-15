@@ -81,7 +81,7 @@
 .fs-auth__copy p {
   margin: 0;
   max-width: 480px;
-  color: var(--color-ink-300);
+  color: var(--color-on-dark-muted);
 }
 
 .fs-auth__panel {

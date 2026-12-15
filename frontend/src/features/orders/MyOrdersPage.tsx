@@ -1,10 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/providers/AuthProvider'
 import { useLanguage } from '../../app/providers/LanguageProvider'
-import { useToast } from '../../app/providers/ToastProvider'
 import {
   ArrowRight,
   Button,
@@ -16,13 +15,10 @@ import {
   Skeleton,
 } from '../../design-system'
 import { api } from '../../lib/api/endpoints'
-import type { OrderSummary } from '../../lib/api/types'
 import { initialsOf } from '../../lib/auth'
-import { formatDateTime } from '../../lib/format'
-import { useCartStore } from '../cart/cartStore'
-import { apiErrorMessage, isActiveStatus, pageList } from '../shared/helpers'
-import { useMoney } from '../shared/queries'
-import { StatusBadge } from '../shared/StatusBadge'
+import { apiErrorMessage, pageList } from '../shared/helpers'
+import { GuestOrdersSection } from './GuestOrdersPage'
+import { OrderRow } from './OrderRow'
 import './MyOrdersPage.css'
 
 const PAGE_SIZE = 5
@@ -151,83 +147,9 @@ export function MyOrdersPage() {
             )}
           </>
         )}
+
+        <GuestOrdersSection />
       </section>
     </div>
-  )
-}
-
-function OrderRow({ order }: { order: OrderSummary }) {
-  const { t } = useTranslation()
-  const { language } = useLanguage()
-  const money = useMoney()
-  const navigate = useNavigate()
-  const toast = useToast()
-  const add = useCartStore((s) => s.add)
-  const active = isActiveStatus(order.status)
-  const [busy, setBusy] = useState(false)
-
-  const names = order.items.map((item) =>
-    item.quantity > 1 ? `${item.name} ×${item.quantity}` : item.name,
-  )
-  const summary =
-    names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ')
-
-  async function reorder() {
-    setBusy(true)
-    try {
-      const detail = await api.order(order.id, language)
-      for (const line of detail.lines) {
-        add({
-          productId: line.productId,
-          name: line.name,
-          image: line.image,
-          quantity: line.quantity,
-          ingredients: line.ingredients
-            .filter((ingredient) => ingredient.quantity !== ingredient.default)
-            .map((ingredient) => ({
-              productIngredientId: ingredient.productIngredientId,
-              name: ingredient.name,
-              quantity: ingredient.quantity,
-              default: ingredient.default,
-            })),
-          notes: line.notes,
-        })
-      }
-      toast.show(t('orders.reordered'))
-      navigate('/cart')
-    } catch (error) {
-      toast.show(apiErrorMessage(error, t))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <li className={active ? 'fs-order-row fs-order-row--active' : 'fs-order-row'}>
-      <span className="fs-order-row__thumbs" aria-hidden="true">
-        {order.items.slice(0, 3).map((item, index) => (
-          <img key={index} src={item.image} alt="" />
-        ))}
-      </span>
-      <div className="fs-order-row__info">
-        <strong>
-          #{order.orderNumber}
-          <span>{formatDateTime(order.createdAt, language)}</span>
-        </strong>
-        <span>{summary}</span>
-      </div>
-      <StatusBadge status={order.status} />
-      <span className="fs-order-row__total">{money(order.total)}</span>
-      {active ? (
-        <Link to={`/orders/${order.id}`} className="fs-order-row__track">
-          {t('orders.track')}
-          <ArrowRight size={16} aria-hidden="true" />
-        </Link>
-      ) : (
-        <Button variant="secondary" disabled={busy} onClick={() => void reorder()}>
-          {t('orders.reorder')}
-        </Button>
-      )}
-    </li>
   )
 }

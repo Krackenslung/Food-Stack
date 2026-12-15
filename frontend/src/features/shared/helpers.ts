@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
 import { ApiError } from '../../lib/api-client'
 import type { OrderStatus } from '../../lib/api/types'
+import type { Language } from '../../lib/language'
 import type { CartIngredient } from '../cart/cartStore'
 
 /** Translate an API error from its stable errorCode, never from errorMessage. */
@@ -62,10 +63,20 @@ export function passwordStrength(password: string): number {
   ].filter(Boolean).length
 }
 
-/** "23:00" -> "11:00 PM". */
-export function formatHour(hhmm: string): string {
+/** "23:00" -> "11:00 PM" or, in Spanish, "11:00 p.m.". */
+export function formatHour(hhmm: string, language: Language): string {
   const [hours, minutes] = hhmm.split(':').map(Number)
-  const suffix = hours >= 12 ? 'PM' : 'AM'
+  const [am, pm] = language === 'es' ? ['a.m.', 'p.m.'] : ['AM', 'PM']
+  const suffix = hours >= 12 ? pm : am
   const hour12 = hours % 12 === 0 ? 12 : hours % 12
   return `${hour12}:${String(minutes).padStart(2, '0')} ${suffix}`
+}
+
+/** For searching: lower case and without accents, so "clasica" finds "Clásica". */
+export function searchable(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim()
 }

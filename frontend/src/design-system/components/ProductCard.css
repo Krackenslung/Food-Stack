@@ -118,3 +118,72 @@
   text-align: left;
   cursor: pointer;
 }
+
+/* Figma page 12, W2: on a phone the card is a compact row, photo on the left. */
+@media (width <= 767px) {
+  .fs-product-card {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: var(--space-12);
+    padding: var(--space-8);
+    border-radius: var(--radius-lg);
+  }
+
+  .fs-product-card:hover {
+    transform: none;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .fs-product-card__image {
+    width: 96px;
+    height: 96px;
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+  }
+
+  .fs-product-card__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    gap: 2px var(--space-12);
+    align-content: center;
+    padding: 0 var(--space-4) 0 0;
+  }
+
+  .fs-product-card__name {
+    grid-column: 1;
+    font: 600 16px/22px var(--font-sans);
+  }
+
+  .fs-product-card__description {
+    display: -webkit-box;
+    grid-column: 1;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .fs-product-card__footer {
+    display: contents;
+  }
+
+  .fs-product-card__price-group {
+    grid-column: 1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-8);
+  }
+
+  .fs-product-card__price {
+    font: 700 16px/22px var(--font-sans);
+    color: var(--color-brand-700);
+  }
+
+  .fs-product-card__add {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    width: 44px;
+    height: 44px;
+  }
+}

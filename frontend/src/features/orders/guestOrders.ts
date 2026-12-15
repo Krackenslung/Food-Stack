@@ -31,6 +31,14 @@ export function readGuestToken(orderId: number): string | undefined {
   return read()[String(orderId)]
 }
 
+/** Every guest order this browser knows, newest first. */
+export function listGuestOrders(): { id: number; token: string }[] {
+  return Object.entries(read())
+    .map(([id, token]) => ({ id: Number(id), token }))
+    .filter(({ id, token }) => Number.isInteger(id) && typeof token === 'string')
+    .sort((a, b) => b.id - a.id)
+}
+
 /** The tracking link for a guest order, including the token. */
 export function guestOrderLink(orderId: number, token: string): string {
   return `${window.location.origin}/orders/${orderId}?t=${encodeURIComponent(token)}`

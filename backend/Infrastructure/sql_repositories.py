@@ -11,6 +11,7 @@ from psycopg.errors import UniqueViolation
 
 from backend.errors import ConflictError
 from backend.Infrastructure.sql_common import SqlBase, to_decimal
+from backend.Services.order_service import validate_transition
 from backend.Services.ports import (
     CatalogIngredient,
     CatalogProduct,
@@ -263,8 +264,13 @@ class SqlOrderRepository(SqlBase):
     ) -> None:
         with self._tx() as cur:
             current = cur.execute(
-                "SELECT Status FROM Orders WHERE Id = ? FOR UPDATE", order_id
+                "SELECT Status, Payment_Status FROM Orders WHERE Id = ? FOR UPDATE", order_id
             ).fetchone()
+            # Checked again now that the row is locked: the caller validated an earlier read.
+            if current.Status == "cancelled":
+                return
+            if current.Payment_Status != "refunded":  # money already returned: always cancel
+                validate_transition(current.Status, "cancelled", "system")
             cur.execute(
                 "UPDATE Orders SET Status = 'cancelled', Cancel_Reason = ?, "
                 "Updated_At = now() WHERE Id = ?",
@@ -311,11 +317,14 @@ class SqlOrderRepository(SqlBase):
     def change_status(
         self, order_id: int, target: str, *, actor_user_id: int | None, note: str | None = None
     ) -> str:
-        """Set the status and write the history row. The caller has validated the transition."""
+        """Set the status and write the history row. The caller has validated the transition
+        for the actor; it is checked again here, once the row is locked, so two people acting on
+        the same order cannot both win."""
         with self._tx() as cur:
             current = cur.execute(
                 "SELECT Status FROM Orders WHERE Id = ? FOR UPDATE", order_id
             ).fetchone()
+            validate_transition(current.Status, target, "system")
             cur.execute(
                 "UPDATE Orders SET Status = ?, Updated_At = now() WHERE Id = ?",
                 target,
@@ -371,8 +380,12 @@ class SqlOrderRepository(SqlBase):
             order_id,
         ).fetchall()
         for line in lines:
+            # NO KEY: inserting the order lines already holds a KEY SHARE lock on the product (the
+            # foreign key). A plain FOR UPDATE conflicts with everyone else's and two customers
+            # buying the same product at once would deadlock.
             stock = cur.execute(
-                "SELECT Stock, Name FROM Products WHERE Id = ? FOR UPDATE", line.Product_Id
+                "SELECT Stock, Name FROM Products WHERE Id = ? FOR NO KEY UPDATE",
+                line.Product_Id,
             ).fetchone()
             if stock.Stock is None:
                 continue
@@ -399,6 +412,13 @@ class SqlOrderRepository(SqlBase):
         ).fetchone()
         if not flag.Stock_Consumed:
             return
+        # Same lock order as _consume, so a cancellation and a new order cannot deadlock.
+        cur.execute(
+            "SELECT Id FROM Products WHERE Id IN "
+            "(SELECT Product_Id FROM Order_Products WHERE Order_Id = ?) "
+            "ORDER BY Id FOR NO KEY UPDATE",
+            order_id,
+        )
         cur.execute(
             "UPDATE Products p SET Stock = p.Stock + l.Qty, Updated_At = now() "
             "FROM (SELECT Product_Id, SUM(Quantity) AS Qty "

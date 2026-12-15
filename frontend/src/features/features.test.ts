@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { cartItemKey, selectCartCount, toLineInputs, useCartStore } from './cart/cartStore'
 import type { NewCartItem } from './cart/cartStore'
 import { validateSchedule } from './checkout/schedule'
-import { describeChanges, formatHour, pageList, passwordStrength } from './shared/helpers'
+import {
+  describeChanges,
+  formatHour,
+  pageList,
+  passwordStrength,
+  searchable,
+} from './shared/helpers'
 
 const burger: NewCartItem = {
   productId: 1,
@@ -119,10 +125,16 @@ describe('helpers', () => {
   })
 
   it('formats 24h times', () => {
-    expect(formatHour('11:00')).toBe('11:00 AM')
-    expect(formatHour('23:00')).toBe('11:00 PM')
-    expect(formatHour('00:30')).toBe('12:30 AM')
-    expect(formatHour('12:00')).toBe('12:00 PM')
+    expect(formatHour('11:00', 'en')).toBe('11:00 AM')
+    expect(formatHour('23:00', 'en')).toBe('11:00 PM')
+    expect(formatHour('00:30', 'en')).toBe('12:30 AM')
+    expect(formatHour('12:00', 'en')).toBe('12:00 PM')
+    expect(formatHour('23:00', 'es')).toBe('11:00 p.m.')
+    expect(formatHour('09:05', 'es')).toBe('9:05 a.m.')
+  })
+
+  it('searches without caring about accents or case', () => {
+    expect(searchable(' Clásica Jalapeño ')).toBe('clasica jalapeno')
   })
 })
 

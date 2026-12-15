@@ -5,7 +5,7 @@ import { api } from '../lib/api/endpoints'
 import { setupMockApi } from '../test/msw'
 import { currentPath, renderApp, signInAs } from '../test/render'
 import { useCartStore } from './cart/cartStore'
-import { readGuestToken } from './orders/guestOrders'
+import { readGuestToken, saveGuestToken } from './orders/guestOrders'
 
 setupMockApi()
 
@@ -63,6 +63,41 @@ describe('menu and cart panel', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(currentPath()).toBe('/menu')
     expect(await screen.findByText('Add Crispy bacon')).toBeInTheDocument()
+  })
+
+  it('keeps the category and the search in the URL, also after closing a product', async () => {
+    signInAs(null)
+    renderApp('/menu?category=burgers&q=overkill')
+    expect(
+      await screen.findByRole('button', { name: 'Overkill Double Burger' }, SLOW),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Burgers' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getAllByRole('article')).toHaveLength(1)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Overkill Double Burger' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Close' }))
+    expect(currentPath()).toBe('/menu?category=burgers&q=overkill')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(currentPath()).toBe('/menu?category=burgers')
+    await userEvent.click(screen.getByRole('button', { name: 'All' }))
+    expect(currentPath()).toBe('/menu')
+  })
+
+  it('shows the whole menu for a category that does not exist', async () => {
+    signInAs(null)
+    renderApp('/menu?category=tacos')
+    expect(await screen.findByRole('heading', { name: 'Burgers' }, SLOW)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('home category tiles open the menu on that category', async () => {
+    signInAs(null)
+    renderApp('/')
+    expect(await screen.findByRole('link', { name: /Burritos/ }, SLOW)).toHaveAttribute(
+      'href',
+      '/menu?category=burritos',
+    )
   })
 
   it('shows extras as Add then a stepper, and recipe rows as Remove / Add back', async () => {
@@ -164,7 +199,7 @@ describe('checkout', () => {
 
     const place = await screen.findByRole('button', { name: /Place order · \$15\.65/ }, SLOW)
     await userEvent.click(place)
-    expect(await screen.findByText('Enter a phone number.')).toBeInTheDocument()
+    expect(await screen.findByText(/Enter a valid phone number/)).toBeInTheDocument()
     expect(currentPath()).toBe('/checkout')
 
     await userEvent.type(screen.getByLabelText('Phone'), '5551234567')
@@ -228,7 +263,7 @@ describe('checkout', () => {
     await userEvent.click(await screen.findByRole('radio', { name: /Delivery/ }))
     await userEvent.type(screen.getByLabelText('Phone'), '5551234567')
     await userEvent.click(await screen.findByRole('button', { name: /Place order/ }))
-    expect(await screen.findByText('Enter a delivery address.')).toBeInTheDocument()
+    expect(await screen.findByText(/Enter the street and number/)).toBeInTheDocument()
     expect(await screen.findByText('Delivery fee', undefined, SLOW)).toBeInTheDocument()
   })
 
@@ -384,7 +419,7 @@ describe('authentication screens', () => {
     await userEvent.type(screen.getByLabelText('First name'), 'Ana')
     await userEvent.type(screen.getByLabelText('Last name'), 'García')
     await userEvent.type(screen.getByLabelText('Email'), 'ana@example.com')
-    await userEvent.type(screen.getByLabelText('Phone (for order updates)'), '6195550148')
+    await userEvent.type(screen.getByLabelText('Phone'), '6195550148')
     await userEvent.type(screen.getByLabelText('Password'), 'Abcdefgh1!')
     expect(screen.getByText(/Strong password/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('checkbox'))
@@ -401,11 +436,68 @@ describe('authentication screens', () => {
     await userEvent.type(await screen.findByLabelText('First name'), 'Test')
     await userEvent.type(screen.getByLabelText('Last name'), 'Customer')
     await userEvent.type(screen.getByLabelText('Email'), 'customer@foodstack.local')
-    await userEvent.type(screen.getByLabelText('Phone (for order updates)'), '5551234567')
+    await userEvent.type(screen.getByLabelText('Phone'), '5551234567')
     await userEvent.type(screen.getByLabelText('Password'), 'Abcdefgh1!')
     await userEvent.click(screen.getByRole('checkbox'))
     await userEvent.click(screen.getByRole('button', { name: /Create account/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('already registered')
+  })
+})
+
+/** An order placed without an account, the way checkout does it. */
+async function placeGuestOrder(contact = {}) {
+  signInAs(null)
+  const created = await api.checkout({
+    items: [{ productId: 1, quantity: 1, ingredients: [] }],
+    fulfillmentType: 'pickup',
+    contact: { name: 'Guest', phone: '5551234567', email: 'guest@example.com', ...contact },
+    paymentMethod: 'counter',
+  })
+  if (created.guestToken) saveGuestToken(created.orderId, created.guestToken)
+  return created
+}
+
+describe('guest orders', () => {
+  it('lists the orders of this browser without an account, with a way to the menu and to sign in', async () => {
+    signInAs(null)
+    renderApp('/account/orders')
+    expect(
+      await screen.findByText('No orders in this browser yet', undefined, SLOW),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /menu/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Have an account/ })).toHaveAttribute('href', '/login')
+    cleanup()
+
+    await placeGuestOrder()
+    renderApp('/account/orders')
+    expect(await screen.findByText('#FS-1001', undefined, SLOW)).toBeInTheDocument()
+    expect(
+      screen
+        .getAllByRole('link', { name: /Track order/ })
+        .some((link) => link.getAttribute('href') === '/orders/1'),
+    ).toBe(true)
+  })
+
+  it('still opens and cancels a guest order after signing in', async () => {
+    await placeGuestOrder()
+    signInAs('customer')
+    renderApp('/account/orders')
+    expect(
+      await screen.findByRole('heading', { name: 'Placed as a guest in this browser' }, SLOW),
+    ).toBeInTheDocument()
+    cleanup()
+    renderApp('/orders/1')
+    await userEvent.click(await screen.findByRole('button', { name: /Need to cancel/ }, SLOW))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, cancel' }))
+    expect(
+      await screen.findByRole('heading', { name: 'This order was cancelled' }, SLOW),
+    ).toBeInTheDocument()
+  })
+
+  it('the API refuses a phone or an address nobody can use', async () => {
+    await expect(placeGuestOrder({ phone: 'x' })).rejects.toMatchObject({
+      errorCode: 'PHONE_INVALID',
+    })
   })
 })
 
@@ -440,6 +532,11 @@ describe('orders', () => {
     await placeOrder()
     await api.cancelOrder(1)
     renderApp('/account/orders')
+    // A finished order can still be opened, not only repeated.
+    expect(await screen.findByRole('link', { name: /View details/ }, SLOW)).toHaveAttribute(
+      'href',
+      '/orders/1',
+    )
     await userEvent.click(await screen.findByRole('button', { name: 'Reorder' }, SLOW))
     await waitFor(() => expect(currentPath()).toBe('/cart'), SLOW)
     expect(useCartStore.getState().items[0]).toMatchObject({ productId: 1, quantity: 1 })

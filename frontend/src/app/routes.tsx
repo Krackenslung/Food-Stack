@@ -5,7 +5,7 @@ import { LandingPage } from '../features/landing/LandingPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { MenuPage } from '../features/menu/MenuPage'
 import { ProductModal } from '../features/menu/ProductModal'
-import { MyOrdersPage } from '../features/orders/MyOrdersPage'
+import { OrdersPage } from '../features/orders/OrdersPage'
 import { OrderTrackingPage } from '../features/orders/OrderTrackingPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { AdminOrdersPage } from '../features/admin/AdminOrdersPage'
@@ -31,6 +31,7 @@ import { KitchenPage } from '../features/kitchen/KitchenPage'
 import { FloorPage } from '../features/staff/FloorPage'
 import { PaymentDonePage } from '../features/orders/PaymentDonePage'
 import { PosPage } from '../features/staff/PosPage'
+import { PageTitle } from './components/PageTitle'
 import { AdminLayout } from './layouts/AdminLayout'
 import { CustomerLayout } from './layouts/CustomerLayout'
 import { DesignSystemPreview } from './pages/DesignSystemPreview'
@@ -39,7 +40,7 @@ import { RequireRole } from './RequireRole'
 
 /** Screen -> route map from CLAUDE.md. Customer screens are real (Phase 3); staff/admin are Phase 6. */
 // S2, S3, S4, A11 and W1 have endpoints only in the mock API (<DemoOnly>): NotFound without it.
-export const routes: RouteObject[] = [
+const pages: RouteObject[] = [
   {
     element: <CustomerLayout />,
     children: [
@@ -51,11 +52,8 @@ export const routes: RouteObject[] = [
         children: [{ path: ':productId', element: <ProductModal /> }],
       },
       { path: '/cart', element: <CartPage /> },
-      {
-        // Admins can open the customer screens too (the API still decides what they may do).
-        element: <RequireRole roles={['customer', 'admin']} />,
-        children: [{ path: '/account/orders', element: <MyOrdersPage /> }],
-      },
+      // Open too: without a session it lists the guest orders kept in this browser.
+      { path: '/account/orders', element: <OrdersPage /> },
       // Order tracking is open: a guest order is read with its secret token, a signed-in order
       // with the session (the API decides which).
       { path: '/orders/:id', element: <OrderTrackingPage /> },
@@ -168,3 +166,5 @@ export const routes: RouteObject[] = [
   },
   { path: '*', element: <NotFound /> },
 ]
+
+export const routes: RouteObject[] = [{ element: <PageTitle />, children: pages }]

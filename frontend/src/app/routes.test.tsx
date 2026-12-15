@@ -19,15 +19,26 @@ describe('routing and guards', () => {
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
   })
 
-  it('redirects anonymous users from customer screens to /login', async () => {
+  it('redirects anonymous users from account screens to /login', async () => {
     signInAs(null)
-    renderApp('/account/orders')
+    renderApp('/pay/done')
     await waitFor(() => expect(currentPath()).toBe('/login'))
     expect(screen.getByTestId('location')).toHaveAttribute(
       'data-state',
-      JSON.stringify({ from: '/account/orders' }),
+      JSON.stringify({ from: '/pay/done' }),
     )
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
+  })
+
+  it('opens the orders page without a session and keeps staff out of it', async () => {
+    signInAs(null)
+    const { unmount } = renderApp('/account/orders')
+    expect(await screen.findByRole('heading', { name: 'Your orders' })).toBeInTheDocument()
+    expect(currentPath()).toBe('/account/orders')
+    unmount()
+    signInAs('staff')
+    renderApp('/account/orders')
+    await waitFor(() => expect(currentPath()).toBe('/'))
   })
 
   it('lets a customer into their orders', async () => {
@@ -108,13 +119,22 @@ describe('routing and guards', () => {
   })
 })
 
+describe('page titles', () => {
+  it('names the tab after the page, in the current language', async () => {
+    signInAs(null)
+    renderApp('/cart')
+    await waitFor(() => expect(document.title).toBe('Your cart · FoodStack'))
+  })
+})
+
 describe('language and theme toggles', () => {
   it('switches the UI language, persists it and updates <html lang>', async () => {
     signInAs(null)
     renderApp('/menu')
     await screen.findByRole('heading', { name: 'Our menu' })
 
-    await userEvent.click(screen.getAllByRole('button', { name: 'ES, Español' })[0])
+    await userEvent.click(screen.getByRole('button', { name: 'Language and theme' }))
+    await userEvent.click(screen.getByRole('button', { name: 'ES, Español' }))
     expect(await screen.findByRole('heading', { name: 'Nuestro menú' })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('es')
     expect(window.localStorage.getItem('foodstack-lang')).toBe('es')
@@ -127,7 +147,8 @@ describe('language and theme toggles', () => {
     renderApp('/menu')
     await screen.findByRole('heading', { name: 'Our menu' })
 
-    await userEvent.click(screen.getAllByRole('button', { name: 'Dark' })[0])
+    await userEvent.click(screen.getByRole('button', { name: 'Language and theme' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
     expect(window.localStorage.getItem('foodstack-theme')).toBe('dark')
   })
@@ -149,6 +170,14 @@ describe('responsive customer shell', () => {
       const tabs = await screen.findByRole('navigation', { name: 'Main navigation' })
       expect(tabs).toHaveTextContent('Home')
       expect(document.querySelector('.fs-customer-nav')).toBeNull()
+      // The header menu gives guests the language; Escape closes it and returns the focus.
+      const menuButton = screen.getByRole('button', { name: 'Open menu' })
+      await userEvent.click(menuButton)
+      expect(menuButton).toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getByRole('button', { name: 'ES, Español' })).toBeVisible()
+      await userEvent.keyboard('{Escape}')
+      expect(menuButton).toHaveAttribute('aria-expanded', 'false')
+      expect(menuButton).toHaveFocus()
     } finally {
       window.matchMedia = original
     }

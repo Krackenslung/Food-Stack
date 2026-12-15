@@ -4,7 +4,7 @@ import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/providers/AuthProvider'
-import { ArrowRight, Button, ErrorBanner, Input, Lock, Mail, Shield } from '../../design-system'
+import { ArrowRight, Button, ErrorBanner, Input, Lock, Mail } from '../../design-system'
 import { api } from '../../lib/api/endpoints'
 import { apiErrorMessage } from '../shared/helpers'
 import { AuthLayout } from './AuthLayout'
@@ -77,10 +77,6 @@ export function LoginPage() {
         </Button>
         <p className="fs-auth-form__switch">
           {t('auth.noAccount')} <Link to="/signup">{t('auth.signUpFree')}</Link>
-        </p>
-        <p className="fs-auth-form__note">
-          <Shield size={16} aria-hidden="true" />
-          {t('auth.staffNote')}
         </p>
       </form>
     </AuthLayout>

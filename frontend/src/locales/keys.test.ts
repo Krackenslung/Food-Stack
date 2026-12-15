@@ -59,10 +59,6 @@ describe('translation keys used in code', () => {
       ...['SCHEDULE_REQUIRED', 'SCHEDULE_PAST', 'SCHEDULE_TOO_FAR', 'SCHEDULE_OUTSIDE_HOURS'].map(
         (c) => `checkout.errors.${c}`,
       ),
-      ...['pick', 'customize', 'track'].flatMap((s) => [
-        `landing.steps.${s}.title`,
-        `landing.steps.${s}.body`,
-      ]),
       ...['PROMO_NOT_FOUND', 'PROMO_FIRST_ORDER_ONLY', 'PROMO_EXPIRED', 'PROMO_MIN_SUBTOTAL'].map(
         (c) => `promo.${c}`,
       ),

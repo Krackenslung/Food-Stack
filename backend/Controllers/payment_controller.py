@@ -28,6 +28,11 @@ def _payments():
     )
 
 
+def _cancellations():
+    """Not ``_payments()``: a pay-at-counter order can be cancelled when Stripe is off."""
+    return require_service("cancellations", message="Checkout is not available yet.")
+
+
 @payment_bp.route("/cart/quote", methods=["POST"])
 def quote():
     return ok(_checkout().quote(json_body(), get_optional_user_id()))
@@ -63,7 +68,7 @@ def cancel_order(order_id):
     token = guest_order_token()
     if token and not has_session():
         return ok(
-            _payments().cancel_order(
+            _cancellations().cancel_order(
                 order_id, "customer", None, json_body().get("reason"), guest_token=token
             )
         )
@@ -74,7 +79,7 @@ def cancel_order(order_id):
 def _cancel_authenticated(order_id):
     body = json_body()
     return ok(
-        _payments().cancel_order(
+        _cancellations().cancel_order(
             order_id, request.user_role, int(request.user_id), body.get("reason")
         )
     )

@@ -42,7 +42,7 @@
   padding-inline: var(--space-12);
   border-radius: var(--radius-tile);
   font: 600 14px/20px var(--font-sans);
-  color: var(--color-ink-300);
+  color: var(--color-on-dark-muted);
 }
 
 a.fs-sidebar__item:hover {
@@ -131,7 +131,7 @@ a.fs-sidebar__item:hover {
   padding: var(--space-4);
   border: 0;
   background: none;
-  color: var(--color-ink-300);
+  color: var(--color-on-dark-muted);
   cursor: pointer;
 }
 

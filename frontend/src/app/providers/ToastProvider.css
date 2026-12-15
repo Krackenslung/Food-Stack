@@ -30,4 +30,9 @@
   .fs-toast-region {
     bottom: calc(100px + env(safe-area-inset-bottom, 0px));
   }
+
+  /* …and above the floating cart bar when the page shows one. */
+  body:has(.fs-floating-cart) .fs-toast-region {
+    bottom: calc(176px + env(safe-area-inset-bottom, 0px));
+  }
 }

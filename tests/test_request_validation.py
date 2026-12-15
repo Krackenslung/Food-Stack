@@ -17,7 +17,7 @@ from backend.Services.ports import OrderRecord
 from tests.fakes import FakeGateway, MemoryRepo, make_catalog
 
 OPEN_NOW = datetime(2026, 6, 1, 20, 0, tzinfo=UTC)
-CONTACT = {"name": "Ana", "phone": "123", "email": "ana@example.com"}
+CONTACT = {"name": "Ana", "phone": "6641234567", "email": "ana@example.com"}
 
 
 class MemoryAccounts:
@@ -121,10 +121,16 @@ def test_a_valid_quote_still_works(api):
         ({"contact": ["Ana"]}, (422, "CONTACT_INVALID")),
         ({"contact": {**CONTACT, "name": "n" * 151}}, (422, "CONTACT_INVALID")),
         ({"contact": {**CONTACT, "phone": "1" * 31}}, (422, "CONTACT_INVALID")),
+        ({"contact": {**CONTACT, "phone": "123"}}, (422, "PHONE_INVALID")),
+        ({"contact": {**CONTACT, "phone": "call me"}}, (422, "PHONE_INVALID")),
         ({"contact": {**CONTACT, "email": "a" * 196 + "@b.mx"}}, (422, "CONTACT_INVALID")),
         (
             {"fulfillmentType": "delivery", "deliveryAddress": "x" * 301},
             (400, "DELIVERY_ADDRESS_TOO_LONG"),
+        ),
+        (
+            {"fulfillmentType": "delivery", "deliveryAddress": "casa"},
+            (422, "DELIVERY_ADDRESS_INVALID"),
         ),
         ({"items": [None]}, (400, "ITEM_INVALID")),
     ],
@@ -137,8 +143,12 @@ def test_checkout_rejects_bad_shapes(api, customer, overrides, expected):
 def test_a_valid_checkout_still_works_at_the_field_limits(api, customer):
     body = checkout(
         fulfillmentType="delivery",
-        deliveryAddress="x" * 300,
-        contact={"name": "n" * 150, "phone": "1" * 30, "email": "a" * 190 + "@b.mx"},
+        deliveryAddress="Calle 5 " + "x" * 292,
+        contact={
+            "name": "n" * 150,
+            "phone": "+52 (664) 123 - 45 - 67".ljust(30, "."),
+            "email": "a" * 190 + "@b.mx",
+        },
     )
     assert api.post("/api/checkout", json=body, headers=customer).status_code == 201
 

@@ -238,7 +238,7 @@ describe('promo codes screen', () => {
     await userEvent.type(within(dialog).getByLabelText('Code'), 'foodstack20')
     await userEvent.type(within(dialog).getByLabelText('Percent off'), '15')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
-    expect(await within(dialog).findByText(/already exists/)).toBeInTheDocument()
+    expect(await within(dialog).findByText(/already an active promo code/)).toBeInTheDocument()
 
     const code = within(dialog).getByLabelText('Code')
     await userEvent.clear(code)

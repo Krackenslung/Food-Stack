@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { Cart, Search } from '../icons'
+import { Cart, Search, User } from '../icons'
 import { Logo } from './Logo'
 import './CustomerNav.css'
 
@@ -15,10 +15,13 @@ type CustomerNavProps = {
   /** Where the avatar goes (account / login). */
   accountTo: string
   accountLabel: string
-  initials: string
-  /** Extra controls rendered before the cart (theme and language toggles). */
+  /** Of the signed-in person; without them the link shows a person icon. */
+  initials?: string
+  /** Extra controls rendered last (the language and theme menu). */
   actions?: ReactNode
   onSearch?: (query: string) => void
+  /** The search in effect, so the box shows what the page is filtered by. */
+  query?: string
 }
 
 export function CustomerNav({
@@ -32,6 +35,7 @@ export function CustomerNav({
   initials,
   actions,
   onSearch,
+  query = '',
 }: CustomerNavProps) {
   return (
     <header className="fs-customer-nav">
@@ -61,22 +65,22 @@ export function CustomerNav({
           role="search"
           onSubmit={(event) => {
             event.preventDefault()
-            const query = new FormData(event.currentTarget).get('q')
-            onSearch?.(String(query ?? ''))
+            onSearch?.(String(new FormData(event.currentTarget).get('q') ?? ''))
           }}
         >
           <Search size={18} aria-hidden="true" />
           <input
+            key={query}
             name="q"
+            defaultValue={query}
             type="search"
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
           />
         </form>
-        {actions}
         <Link to={cartTo} className="fs-customer-nav__cart">
           <Cart size={18} aria-hidden="true" />
-          <span>{cartLabel}</span>
+          <span className="fs-customer-nav__cart-label">{cartLabel}</span>
           <span key={cartCount} className="fs-customer-nav__count" aria-hidden={cartCount === 0}>
             {cartCount}
           </span>
@@ -84,10 +88,11 @@ export function CustomerNav({
         <Link
           to={accountTo}
           className="fs-customer-nav__avatar"
-          aria-label={`${initials} ${accountLabel}`}
+          aria-label={initials ? `${initials} ${accountLabel}` : accountLabel}
         >
-          {initials}
+          {initials ?? <User size={20} aria-hidden="true" />}
         </Link>
+        {actions}
       </div>
     </header>
   )

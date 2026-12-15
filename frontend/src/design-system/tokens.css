@@ -18,6 +18,7 @@
   --color-brand-700: #b04f06;
   --color-on-brand: #ffffff; /* text on orange */
   --color-on-dark: #ffffff; /* text on surface-dark (not in Figma; stays white in both themes) */
+  --color-on-dark-muted: #cfc6be; /* secondary text on surface-dark, same in both themes */
 
   /* Ink (text) */
   --color-ink-900: #1c1714;
@@ -89,6 +90,7 @@
   --color-brand-700: #ffb877;
   --color-on-brand: #ffffff;
   --color-on-dark: #ffffff;
+  --color-on-dark-muted: #cfc6be;
 
   --color-ink-900: #f6f1ec;
   --color-ink-700: #d9d0c8;

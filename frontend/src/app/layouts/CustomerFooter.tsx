@@ -1,11 +1,14 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Logo } from '../../design-system'
+import { useAuth } from '../providers/AuthProvider'
+import { StoreFacts } from '../components/StoreFacts'
 import './CustomerFooter.css'
 
 /** Footer with only links that exist today (Deals, Locations, Careers… have no pages yet). */
 export function CustomerFooter() {
   const { t } = useTranslation()
+  const { user } = useAuth()
 
   return (
     <footer className="fs-footer">
@@ -21,9 +24,21 @@ export function CustomerFooter() {
         </nav>
         <nav aria-label={t('footer.account')}>
           <h2 className="t-label-m">{t('footer.account')}</h2>
-          <Link to="/login">{t('nav.login')}</Link>
-          <Link to="/signup">{t('pages.signup')}</Link>
+          {user ? (
+            <Link to="/account/orders">{t('pages.myOrders')}</Link>
+          ) : (
+            <>
+              <Link to="/login">{t('nav.login')}</Link>
+              <Link to="/signup">{t('pages.signup')}</Link>
+            </>
+          )}
         </nav>
+        <section aria-labelledby="footer-store">
+          <h2 id="footer-store" className="t-label-m">
+            {t('store.title')}
+          </h2>
+          <StoreFacts />
+        </section>
       </div>
       <p className="fs-footer__legal t-label-s">
         {t('footer.rights', { year: new Date().getFullYear() })}

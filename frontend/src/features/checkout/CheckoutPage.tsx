@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../app/providers/AuthProvider'
+import { useLanguage } from '../../app/providers/LanguageProvider'
 import {
   ArrowRight,
   Button,
@@ -27,6 +28,7 @@ import {
 } from '../../design-system'
 import { api } from '../../lib/api/endpoints'
 import type { FulfillmentType, PaymentMethod } from '../../lib/api/types'
+import { isValidAddress, isValidPhone } from '../../lib/contact'
 import { CartSummary } from '../cart/CartSummary'
 import { toLineInputs, useCartStore } from '../cart/cartStore'
 import { apiErrorMessage, describeChanges, formatHour } from '../shared/helpers'
@@ -43,6 +45,7 @@ const EMAIL = /^\S+@\S+\.\S+$/
 
 export function CheckoutPage() {
   const { t } = useTranslation()
+  const { language } = useLanguage()
   const navigate = useNavigate()
   const money = useMoney()
   const { user } = useAuth()
@@ -68,6 +71,13 @@ export function CheckoutPage() {
   const [asap, setAsap] = useState(true)
   const [scheduledFor, setScheduledFor] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
+  // The submit button can be a full screen below the form (mobile): bring the first field with a
+  // problem into view instead of failing silently.
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (Object.keys(errors).length > 0)
+      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  }, [errors])
   const [method, setMethod] = useState<PaymentMethod>('counter')
   // Set once a card order exists and is waiting for the customer to pay.
   const [awaiting, setAwaiting] = useState<{
@@ -110,9 +120,9 @@ export function CheckoutPage() {
   function validate(): FieldErrors {
     const next: FieldErrors = {}
     if (!name.trim()) next.name = t('checkout.errors.name')
-    if (!phone.trim()) next.phone = t('checkout.errors.phone')
+    if (!isValidPhone(phone)) next.phone = t('checkout.errors.phone')
     if (!EMAIL.test(email.trim())) next.email = t('checkout.errors.email')
-    if (fulfillmentType === 'delivery' && !address.trim())
+    if (fulfillmentType === 'delivery' && !isValidAddress(address))
       next.address = t('checkout.errors.address')
     if (!asap && store) {
       const problem = validateSchedule(scheduledFor, new Date(), store.opensAt, store.closesAt)
@@ -186,12 +196,15 @@ export function CheckoutPage() {
             />
           )}
           {closed && !awaiting && store && (
-            <ErrorBanner message={t('checkout.closed', { time: formatHour(store.opensAt) })} />
+            <ErrorBanner
+              message={t('checkout.closed', { time: formatHour(store.opensAt, language) })}
+            />
           )}
           {placeOrder.isError && <ErrorBanner message={apiErrorMessage(placeOrder.error, t)} />}
 
           {!awaiting && (
             <form
+              ref={formRef}
               id="checkout-form"
               className="fs-checkout__formgrid"
               onSubmit={onSubmit}
@@ -260,7 +273,7 @@ export function CheckoutPage() {
                     <MapPin size={18} aria-hidden="true" />
                     <div>
                       <strong>{store.name}</strong>
-                      <span>{store.address}</span>
+                      <span>{store.address || t('checkout.addressPending')}</span>
                     </div>
                   </div>
                 )}
@@ -294,8 +307,8 @@ export function CheckoutPage() {
                     helper={
                       store
                         ? t('checkout.scheduleHint', {
-                            opens: formatHour(store.opensAt),
-                            closes: formatHour(store.closesAt),
+                            opens: formatHour(store.opensAt, language),
+                            closes: formatHour(store.closesAt, language),
                           })
                         : undefined
                     }
@@ -309,7 +322,7 @@ export function CheckoutPage() {
                   index={3}
                   id="payment-title"
                   title={t('checkout.payment')}
-                  hint={t('checkout.paymentHint')}
+                  hint={t(cardAvailable ? 'checkout.paymentHint' : 'checkout.paymentHintCounter')}
                 />
                 <div className="fs-checkout__row">
                   <RadioCard

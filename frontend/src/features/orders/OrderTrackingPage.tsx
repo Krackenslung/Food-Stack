@@ -138,7 +138,11 @@ function Hero({ order, language }: { order: OrderDetail; language: 'en' | 'es' }
             </span>
           </p>
           <h1 className="t-h1">{t(`tracking.title.${order.status}`)}</h1>
-          <p className="t-body-l">{t(`tracking.subtitle.${order.status}`)}</p>
+          <p className="t-body-l">
+            {order.status === 'ready' && order.fulfillmentType === 'delivery'
+              ? t('tracking.subtitleReadyDelivery')
+              : t(`tracking.subtitle.${order.status}`)}
+          </p>
         </div>
         {order.eta && (
           <div className="fs-tracking__eta">
@@ -301,7 +305,7 @@ function PickupCard({ order }: { order: OrderDetail }) {
         <h2 id="pickup-title" className="t-h3">
           {delivery ? order.contact.name : (store?.name ?? '…')}
         </h2>
-        <p>{address}</p>
+        <p>{address || (store && !delivery ? t('checkout.addressPending') : null)}</p>
         {address && (
           <a
             className="fs-tracking__directions"
