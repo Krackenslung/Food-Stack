@@ -54,6 +54,14 @@ import type {
   WaTemplateList,
 } from './types'
 
+/**
+ * A guest order is opened with its own token, so the session stays out of the request: the API
+ * looks at the session first, and a signed-in customer would get a 404 for their own guest order.
+ */
+function guestAccess(token?: string) {
+  return token ? { headers: { 'X-Order-Token': token }, anonymous: true } : {}
+}
+
 /** Thin typed wrappers over the contract. All paths are relative to the API base URL. */
 export const api = {
   store: () => request<StoreInfo>('/store'),
@@ -76,15 +84,13 @@ export const api = {
   },
 
   order: (id: number, lang: Language, guestToken?: string) =>
-    request<OrderDetail>(`/orders/${id}?lang=${lang}`, {
-      headers: guestToken ? { 'X-Order-Token': guestToken } : undefined,
-    }),
+    request<OrderDetail>(`/orders/${id}?lang=${lang}`, guestAccess(guestToken)),
 
   cancelOrder: (id: number, reason?: string, guestToken?: string) =>
     request<{ status: OrderStatus }>(`/orders/${id}/cancel`, {
       method: 'POST',
       body: { reason },
-      headers: guestToken ? { 'X-Order-Token': guestToken } : undefined,
+      ...guestAccess(guestToken),
     }),
 
   login: (body: AuthRequest) => request<unknown>('/auth/login', { method: 'POST', body }),

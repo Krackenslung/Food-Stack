@@ -248,7 +248,7 @@
     "stepConfirm": "Confirmación",
     "closed": "La tienda está cerrada por ahora. Abrimos a las {{time}}.",
     "contact": "Datos de contacto",
-    "contactHint": "Aquí te enviaremos tu recibo y las novedades de tu pedido",
+    "contactHint": "Usaremos estos datos si hay algún problema con tu pedido",
     "name": "Nombre completo",
     "phone": "Teléfono",
     "email": "Correo electrónico",
@@ -271,9 +271,9 @@
     "terms": "Al hacer este pedido aceptas nuestros Términos de servicio y el Aviso de privacidad.",
     "errors": {
       "name": "Escribe tu nombre completo.",
-      "phone": "Escribe un número de teléfono.",
+      "phone": "Escribe un teléfono válido, de 10 dígitos o con lada internacional.",
       "email": "Escribe un correo válido.",
-      "address": "Escribe una dirección de entrega.",
+      "address": "Escribe calle y número (o «s/n» si no tiene) y la colonia.",
       "SCHEDULE_REQUIRED": "Elige fecha y hora.",
       "SCHEDULE_PAST": "Elige una hora al menos 15 minutos a partir de ahora.",
       "SCHEDULE_TOO_FAR": "Solo puedes programar para hoy o mañana.",
@@ -288,7 +288,9 @@
     "demoHint": "Modo demo: no se hace ningún cargo. Usa 4000 0000 0000 9995 para simular una tarjeta rechazada.",
     "cardNumber": "Número de tarjeta",
     "expiry": "Vencimiento",
-    "cvc": "CVC"
+    "cvc": "CVC",
+    "addressPending": "La dirección del local no está disponible en línea por ahora. Confírmala antes de salir.",
+    "paymentHintCounter": "Pagas en el mostrador"
   },
   "tracking": {
     "orderNumber": "Pedido #{{number}}",
@@ -358,9 +360,10 @@
     "orderAgain": "Pedir otra cosa",
     "walletReceived": "Pago recibido: {{amount}} pagados con {{method}}.",
     "viewReceipt": "Ver comprobante",
-    "guestNotice": "Pediste como invitado. Guarda este enlace: es la única forma de encontrar este pedido sin una cuenta.",
+    "guestNotice": "Pediste como invitado. En este navegador encontrarás tu pedido en «Rastrea tu pedido». Para abrirlo en otro dispositivo, guarda este enlace.",
     "copyLink": "Copiar enlace del pedido",
-    "linkCopied": "Enlace copiado"
+    "linkCopied": "Enlace copiado",
+    "subtitleReadyDelivery": "Tu pedido está empacado y listo para salir."
   },
   "orders": {
     "status": {
@@ -387,7 +390,14 @@
     "pagination": "Páginas",
     "reordered": "Agregamos los productos a tu carrito",
     "track": "Seguir pedido",
-    "reorder": "Pedir de nuevo"
+    "reorder": "Pedir de nuevo",
+    "details": "Ver detalle",
+    "guestTitle": "Tus pedidos",
+    "guestSubtitle": "Pedidos que hiciste como invitado en este navegador.",
+    "guestSection": "Hechos como invitado en este navegador",
+    "guestEmpty": "Aún no hay pedidos en este navegador",
+    "guestEmptyHint": "Si pediste en otro dispositivo, abre el enlace que guardaste. Si tienes cuenta, inicia sesión para ver sus pedidos.",
+    "guestSignIn": "¿Tienes cuenta? Inicia sesión"
   },
   "auth": {
     "loginHeadline": "La buena comida está a un toque.",
@@ -399,14 +409,13 @@
     "signIn": "Iniciar sesión",
     "noAccount": "¿Aún no tienes cuenta?",
     "signUpFree": "Regístrate gratis",
-    "staffNote": "El personal y los administradores usan este mismo inicio de sesión. Tu rol decide lo que ves.",
     "signupHeadline": "Únete a nuestros clientes más antojados.",
-    "signupTagline": "Crea tu cuenta para pagar más rápido y llévate 20% de descuento en tu primer pedido.",
+    "signupTagline": "Crea tu cuenta para ver tus pedidos en cualquier dispositivo y repetir tus favoritos.",
     "createAccount": "Crea tu cuenta",
     "signupSubtitle": "Toma menos de un minuto.",
     "firstName": "Nombre",
     "lastName": "Apellido",
-    "phone": "Teléfono (para avisos del pedido)",
+    "phone": "Teléfono",
     "strength": {
       "0": "Muy corta",
       "1": "Contraseña débil",
@@ -415,7 +424,7 @@
       "4": "Contraseña segura"
     },
     "strengthHint": "8+ caracteres, 1 número, 1 símbolo",
-    "terms": "Acepto los Términos de servicio y el Aviso de privacidad, y recibir notificaciones de mis pedidos.",
+    "terms": "Acepto los Términos de servicio y el Aviso de privacidad.",
     "creating": "Creando cuenta…",
     "createAccountCta": "Crear cuenta",
     "haveAccount": "¿Ya tienes cuenta?",
@@ -500,7 +509,7 @@
     "TEMPLATE_BODY_TOO_LONG": "El mensaje es demasiado largo.",
     "RATE_LIMITED": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
     "PROMO_CODE_INVALID": "Usa de 3 a 32 letras, números, guiones o guiones bajos.",
-    "PROMO_CODE_TAKEN": "Ese código ya existe (los códigos eliminados no se pueden reutilizar).",
+    "PROMO_CODE_TAKEN": "Ya existe un código promocional activo con ese nombre.",
     "PROMO_DISCOUNT_REQUIRED": "Elige un porcentaje o un monto fijo, no ambos.",
     "PROMO_PERCENT_RANGE": "El porcentaje debe ser mayor que 0 y máximo 100.",
     "PROMO_AMOUNT_INVALID": "El monto debe ser mayor que 0.",
@@ -526,7 +535,25 @@
     "DELIVERY_ADDRESS_NOT_FOUND": "No encontramos esa dirección de entrega.",
     "DELIVERY_GEO_UNAVAILABLE": "No se pudo revisar la dirección. Inténtalo de nuevo.",
     "DELIVERY_COURIER_UNAVAILABLE": "El servicio de mensajería no está disponible. Inténtalo de nuevo.",
-    "DELIVERY_STATE_INVALID": "Ese estado de entrega no es válido."
+    "DELIVERY_STATE_INVALID": "Ese estado de entrega no es válido.",
+    "CONTACT_INVALID": "Revisa tu nombre, teléfono y correo.",
+    "PHONE_INVALID": "Escribe un teléfono válido, de 10 dígitos o con lada internacional.",
+    "DELIVERY_ADDRESS_INVALID": "Escribe la calle y el número de la dirección de entrega.",
+    "INSUFFICIENT_STOCK": "No nos queda suficiente de uno de tus productos. Baja la cantidad o elige otro.",
+    "INGREDIENT_QUANTITY_INVALID": "Revisa las cantidades de ingredientes de tus productos.",
+    "NOTES_TOO_LONG": "Tus instrucciones especiales son demasiado largas.",
+    "FULFILLMENT_TYPE_INVALID": "Elige cómo quieres recibir tu pedido.",
+    "PAYMENT_METHOD_INVALID": "Elige un método de pago.",
+    "SCHEDULE_INVALID": "Elige una fecha y hora válidas.",
+    "SCHEDULE_PAST": "Elige una hora al menos 15 minutos a partir de ahora.",
+    "SCHEDULE_TOO_FAR": "Solo puedes programar para hoy o mañana.",
+    "SCHEDULE_OUTSIDE_HOURS": "Esa hora está fuera de nuestro horario.",
+    "PROMO_NOT_STARTED": "Esta promoción aún no empieza.",
+    "PROMO_EXPIRED": "Este código ya venció.",
+    "PROMO_MIN_SUBTOTAL": "Tu pedido no alcanza el mínimo para este código.",
+    "PROMO_EXHAUSTED": "Este código se agotó.",
+    "PASSWORD_TOO_SHORT": "Usa al menos 8 caracteres en tu contraseña.",
+    "SIGNUP_INVALID": "Revisa los datos que escribiste."
   },
   "driver": {
     "back": "Atrás",

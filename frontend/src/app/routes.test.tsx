@@ -19,15 +19,26 @@ describe('routing and guards', () => {
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
   })
 
-  it('redirects anonymous users from customer screens to /login', async () => {
+  it('redirects anonymous users from account screens to /login', async () => {
     signInAs(null)
-    renderApp('/account/orders')
+    renderApp('/pay/done')
     await waitFor(() => expect(currentPath()).toBe('/login'))
     expect(screen.getByTestId('location')).toHaveAttribute(
       'data-state',
-      JSON.stringify({ from: '/account/orders' }),
+      JSON.stringify({ from: '/pay/done' }),
     )
     expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
+  })
+
+  it('opens the orders page without a session and keeps staff out of it', async () => {
+    signInAs(null)
+    const { unmount } = renderApp('/account/orders')
+    expect(await screen.findByRole('heading', { name: 'Your orders' })).toBeInTheDocument()
+    expect(currentPath()).toBe('/account/orders')
+    unmount()
+    signInAs('staff')
+    renderApp('/account/orders')
+    await waitFor(() => expect(currentPath()).toBe('/'))
   })
 
   it('lets a customer into their orders', async () => {

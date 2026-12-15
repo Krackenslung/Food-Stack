@@ -31,6 +31,8 @@ type RequestOptions = {
   signal?: AbortSignal
   /** Extra request headers (for example `X-Order-Token` for a guest order). */
   headers?: Record<string, string>
+  /** Send the request without the session cookies (it carries its own key, such as a guest token). */
+  anonymous?: boolean
 }
 
 function safeStorage(): Storage | null {
@@ -90,17 +92,18 @@ function isEnvelope(payload: unknown): payload is Envelope<unknown> {
 }
 
 export async function request<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, form, signal } = options
+  const { method = 'GET', body, form, signal, anonymous = false } = options
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  if (method !== 'GET') {
+  if (method !== 'GET' && !anonymous) {
     const csrf = readCsrfToken()
     if (csrf) headers[CSRF_HEADER] = csrf
   }
 
   // An API on another origin (Pages + API subdomain) needs the cookies sent explicitly.
   const base = resolveApiBaseUrl()
-  const credentials = /^https?:\/\//i.test(base) ? 'include' : 'same-origin'
+  const withSession = /^https?:\/\//i.test(base) ? 'include' : 'same-origin'
+  const credentials = anonymous ? 'omit' : withSession
 
   let response: Response
   try {

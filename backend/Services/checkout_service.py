@@ -13,6 +13,7 @@ from decimal import Decimal
 from backend.config import Config
 from backend.errors import ConflictError, ValidationError
 from backend.Services import order_service as orders
+from backend.Services.contact_rules import valid_address, valid_phone
 from backend.Services.payment_service import PaymentService
 from backend.Services.ports import CatalogProduct, CatalogRepository, OrderRepository
 from backend.store_hours import StoreHours, parse_hours
@@ -209,6 +210,11 @@ class CheckoutService:
             raise ValidationError(
                 "A delivery address is required.", error_code="DELIVERY_ADDRESS_REQUIRED"
             )
+        if fulfillment == "delivery" and not valid_address(address):
+            raise ValidationError(
+                "The delivery address needs a street and a number.",
+                error_code="DELIVERY_ADDRESS_INVALID",
+            )
 
         method = body.get("paymentMethod")
         if method not in ("card", "counter"):
@@ -279,6 +285,8 @@ class CheckoutService:
             )
         ):
             raise ValidationError("Contact details are incomplete.", error_code="CONTACT_INVALID")
+        if not valid_phone(phone):
+            raise ValidationError("The phone number is not valid.", error_code="PHONE_INVALID")
         return {"name": name, "phone": phone, "email": email}
 
     def _validate_schedule(self, value, now: datetime) -> datetime | None:

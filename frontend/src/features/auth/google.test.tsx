@@ -70,6 +70,7 @@ describe('Google sign-in (demo button)', () => {
   it('returns to the page the visitor was heading for', async () => {
     signInAs(null)
     renderApp('/account/orders')
+    await userEvent.click(await screen.findByRole('link', { name: /Have an account/ }, SLOW))
     await userEvent.click(await screen.findByRole('button', { name: /Continue with Google/ }, SLOW))
     await waitFor(() => expect(currentPath()).toBe('/account/orders'), SLOW)
   })

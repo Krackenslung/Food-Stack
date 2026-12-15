@@ -5,7 +5,7 @@ import { LandingPage } from '../features/landing/LandingPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { MenuPage } from '../features/menu/MenuPage'
 import { ProductModal } from '../features/menu/ProductModal'
-import { MyOrdersPage } from '../features/orders/MyOrdersPage'
+import { OrdersPage } from '../features/orders/OrdersPage'
 import { OrderTrackingPage } from '../features/orders/OrderTrackingPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { AdminOrdersPage } from '../features/admin/AdminOrdersPage'
@@ -51,11 +51,8 @@ export const routes: RouteObject[] = [
         children: [{ path: ':productId', element: <ProductModal /> }],
       },
       { path: '/cart', element: <CartPage /> },
-      {
-        // Admins can open the customer screens too (the API still decides what they may do).
-        element: <RequireRole roles={['customer', 'admin']} />,
-        children: [{ path: '/account/orders', element: <MyOrdersPage /> }],
-      },
+      // Open too: without a session it lists the guest orders kept in this browser.
+      { path: '/account/orders', element: <OrdersPage /> },
       // Order tracking is open: a guest order is read with its secret token, a signed-in order
       // with the session (the API decides which).
       { path: '/orders/:id', element: <OrderTrackingPage /> },

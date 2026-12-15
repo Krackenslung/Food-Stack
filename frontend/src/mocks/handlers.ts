@@ -9,6 +9,7 @@ import type {
   SignupRequest,
   StoreInfo,
 } from '../lib/api/types'
+import { isValidAddress, isValidPhone } from '../lib/contact'
 import { normalizeLanguage } from '../lib/language'
 import type { Language } from '../lib/language'
 import { adminHandlers } from './adminHandlers'
@@ -383,10 +384,18 @@ const coreHandlers = [
 
     const { name, phone, email } = body.contact ?? { name: '', phone: '', email: '' }
     if (!name?.trim() || !phone?.trim() || !/^\S+@\S+\.\S+$/.test(email ?? '')) {
-      return fail('Contact details are incomplete.', 'VALIDATION_ERROR', 422)
+      return fail('Contact details are incomplete.', 'CONTACT_INVALID', 422)
     }
+    if (!isValidPhone(phone)) return fail('The phone number is not valid.', 'PHONE_INVALID', 422)
     if (body.fulfillmentType === 'delivery' && !body.deliveryAddress?.trim()) {
       return fail('A delivery address is required.', 'DELIVERY_ADDRESS_REQUIRED', 422)
+    }
+    if (body.fulfillmentType === 'delivery' && !isValidAddress(body.deliveryAddress ?? '')) {
+      return fail(
+        'The delivery address needs a street and a number.',
+        'DELIVERY_ADDRESS_INVALID',
+        422,
+      )
     }
     if (body.paymentMethod === 'card' && !paymentsEnabled()) {
       return fail('Card payments are not available.', 'PAYMENT_METHOD_UNAVAILABLE', 409)
@@ -500,7 +509,7 @@ const coreHandlers = [
   }),
 
   http.get(route('/orders/:id'), ({ params, request }) => {
-    const user = currentUser()
+    const user = sessionOf(request)
     const order = db.orders().find((o) => o.id === Number(params.id))
     const token = request.headers.get('X-Order-Token')
     // Like the API: a token opens only the guest order it belongs to; without one, sign in.
@@ -513,7 +522,7 @@ const coreHandlers = [
   }),
 
   http.post(route('/orders/:id/cancel'), ({ params, request }) => {
-    const user = currentUser()
+    const user = sessionOf(request)
     if (!user && !request.headers.get('X-Order-Token')) {
       return fail('Not authenticated', 'UNAUTHENTICATED', 401)
     }
@@ -535,10 +544,18 @@ const coreHandlers = [
   }),
 ]
 
-/** The owner (signed in) or, for a guest order, whoever presents its secret token. */
+/** Like the cookie: a request sent with `credentials: 'omit'` has no session. */
+function sessionOf(request: Request) {
+  return request.credentials === 'omit' ? null : currentUser()
+}
+
+/**
+ * The owner (signed in) or, for a guest order, whoever presents its secret token. Like the API, the
+ * token only counts in a request without a session.
+ */
 function ownsOrder(order: MockOrder, user: MockUser | null | undefined, request: Request): boolean {
-  if (order.guestToken) return request.headers.get('X-Order-Token') === order.guestToken
-  return !!user && order.userId === user.id
+  if (user) return order.userId === user.id
+  return !!order.guestToken && request.headers.get('X-Order-Token') === order.guestToken
 }
 
 function publicUser(user: MockUser) {
