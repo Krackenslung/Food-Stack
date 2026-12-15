@@ -6,4 +6,7 @@ export const HOME_BY_ROLE: Record<Role, string> = {
   staff: '/kitchen',
   driver: '/driver',
   admin: '/admin',
+  cashier: '/staff/pos',
+  kiosk: '/kiosk',
+  menu_board: '/menu-board',
 }

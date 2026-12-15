@@ -3,20 +3,26 @@ import os
 from functools import wraps
 
 import jwt
-from flask import jsonify, request
+from flask import current_app, jsonify, request
 from jwt import ExpiredSignatureError, InvalidTokenError
 
 SECRET_KEY = os.getenv("JWT_SECRET_KEY", "9876543210")
 TOKEN_DURATION_MINUTES = 60 * 10
+#: A kiosk or menu board stays signed in after a restart, until an admin signs it out.
+DEVICE_TOKEN_DURATION_MINUTES = 60 * 24 * 30
 
 
-def generate_token(user_id, role):
+def generate_token(user_id, role, device=None):
+    """``device`` is ``{"dev": id, "ep": epoch}`` for a kiosk or menu-board account: the token then
+    lasts 30 days and ``require_auth`` checks that the device is still live."""
     now = datetime.datetime.now(datetime.UTC)
+    minutes = DEVICE_TOKEN_DURATION_MINUTES if device else TOKEN_DURATION_MINUTES
     payload = {
         "user_id": user_id,
         "role": role,
-        "exp": now + datetime.timedelta(minutes=TOKEN_DURATION_MINUTES),
+        "exp": now + datetime.timedelta(minutes=minutes),
         "iat": now,
+        **(device or {}),
     }
     return jwt.encode(payload, SECRET_KEY, algorithm="HS256")
 
@@ -55,6 +61,19 @@ def session_cookie_in_use() -> bool:
     return not _read_bearer_token() and bool(request.cookies.get("auth_token"))
 
 
+def _device_is_live(decoded) -> bool:
+    """A device token is valid only while its device is live (an admin can sign it out)."""
+    devices = getattr(current_app.extensions.get("foodstack_services"), "devices", None)
+    if devices is None:
+        return False  # fail closed
+    try:
+        return devices.is_active(
+            int(decoded["user_id"]), int(decoded["dev"]), int(decoded.get("ep", 0))
+        )
+    except (TypeError, ValueError):
+        return False
+
+
 def require_auth(f):
     @wraps(f)
     def wrapper(*args, **kwargs):
@@ -70,6 +89,10 @@ def require_auth(f):
 
             if not request.user_id:
                 return jsonify({"status": 1, "errorMessage": "Invalid Session"}), 401
+
+            request.device_id = decoded.get("dev")
+            if request.device_id is not None and not _device_is_live(decoded):
+                return jsonify({"status": 1, "errorMessage": "Session revoked"}), 401
 
         except ExpiredSignatureError:
             return jsonify({"status": 1, "errorMessage": "Session Expired"}), 401

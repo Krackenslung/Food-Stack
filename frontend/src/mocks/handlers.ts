@@ -38,6 +38,9 @@ import {
 // Matches both the dev proxy ("/api/...") and an absolute VITE_API_BASE_URL.
 const route = (path: string) => `*/api${path}`
 
+/** Answers already given to a checkout, by session and Idempotency-Key. */
+const checkoutReplays = new Map<string, unknown>()
+
 const ok = (data: unknown, status = 200) => HttpResponse.json({ status: 0, data }, { status })
 
 const fail = (message: string, errorCode: string, status: number) =>
@@ -380,6 +383,10 @@ const coreHandlers = [
     const user = currentUser()
 
     const body = (await request.json()) as CheckoutRequest
+    // Same key, same order (the server's rule): a retry after a lost reply is not a second order.
+    const key = request.headers.get('Idempotency-Key')
+    const scope = `${user ? user.id : 'guest'}:${key}`
+    if (key && checkoutReplays.has(scope)) return ok(checkoutReplays.get(scope), 201)
     if (!storeInfo().isOpen) return fail('The store is closed.', 'STORE_CLOSED', 409)
 
     const { name, phone, email } = body.contact ?? { name: '', phone: '', email: '' }
@@ -443,16 +450,15 @@ const coreHandlers = [
       }
       if (body.paymentMethod === 'counter') consumeStock(order, 1)
       db.saveOrders([...orders, order])
-      return ok(
-        {
-          orderId: order.id,
-          orderNumber: `FS-${1000 + order.id}`,
-          total: quote.total,
-          ...(order.guestToken ? { guestToken: order.guestToken } : {}),
-          ...(body.paymentMethod === 'card' ? { clientSecret: `mock_secret_${order.id}` } : {}),
-        },
-        201,
-      )
+      const result = {
+        orderId: order.id,
+        orderNumber: `FS-${1000 + order.id}`,
+        total: quote.total,
+        ...(order.guestToken ? { guestToken: order.guestToken } : {}),
+        ...(body.paymentMethod === 'card' ? { clientSecret: `mock_secret_${order.id}` } : {}),
+      }
+      if (key) checkoutReplays.set(scope, result)
+      return ok(result, 201)
     } catch (error) {
       return validationFailure(error)
     }

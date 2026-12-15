@@ -12,7 +12,7 @@ Build spec for Claude Code and Codex. Put this file at `docs/MISSING-FEATURES.md
 
 | ID | Feature | Depends on | Figma page | In the app today | Status |
 |---|---|---|---|---|---|
-| F-00 | Groundwork: roles, tables, counter orders | none | none | Auth, checkout, orders and catalog are done. The rest is missing | Not started |
+| F-00 | Groundwork: roles, tables, counter orders | none | none | Auth, checkout, orders and catalog are done. The rest is missing | Built on `feat/f00-groundwork`, passing on fakes and scratch PostgreSQL. Needs Jesús's approval (roles, migration 016) |
 | F-01 | Cashier screen (POS), phone to monitor | F-00 | 08 | `/staff/pos` exists, in demo mode only | Designed |
 | F-02 | Customer-facing display (CFD) | F-01 | 08 | Nothing | Designed |
 | F-03 | Kiosk with its own user | F-00 | 09 | Nothing | Designed |

@@ -6,7 +6,7 @@
  * Fields marked (proposed) extend the written contract and need backend support.
  */
 
-export type FulfillmentType = 'pickup' | 'delivery'
+export type FulfillmentType = 'pickup' | 'delivery' | 'dine_in'
 export type PaymentMethod = 'card' | 'counter'
 
 export type OrderStatus =

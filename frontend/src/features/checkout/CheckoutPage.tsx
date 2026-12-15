@@ -27,7 +27,8 @@ import {
   User,
 } from '../../design-system'
 import { api } from '../../lib/api/endpoints'
-import type { FulfillmentType, PaymentMethod } from '../../lib/api/types'
+import type { CheckoutRequest, FulfillmentType, PaymentMethod } from '../../lib/api/types'
+import { newIdempotencyKey } from '../../lib/idempotency'
 import { isValidAddress, isValidPhone } from '../../lib/contact'
 import { CartSummary } from '../cart/CartSummary'
 import { toLineInputs, useCartStore } from '../cart/cartStore'
@@ -88,9 +89,10 @@ export function CheckoutPage() {
 
   // Set before the cart is cleared so the empty-cart guard below doesn't hijack the redirect.
   const placed = useRef(false)
+  const attempt = useRef<{ signature: string; key: string } | null>(null)
 
   const placeOrder = useMutation({
-    mutationFn: api.checkout,
+    mutationFn: ({ body, key }: { body: CheckoutRequest; key: string }) => api.checkout(body, key),
     onSuccess: (result) => {
       // A guest has no account: the token is the only key to the order from now on.
       if (result.guestToken) saveGuestToken(result.orderId, result.guestToken)
@@ -138,7 +140,7 @@ export function CheckoutPage() {
     setErrors(found)
     if (Object.keys(found).length > 0) return
 
-    placeOrder.mutate({
+    const body: CheckoutRequest = {
       items: toLineInputs(items),
       promoCode: promoCode.trim() || undefined,
       fulfillmentType,
@@ -146,7 +148,13 @@ export function CheckoutPage() {
       deliveryAddress: fulfillmentType === 'delivery' ? address.trim() : undefined,
       scheduledFor: asap ? undefined : new Date(scheduledFor).toISOString(),
       paymentMethod: method,
-    })
+    }
+    // The same order sent again (a retry after a lost reply) reuses its key, so the server
+    // returns the first order instead of creating a second one. Changing anything makes a new key.
+    const signature = JSON.stringify(body)
+    if (attempt.current?.signature !== signature)
+      attempt.current = { signature, key: newIdempotencyKey() }
+    placeOrder.mutate({ body, key: attempt.current.key })
   }
 
   return (

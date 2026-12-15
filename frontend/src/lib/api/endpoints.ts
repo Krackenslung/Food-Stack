@@ -72,8 +72,13 @@ export const api = {
 
   quote: (body: QuoteRequest) => request<Quote>('/cart/quote', { method: 'POST', body }),
 
-  checkout: (body: CheckoutRequest) =>
-    request<CheckoutResult>('/checkout', { method: 'POST', body }),
+  /** `idempotencyKey` makes a retry after a lost reply return the same order, never a second one. */
+  checkout: (body: CheckoutRequest, idempotencyKey?: string) =>
+    request<CheckoutResult>('/checkout', {
+      method: 'POST',
+      body,
+      headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    }),
 
   myOrders: (params: { status?: string; page?: number; pageSize?: number }, lang: Language) => {
     const query = new URLSearchParams({ lang })

@@ -7,6 +7,7 @@ from backend.errors import AppError
 from backend.Services.ports import (
     CatalogIngredient,
     CatalogProduct,
+    IdempotencyConflict,
     OrderRecord,
     PaymentIntentResult,
     PromoRecord,
@@ -75,6 +76,7 @@ class MemoryRepo:
         self.history: list[tuple[int, str]] = []
         self.payments: list[dict] = []
         self.fail_mark_paid = False
+        self.keys: dict[str, int] = {}
 
     # ---- catalog ----
     def get_products(self, product_ids):
@@ -90,8 +92,17 @@ class MemoryRepo:
         return email.lower() in self.prior_emails
 
     # ---- orders ----
+    def find_order_by_key(self, idempotency_key):
+        order_id = self.keys.get(idempotency_key)
+        return self.orders.get(order_id) if order_id else None
+
     def create_order(self, draft):
+        key = draft.get("idempotency_key")
+        if key and key in self.keys:
+            raise IdempotencyConflict
         order_id = len(self.orders) + 1
+        if key:
+            self.keys[key] = order_id
         order = OrderRecord(
             id=order_id,
             user_id=draft["user_id"],
@@ -102,6 +113,8 @@ class MemoryRepo:
             payment_method=draft["payment_method"],
             promo_code_id=draft["promo_code_id"],
             guest_token=draft.get("guest_token"),
+            channel=draft.get("channel", "web"),
+            created_by_user_id=draft.get("created_by_user_id"),
         )
         self.orders[order_id] = order
         self.drafts[order_id] = draft

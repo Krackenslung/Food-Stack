@@ -9,6 +9,7 @@ from backend.Services.auth_service import AuthService
 from backend.Services.business_service import BusinessService
 from backend.Services.checkout_service import CheckoutService
 from backend.Services.delivery_service import DeliveryService
+from backend.Services.device_service import DeviceService
 from backend.Services.payment_service import PaymentService
 from backend.Services.ports import (
     CatalogRepository,
@@ -38,6 +39,7 @@ class Services:
     public: PublicService | None = None
     account: AccountService | None = None
     delivery: DeliveryService | None = None  # only with DELIVERY_DISPATCH_ENABLED=1
+    devices: DeviceService | None = None  # kiosk and menu-board sessions (F-00)
 
 
 def _wire_core(
@@ -82,6 +84,7 @@ def build_sql_services(config: Config) -> Services:
     """Wire the services over the SQL repositories (used by app.py when the database is set up)."""
     from backend.Infrastructure.blob_storage import BlobStorage
     from backend.Infrastructure.sql_business import SqlBusinessRepository
+    from backend.Infrastructure.sql_devices import SqlDeviceRepository
     from backend.Infrastructure.sql_promos import SqlPromoRepository
     from backend.Infrastructure.sql_public import SqlPublicRepository
     from backend.Infrastructure.sql_repositories import (
@@ -96,17 +99,19 @@ def build_sql_services(config: Config) -> Services:
         config, SqlCatalogRepository(), orders, None, SqlAccountRepository(), None
     )
     cancellations = payments or PaymentService(None, orders)
+    devices = DeviceService(SqlDeviceRepository())
     return Services(
         checkout=checkout,
         payments=payments,
         cancellations=cancellations,
         auth=auth,
+        devices=devices,
         delivery=_build_delivery(config),
         admin=AdminService(public_repo, orders, cancellations, BlobStorage.from_env()),
         business=BusinessService(SqlBusinessRepository(), config),
         promos=PromoAdminService(SqlPromoRepository()),
         public=PublicService(public_repo, config, payments_enabled=payments is not None),
-        account=AccountService(SqlAccountRepository()),
+        account=AccountService(SqlAccountRepository(), devices=devices),
     )
 
 

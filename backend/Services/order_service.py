@@ -145,9 +145,9 @@ def price_order(items, config, fulfillment_type="pickup", promo=None):
     """
     if not items:
         raise ValidationError("The cart is empty.", error_code="CART_EMPTY")
-    if fulfillment_type not in ("pickup", "delivery"):
+    if fulfillment_type not in ("pickup", "delivery", "dine_in"):
         raise ValidationError(
-            "fulfillmentType must be pickup or delivery.",
+            "fulfillmentType must be pickup, delivery or dine_in.",
             error_code="FULFILLMENT_TYPE_INVALID",
         )
 

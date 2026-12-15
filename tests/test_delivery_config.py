@@ -105,11 +105,13 @@ def test_the_sql_services_have_no_delivery_when_the_flag_is_off(monkeypatch):
 def test_the_migration_runner_copes_with_the_012_gap():
     names = [path.name for path in migration_files()]
     assert names[0].startswith("000_")
-    assert names[-3:] == [
+    assert names[1:5] == [
         "013_delivery_dispatch.sql",
         "014_promo_code_reuse.sql",
         "015_guest_checkout.sql",
+        "016_groundwork.sql",
     ]
+    assert not any(name.startswith("012_") for name in names)
     # Pey's 012 is only a draft (docs/sql/postgres/drafts/): migrate.py, and so the production
     # cutover, must never find it in migrations/.
     assert not any(name.startswith("012_") for name in names)

@@ -11,6 +11,8 @@ from backend.Security.Auth import (
     require_auth,
     require_roles,
 )
+from backend.Security.roles import CUSTOMER, ORDER_ROLES
+from backend.Services.checkout_service import OrderActor
 
 payment_bp = Blueprint("payment_bp", __name__)
 
@@ -42,16 +44,23 @@ def quote():
 def checkout():
     """Open to guests: a request without a session places a guest order (contact details and, for
     delivery, an address are all it needs) and gets back the order's secret ``guestToken``. A
-    request that carries a session must be a customer, as before."""
+    request that carries a session is a customer, or a cashier, kiosk, staff or admin placing a
+    counter order (F-00). ``Idempotency-Key`` makes a retry return the same order."""
+    key = request.headers.get("Idempotency-Key")
     if has_session():
-        return _checkout_as_customer()
-    return ok(_checkout().place_order(json_body(), None), 201)
+        return _checkout_with_session(key)
+    return ok(_checkout().place_order(json_body(), None, idempotency_key=key), 201)
 
 
 @require_auth
-@require_roles("customer")
-def _checkout_as_customer():
-    return ok(_checkout().place_order(json_body(), int(request.user_id)), 201)
+@require_roles(CUSTOMER, *ORDER_ROLES)
+def _checkout_with_session(key):
+    if request.user_role == CUSTOMER:
+        return ok(
+            _checkout().place_order(json_body(), int(request.user_id), idempotency_key=key), 201
+        )
+    actor = OrderActor(request.user_role, int(request.user_id), getattr(request, "device_id", None))
+    return ok(_checkout().place_order(json_body(), None, actor=actor, idempotency_key=key), 201)
 
 
 @payment_bp.route("/payments/webhook", methods=["POST"])

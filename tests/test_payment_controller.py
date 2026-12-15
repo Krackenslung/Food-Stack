@@ -138,10 +138,11 @@ def test_checkout_is_open_to_guests_but_not_to_other_roles(wired, auth_header):
         "/api/checkout", json=checkout_body(), headers={"Authorization": "Bearer not-a-token"}
     )
     assert stale.status_code == 201
-    # A real session must be a customer, as before.
+    # A real session must be a customer, or a counter role (F-00: cashier, kiosk, staff, admin).
+    # A driver is neither.
     assert (
         wired.post(
-            "/api/checkout", json=checkout_body(), headers=auth_header(2, "staff")
+            "/api/checkout", json=checkout_body(), headers=auth_header(2, "driver")
         ).status_code
         == 403
     )

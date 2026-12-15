@@ -15,6 +15,7 @@ from backend.Services.order_service import validate_transition
 from backend.Services.ports import (
     CatalogIngredient,
     CatalogProduct,
+    IdempotencyConflict,
     OrderRecord,
     PromoRecord,
     UserRecord,
@@ -122,12 +123,14 @@ def _record(row) -> OrderRecord:
         stripe_payment_intent_id=row.Stripe_Payment_Intent_Id,
         promo_code_id=row.Promo_Code_Id,
         guest_token=row.Guest_Token,
+        channel=row.Channel,
+        created_by_user_id=row.Created_By_User_Id,
     )
 
 
 ORDER_COLUMNS = (
     "Id, User_Id, Total, Currency, Status, Payment_Status, Payment_Method, "
-    "Stripe_Payment_Intent_Id, Promo_Code_Id, Guest_Token"
+    "Stripe_Payment_Intent_Id, Promo_Code_Id, Guest_Token, Channel, Created_By_User_Id"
 )
 
 
@@ -145,8 +148,23 @@ class SqlOrderRepository(SqlBase):
         )
         return to_decimal(rows[0][0])
 
+    def find_order_by_key(self, idempotency_key: str) -> OrderRecord | None:
+        rows = self._query(
+            f"SELECT {ORDER_COLUMNS} FROM Orders WHERE Idempotency_Key = ?", idempotency_key
+        )
+        return _record(rows[0]) if rows else None
+
     # ---- create ----
     def create_order(self, draft: dict) -> OrderRecord:
+        try:
+            return self._insert_order(draft)
+        except UniqueViolation as exc:
+            # Only the idempotency key can collide here (the guest token is random).
+            if draft.get("idempotency_key") and "idempotency" in str(exc).lower():
+                raise IdempotencyConflict from exc
+            raise
+
+    def _insert_order(self, draft: dict) -> OrderRecord:
         quote = draft["quote"]
         contact = draft["contact"]
         with self._tx() as cur:
@@ -154,8 +172,9 @@ class SqlOrderRepository(SqlBase):
                 "INSERT INTO Orders (User_Id, Total, Status, Payment_Status, Payment_Method, "
                 "Fulfillment_Type, Contact_Name, Contact_Phone, Contact_Email, Delivery_Address, "
                 "Scheduled_For, Currency, Subtotal, Discount, Service_Fee, Delivery_Fee, Tax, "
-                "Promo_Code_Id, Guest_Token) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING Id",
+                "Promo_Code_Id, Guest_Token, Channel, Created_By_User_Id, Device_Id, "
+                "Idempotency_Key) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING Id",
                 draft["user_id"],
                 quote.total,
                 draft["status"],
@@ -175,6 +194,10 @@ class SqlOrderRepository(SqlBase):
                 quote.tax,
                 draft["promo_code_id"],
                 draft.get("guest_token"),
+                draft.get("channel", "web"),
+                draft.get("created_by_user_id"),
+                draft.get("device_id"),
+                draft.get("idempotency_key"),
             ).fetchone()[0]
 
             for item in draft["items"]:
@@ -197,7 +220,13 @@ class SqlOrderRepository(SqlBase):
                         choice["extra_price"],
                     )
 
-            self._history(cur, order_id, None, draft["status"], draft["user_id"])
+            self._history(
+                cur,
+                order_id,
+                None,
+                draft["status"],
+                draft["user_id"] or draft.get("created_by_user_id"),
+            )
             if draft["consume_on_create"]:
                 self._consume(cur, order_id)
             row = cur.execute(

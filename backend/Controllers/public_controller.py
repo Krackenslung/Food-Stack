@@ -12,6 +12,7 @@ from backend.Security.Auth import guest_order_token, has_session, require_auth
 public_bp = Blueprint("public_bp", __name__)
 
 SESSION_SECONDS = 60 * 60 * 10
+DEVICE_SESSION_SECONDS = 60 * 60 * 24 * 30  # a kiosk or menu board stays signed in
 
 
 def _need(attr: str):
@@ -27,7 +28,7 @@ def _with_cookie(payload: dict, status=200):
         httponly=True,
         secure=current_app.config["FOODSTACK"].is_production,
         samesite="Lax",
-        max_age=SESSION_SECONDS,
+        max_age=DEVICE_SESSION_SECONDS if payload.get("longLived") else SESSION_SECONDS,
     )
     return response
 

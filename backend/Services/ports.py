@@ -23,6 +23,13 @@ class OrderRecord:
     stripe_payment_intent_id: str | None = None
     promo_code_id: int | None = None
     guest_token: str | None = None
+    channel: str = "web"  # web | pos | kiosk | table_qr
+    created_by_user_id: int | None = None
+
+
+class IdempotencyConflict(Exception):
+    """Raised by ``create_order`` when another request already stored the same idempotency key
+    (two retries racing). The service then returns the stored order."""
 
 
 @dataclass(frozen=True)
@@ -151,7 +158,12 @@ class PromoAdminRepository(Protocol):
 class OrderRepository(Protocol):
     def create_order(self, draft: dict) -> OrderRecord:
         """Insert the order (status/payment fields from ``draft``) with its lines and a
-        first Order_Status_History row. Returns the stored record."""
+        first Order_Status_History row. Returns the stored record. Raises IdempotencyConflict
+        when ``draft["idempotency_key"]`` is already stored."""
+        ...
+
+    def find_order_by_key(self, idempotency_key: str) -> OrderRecord | None:
+        """The order created with this (scoped) idempotency key, or None."""
         ...
 
     def get_order(self, order_id: int) -> OrderRecord | None: ...
@@ -228,4 +240,16 @@ class UserRepository(Protocol):
 
     def touch_login(self, user_id: int) -> None:
         """Set last_login_at."""
+        ...
+
+
+class DeviceRepository(Protocol):
+    """Kiosks, menu boards and customer displays (table ``Devices``)."""
+
+    def device_for_user(self, user_id: int) -> dict | None:
+        """The live device owned by this account: ``{id, epoch, type}``, or None."""
+        ...
+
+    def session_valid(self, user_id: int, device_id: int, epoch: int) -> bool:
+        """True while the device is live, its account is alive, and ``epoch`` is current."""
         ...

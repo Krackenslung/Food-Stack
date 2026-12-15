@@ -7,15 +7,23 @@ promo discounts, availability, stock, opening hours and the order total are all 
 import re
 import secrets
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from backend.config import Config
 from backend.errors import ConflictError, ValidationError
+from backend.Security.roles import CHANNEL_OF_ROLE
 from backend.Services import order_service as orders
 from backend.Services.contact_rules import valid_address, valid_phone
 from backend.Services.payment_service import PaymentService
-from backend.Services.ports import CatalogProduct, CatalogRepository, OrderRepository
+from backend.Services.ports import (
+    CatalogProduct,
+    CatalogRepository,
+    IdempotencyConflict,
+    OrderRecord,
+    OrderRepository,
+)
 from backend.store_hours import StoreHours, parse_hours
 
 EMAIL = re.compile(r"^\S+@\S+\.\S+$")
@@ -23,6 +31,22 @@ MAX_NOTES = 200
 MAX_ADDRESS = 300  # Orders.Delivery_Address
 CONTACT_LIMITS = {"name": 150, "phone": 30, "email": 200}  # Orders.Contact_*
 MIN_SCHEDULE_LEAD = timedelta(minutes=15)
+FULFILLMENTS = ("pickup", "delivery", "dine_in")
+IDEMPOTENCY_KEY = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
+
+
+@dataclass(frozen=True)
+class OrderActor:
+    """Who places an order on someone's behalf: a cashier, a kiosk, staff or an admin. The channel
+    comes from the role, never from the request."""
+
+    role: str
+    user_id: int
+    device_id: int | None = None
+
+    @property
+    def channel(self) -> str:
+        return CHANNEL_OF_ROLE[self.role]
 
 
 def _utcnow() -> datetime:
@@ -190,12 +214,28 @@ class CheckoutService:
 
     # ---- place order ----------------------------------------------------------------------
 
-    def place_order(self, body: dict, user_id: int | None = None) -> dict:
+    def place_order(
+        self,
+        body: dict,
+        user_id: int | None = None,
+        *,
+        actor: OrderActor | None = None,
+        idempotency_key: str | None = None,
+    ) -> dict:
         """Place an order. ``user_id`` None is a guest checkout: the order gets a secret token that
-        is its only key afterwards (read it, cancel it)."""
-        contact = self._validate_contact(body)
+        is its only key afterwards (read it, cancel it). ``actor`` is a cashier, kiosk, staff or
+        admin placing it at the counter: no customer account, contact details are optional, and
+        the order waits for payment before the kitchen sees it (unless it is dine-in at the
+        register). With ``idempotency_key`` a retry returns the order the first request created."""
+        scoped_key = self._scoped_key(idempotency_key, user_id, actor)
+        if scoped_key:
+            existing = self._orders.find_order_by_key(scoped_key)
+            if existing is not None:
+                return self._replay(existing)
+
+        contact = self._validate_contact(body, required=actor is None)
         fulfillment = body.get("fulfillmentType", "pickup")
-        if fulfillment not in ("pickup", "delivery"):
+        if fulfillment not in FULFILLMENTS:
             raise ValidationError(
                 "fulfillmentType is invalid.", error_code="FULFILLMENT_TYPE_INVALID"
             )
@@ -235,10 +275,22 @@ class CheckoutService:
         guest_token = secrets.token_urlsafe(32) if user_id is None else None
 
         card = method == "card"
+        # A counter, kiosk or table order paid in cash waits for payment before the kitchen sees it
+        # (the cashier collects it from "Waiting for payment"). Dine-in at the register goes first.
+        held = (
+            not card
+            and actor is not None
+            and (actor.channel == "kiosk" or fulfillment != "dine_in")
+        )
+        pending = card or held
         draft = {
             "user_id": user_id,
             "guest_token": guest_token,
-            "status": orders.PENDING_PAYMENT if card else orders.RECEIVED,
+            "channel": actor.channel if actor else "web",
+            "created_by_user_id": actor.user_id if actor else None,
+            "device_id": actor.device_id if actor else None,
+            "idempotency_key": scoped_key,
+            "status": orders.PENDING_PAYMENT if pending else orders.RECEIVED,
             "payment_status": "unpaid" if card else "pay_at_counter",
             "payment_method": method,
             "fulfillment_type": fulfillment,
@@ -251,9 +303,16 @@ class CheckoutService:
             "promo_code_id": promo.id if promo else None,
             # Stock and promo redemptions are consumed when an order reaches "received": right
             # away for pay-at-counter, on the webhook for cards.
-            "consume_on_create": not card,
+            "consume_on_create": not pending,
         }
-        order = self._orders.create_order(draft)
+        try:
+            order = self._orders.create_order(draft)
+        except IdempotencyConflict:
+            # Two retries raced: the other one won. Return its order.
+            existing = self._orders.find_order_by_key(scoped_key)
+            if existing is None:
+                raise
+            return self._replay(existing)
 
         result = {
             "orderId": order.id,
@@ -268,13 +327,60 @@ class CheckoutService:
         return result
 
     @staticmethod
-    def _validate_contact(body: dict) -> dict:
+    def _scoped_key(key: str | None, user_id: int | None, actor: OrderActor | None) -> str | None:
+        """The key is scoped to who sends it, so nobody can read another person's order by sending
+        the same key."""
+        if key is None or key == "":
+            return None
+        if not isinstance(key, str) or not IDEMPOTENCY_KEY.match(key):
+            raise ValidationError(
+                "The idempotency key must be 16 to 64 letters, digits, - or _.",
+                error_code="IDEMPOTENCY_KEY_INVALID",
+                http_status=400,
+            )
+        scope = f"a{actor.user_id}" if actor else (f"u{user_id}" if user_id else "g")
+        return f"{scope}:{key}"
+
+    def _replay(self, order: OrderRecord) -> dict:
+        """The answer of the first request, rebuilt from the stored order."""
+        result = {
+            "orderId": order.id,
+            "orderNumber": order_number(order.id),
+            "total": str(order.total),
+        }
+        if order.guest_token:
+            result["guestToken"] = order.guest_token
+        if (
+            order.payment_method == "card"
+            and order.status == orders.PENDING_PAYMENT
+            and order.payment_status in ("unpaid", "failed")
+            and self._payments is not None
+        ):
+            # Stripe returns the same intent for the same order, so this does not charge twice.
+            result["clientSecret"] = self._payments.start_card_payment(order).client_secret
+        return result
+
+    @staticmethod
+    def _validate_contact(body: dict, *, required: bool = True) -> dict:
+        """``required=False`` (counter orders): name, phone and email may all be missing, but what
+        is given is still checked."""
         contact = body.get("contact") or {}
         if not isinstance(contact, dict):
             raise ValidationError("Contact details are incomplete.", error_code="CONTACT_INVALID")
         name = str(contact.get("name") or "").strip()
         phone = str(contact.get("phone") or "").strip()
         email = str(contact.get("email") or "").strip()
+        if not required:
+            if any(
+                len(v) > CONTACT_LIMITS[k]
+                for k, v in (("name", name), ("phone", phone), ("email", email))
+            ) or (email and not EMAIL.match(email)):
+                raise ValidationError(
+                    "Contact details are incomplete.", error_code="CONTACT_INVALID"
+                )
+            if phone and not valid_phone(phone):
+                raise ValidationError("The phone number is not valid.", error_code="PHONE_INVALID")
+            return {"name": name or None, "phone": phone or None, "email": email or None}
         if (
             not name
             or not phone

@@ -11,6 +11,8 @@ import bcrypt
 
 from backend.errors import AppError, ConflictError, RecordNotFoundException, ValidationError
 from backend.Security.Auth import generate_token
+from backend.Security.roles import DEVICE_ROLES
+from backend.Services.device_service import DeviceService
 
 EMAIL = re.compile(r"^\S+@\S+\.\S+$")
 MIN_PASSWORD = 8
@@ -23,9 +25,15 @@ _DUMMY_HASH = bcrypt.hashpw(b"not-a-real-password", bcrypt.gensalt())
 
 
 class AccountService:
-    def __init__(self, users, issue_token: Callable[[int, str], str] = generate_token):
+    def __init__(
+        self,
+        users,
+        issue_token: Callable[..., str] = generate_token,
+        devices: DeviceService | None = None,
+    ):
         self._users = users
         self._issue_token = issue_token
+        self._devices = devices
 
     def login(self, email, password) -> dict:
         email = str(email or "").strip().lower()
@@ -119,10 +127,20 @@ class AccountService:
         return {"user": self.public(profile)}
 
     def _session(self, profile: dict) -> dict:
-        return {
-            "user": self.public(profile),
-            "token": self._issue_token(profile["id"], profile["role"]),
-        }
+        role = profile["role"]
+        claims = self._devices.claims_for_login(profile["id"], role) if self._devices else {}
+        if role in DEVICE_ROLES and not claims:
+            raise AppError(
+                "Device sign-in is not available.",
+                error_code="DEVICE_NOT_REGISTERED",
+                http_status=403,
+            )
+        token = (
+            self._issue_token(profile["id"], role, claims)
+            if claims
+            else self._issue_token(profile["id"], role)
+        )
+        return {"user": self.public(profile), "token": token, "longLived": bool(claims)}
 
     @staticmethod
     def public(profile: dict) -> dict:
