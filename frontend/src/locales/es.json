@@ -288,7 +288,7 @@
   },
   "tracking": {
     "orderNumber": "Pedido #{{number}}",
-    "placed": "hecho a las {{time}}",
+    "placed": "hecho el {{time}}",
     "readyIn": "Listo en",
     "minutes_one": "{{count}} min",
     "minutes_other": "{{count}} min",
