@@ -204,7 +204,6 @@
     "deliveryAsap": "A domicilio · lo antes posible",
     "estimatedReady": "Listo aproximadamente a las {{time}}",
     "goToCheckout": "Ir a pagar",
-    "loginToCheckout": "Inicia sesión para pagar",
     "freeCancel": "Cancelación gratis hasta que la cocina lo acepte",
     "completeMeal": "Completa tu comida",
     "completeMealHint": "Complementos populares para tu pedido",
@@ -358,7 +357,10 @@
     "confirmCancel": "Sí, cancelar",
     "orderAgain": "Pedir otra cosa",
     "walletReceived": "Pago recibido: {{amount}} pagados con {{method}}.",
-    "viewReceipt": "Ver comprobante"
+    "viewReceipt": "Ver comprobante",
+    "guestNotice": "Pediste como invitado. Guarda este enlace: es la única forma de encontrar este pedido sin una cuenta.",
+    "copyLink": "Copiar enlace del pedido",
+    "linkCopied": "Enlace copiado"
   },
   "orders": {
     "status": {

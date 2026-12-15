@@ -8,6 +8,7 @@ import { useLanguage } from '../../app/providers/LanguageProvider'
 import { Button, CreditCard, ErrorBanner, Input, Lock } from '../../design-system'
 import { request } from '../../lib/api-client'
 import { shouldMock } from '../../lib/demoMode'
+import { readGuestToken } from '../orders/guestOrders'
 import { apiErrorMessage } from '../shared/helpers'
 import './PaymentStep.css'
 
@@ -136,7 +137,12 @@ function DemoCardForm({ orderId, total, onPaid }: PaymentStepProps) {
     setBusy(true)
     setError(null)
     try {
-      await request(`/_mock/payments/${orderId}/confirm`, { method: 'POST', body: { cardNumber } })
+      const guestToken = readGuestToken(orderId)
+      await request(`/_mock/payments/${orderId}/confirm`, {
+        method: 'POST',
+        body: { cardNumber },
+        headers: guestToken ? { 'X-Order-Token': guestToken } : undefined,
+      })
       onPaid()
     } catch (caught) {
       setError(caught)

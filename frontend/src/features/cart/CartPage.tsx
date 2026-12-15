@@ -9,7 +9,6 @@ import {
   Plus,
   Shield,
 } from '../../design-system'
-import { useAuth } from '../../app/providers/AuthProvider'
 import { apiErrorMessage } from '../shared/helpers'
 import { useMenu, useMoney, useQuote, useStoreInfo } from '../shared/queries'
 import { useAddToCart } from './useAddToCart'
@@ -22,7 +21,6 @@ import { CartLines } from './CartLines'
 export function CartPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { user } = useAuth()
   const { data: store } = useStoreInfo()
   const items = useCartStore((s) => s.items)
   const promoCode = useCartStore((s) => s.promoCode)
@@ -107,7 +105,7 @@ export function CartPage() {
             disabled={!quote}
             onClick={() => navigate('/checkout')}
           >
-            {user ? t('cart.goToCheckout') : t('cart.loginToCheckout')}
+            {t('cart.goToCheckout')}
           </Button>
           <p className="fs-cart-page__note">
             <Shield size={14} aria-hidden="true" />

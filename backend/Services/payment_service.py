@@ -8,6 +8,7 @@ Rules (CLAUDE.md "Stripe payments"):
 - Never log card data or full Stripe objects.
 """
 
+import hmac
 import logging
 from decimal import Decimal, InvalidOperation
 
@@ -132,9 +133,15 @@ class PaymentService:
         }
 
     def cancel_order(
-        self, order_id: int, actor_role: str, actor_user_id: int | None, reason: str | None = None
+        self,
+        order_id: int,
+        actor_role: str,
+        actor_user_id: int | None,
+        reason: str | None = None,
+        guest_token: str | None = None,
     ) -> dict:
-        """Cancel an order. A paid card order is refunded automatically."""
+        """Cancel an order. A paid card order is refunded automatically. A guest presents the
+        order's secret token (``actor_role`` "customer", no user id)."""
         if reason is not None and (not isinstance(reason, str) or len(reason) > MAX_REASON):
             raise ValidationError(
                 "The reason must be text of at most 300 characters.",
@@ -142,8 +149,15 @@ class PaymentService:
                 http_status=400,
             )
         order = self._require_order(order_id)
-        if actor_role == "customer" and order.user_id != actor_user_id:
-            raise AppError("Forbidden", error_code="FORBIDDEN", http_status=403)
+        if actor_role == "customer":
+            if guest_token is not None:
+                owned = bool(order.guest_token) and hmac.compare_digest(
+                    order.guest_token.encode(), guest_token.encode()
+                )
+            else:
+                owned = actor_user_id is not None and order.user_id == actor_user_id
+            if not owned:
+                raise AppError("Forbidden", error_code="FORBIDDEN", http_status=403)
         orders.validate_transition(order.status, orders.CANCELLED, actor_role)
 
         refunded = None

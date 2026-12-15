@@ -26,7 +26,9 @@ export type MockUser = {
 
 export type MockOrder = {
   id: number
+  /** 0 for a guest order (no account): it is opened with ``guestToken`` instead. */
   userId: number
+  guestToken?: string
   createdAt: number
   status: OrderStatus
   cancelledAt: number | null

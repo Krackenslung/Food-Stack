@@ -7,7 +7,7 @@ Every route needs the SQL services (USE_SQL_SERVICES=1); without them it answers
 from flask import Blueprint, current_app, jsonify, make_response, request
 
 from backend.Controllers._http import int_arg, json_body, ok, request_lang, require_service
-from backend.Security.Auth import require_auth
+from backend.Security.Auth import guest_order_token, has_session, require_auth
 
 public_bp = Blueprint("public_bp", __name__)
 
@@ -108,14 +108,26 @@ def my_orders():
 @public_bp.route("/orders/<int:order_id>", methods=["GET"])
 def order(order_id):
     _need("admin")
+    token = guest_order_token()
+    if token and not has_session():
+        # A guest order: the secret token is the whole credential (no account behind it).
+        return _order_response(
+            order_id, _need("admin").order_detail(order_id, request_lang(), None, None, token)
+        )
     return _order_authenticated(order_id)
 
 
 @require_auth
 def _order_authenticated(order_id):
-    detail = _need("admin").order_detail(
-        order_id, request_lang(), int(request.user_id), request.user_role
+    return _order_response(
+        order_id,
+        _need("admin").order_detail(
+            order_id, request_lang(), int(request.user_id), request.user_role
+        ),
     )
+
+
+def _order_response(order_id, detail):
     # Delivery dispatch is off by default: without the service the response is unchanged.
     delivery = getattr(current_app.extensions["foodstack_services"], "delivery", None)
     if delivery is not None and detail.get("fulfillmentType") == "delivery":

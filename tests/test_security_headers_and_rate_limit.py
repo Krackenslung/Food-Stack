@@ -86,10 +86,11 @@ def test_auth_routes_answer_429_in_the_normal_envelope_then_recover():
 
 def test_checkout_is_limited_per_client_address():
     client, _ = limited_client(checkout=1)
-    assert client.post("/api/checkout", json={}).status_code == 401
+    # Checkout is open to guests, so an empty body is a 4xx validation error, not a 401.
+    assert client.post("/api/checkout", json={}).status_code in (400, 422)
     assert client.post("/api/checkout", json={}).status_code == 429
     other = client.post("/api/checkout", json={}, environ_overrides={"REMOTE_ADDR": "10.9.9.9"})
-    assert other.status_code == 401
+    assert other.status_code in (400, 422)
 
 
 def test_forwarded_for_cannot_dodge_the_limit():

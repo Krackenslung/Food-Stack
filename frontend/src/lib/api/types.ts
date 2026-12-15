@@ -111,6 +111,8 @@ export type CheckoutResult = {
   orderNumber: string
   total: string
   clientSecret?: string
+  /** Only for a guest order (no session): the secret that opens it later. */
+  guestToken?: string
 }
 
 export type OrderLineIngredient = {

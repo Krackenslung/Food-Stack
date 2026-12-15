@@ -24,7 +24,7 @@ Archivos preparados: `deploy/Caddyfile.foodstack`, `deploy/foodstack-api.service
 ### 1. Neon: respaldo y migraciones (producción)
 
 1. En Neon crea una **rama de respaldo** de `production` (punto de restauración) y apunta su nombre.
-2. Aplica las migraciones a `production` **a mano, tú**: `python scripts/migrate.py --url "<cadena de production>" --i-know-this-is-not-local`. La cadena va en tu terminal, no en un chat ni en un archivo del repo. `migrate.py` aplica en orden `000`, `013` y `014`. Primero corre `python scripts/migrate.py --status` con la misma URL para ver qué falta.
+2. Aplica las migraciones a `production` **a mano, tú**: `python scripts/migrate.py --url "<cadena de production>" --i-know-this-is-not-local`. La cadena va en tu terminal, no en un chat ni en un archivo del repo. `migrate.py` aplica en orden `000`, `013`, `014` y `015` (015 hace opcional `Orders.User_Id` y añade `Guest_Token`, para pedir sin cuenta; **hay que aplicarla antes de actualizar el backend de la VM**, que sin ella falla al crear pedidos). Primero corre `python scripts/migrate.py --status` con la misma URL para ver qué falta.
 3. `migrate.py` rechaza hosts remotos: añade el host de Neon a `MIGRATE_ALLOWED_HOSTS` solo en esa terminal.
 4. Sin `--seed` a menos que quieras el catálogo de ejemplo. Si la base viene de la copia de datos de Azure SQL (Fase 11, `copy_data.py`), haz esa copia antes de abrir al público.
 5. La migración 012 (Pey) **no** está en `migrations/`: sigue como borrador y no se aplica.

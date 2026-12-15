@@ -198,6 +198,7 @@ class SqlAdminRepository(SqlBase):
         )
         return {
             "id": r.Id,
+            "guestToken": r.Guest_Token,
             "orderNumber": r.Order_Number,
             "status": r.Status,
             "paymentStatus": r.Payment_Status,

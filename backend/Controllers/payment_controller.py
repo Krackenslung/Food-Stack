@@ -4,7 +4,13 @@ return the envelope: all rules live in the services."""
 from flask import Blueprint, request
 
 from backend.Controllers._http import json_body, ok, require_service
-from backend.Security.Auth import get_optional_user_id, require_auth, require_roles
+from backend.Security.Auth import (
+    get_optional_user_id,
+    guest_order_token,
+    has_session,
+    require_auth,
+    require_roles,
+)
 
 payment_bp = Blueprint("payment_bp", __name__)
 
@@ -28,9 +34,18 @@ def quote():
 
 
 @payment_bp.route("/checkout", methods=["POST"])
+def checkout():
+    """Open to guests: a request without a session places a guest order (contact details and, for
+    delivery, an address are all it needs) and gets back the order's secret ``guestToken``. A
+    request that carries a session must be a customer, as before."""
+    if has_session():
+        return _checkout_as_customer()
+    return ok(_checkout().place_order(json_body(), None), 201)
+
+
 @require_auth
 @require_roles("customer")
-def checkout():
+def _checkout_as_customer():
     return ok(_checkout().place_order(json_body(), int(request.user_id)), 201)
 
 
@@ -44,8 +59,19 @@ def stripe_webhook():
 
 
 @payment_bp.route("/orders/<int:order_id>/cancel", methods=["POST"])
-@require_auth
 def cancel_order(order_id):
+    token = guest_order_token()
+    if token and not has_session():
+        return ok(
+            _payments().cancel_order(
+                order_id, "customer", None, json_body().get("reason"), guest_token=token
+            )
+        )
+    return _cancel_authenticated(order_id)
+
+
+@require_auth
+def _cancel_authenticated(order_id):
     body = json_body()
     return ok(
         _payments().cancel_order(

@@ -14,7 +14,7 @@ from typing import Protocol
 @dataclass
 class OrderRecord:
     id: int
-    user_id: int
+    user_id: int | None  # None for a guest order
     total: Decimal
     currency: str
     status: str
@@ -22,6 +22,7 @@ class OrderRecord:
     payment_method: str
     stripe_payment_intent_id: str | None = None
     promo_code_id: int | None = None
+    guest_token: str | None = None
 
 
 @dataclass(frozen=True)
@@ -112,6 +113,10 @@ class CatalogRepository(Protocol):
     def get_products(self, product_ids: list[int]) -> dict[int, CatalogProduct]: ...
 
     def get_promo(self, code: str) -> PromoRecord | None: ...
+
+    def has_prior_order_for_email(self, email: str) -> bool:
+        """A paid or completed order already placed with this contact email (guest or not)."""
+        ...
 
     def has_prior_order(self, user_id: int) -> bool:
         """True when the user already has a paid or completed order (first-order promos)."""

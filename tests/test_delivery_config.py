@@ -105,11 +105,30 @@ def test_the_sql_services_have_no_delivery_when_the_flag_is_off(monkeypatch):
 def test_the_migration_runner_copes_with_the_012_gap():
     names = [path.name for path in migration_files()]
     assert names[0].startswith("000_")
-    assert names[-2:] == ["013_delivery_dispatch.sql", "014_promo_code_reuse.sql"]
+    assert names[-3:] == [
+        "013_delivery_dispatch.sql",
+        "014_promo_code_reuse.sql",
+        "015_guest_checkout.sql",
+    ]
     # Pey's 012 is only a draft (docs/sql/postgres/drafts/): migrate.py, and so the production
     # cutover, must never find it in migrations/.
     assert not any(name.startswith("012_") for name in names)
     assert names == sorted(names)
+
+
+def test_the_015_migration_is_idempotent_and_changes_no_data():
+    from pathlib import Path
+
+    file_015 = next(f for f in migration_files() if f.name.startswith("015_"))
+    sql = Path(file_015).read_text(encoding="utf-8")
+    code = " ".join(line for line in sql.splitlines() if not line.startswith("--"))
+    assert "ALTER COLUMN User_Id DROP NOT NULL" in code
+    assert "ADD COLUMN IF NOT EXISTS Guest_Token" in code
+    assert "CREATE UNIQUE INDEX IF NOT EXISTS UX_Orders_Guest_Token" in code
+    # The constraint is added once (guarded by a lookup), so a re-run changes nothing.
+    assert "IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_orders_owner')" in code
+    for statement in ("INSERT ", "UPDATE ", "DELETE ", "TRUNCATE ", "DROP TABLE"):
+        assert statement not in code.upper()
 
 
 def test_the_014_migration_is_idempotent_and_changes_no_data():

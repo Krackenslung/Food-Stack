@@ -67,6 +67,7 @@ class MemoryRepo:
         self.products: dict[int, CatalogProduct] = {}
         self.promos: dict[str, PromoRecord] = {}
         self.prior_orders: set[int] = set()
+        self.prior_emails: set[str] = set()
         self.orders: dict[int, OrderRecord] = {}
         self.drafts: dict[int, dict] = {}
         self.consumed: set[int] = set()
@@ -85,6 +86,9 @@ class MemoryRepo:
     def has_prior_order(self, user_id):
         return user_id in self.prior_orders
 
+    def has_prior_order_for_email(self, email):
+        return email.lower() in self.prior_emails
+
     # ---- orders ----
     def create_order(self, draft):
         order_id = len(self.orders) + 1
@@ -97,6 +101,7 @@ class MemoryRepo:
             payment_status=draft["payment_status"],
             payment_method=draft["payment_method"],
             promo_code_id=draft["promo_code_id"],
+            guest_token=draft.get("guest_token"),
         )
         self.orders[order_id] = order
         self.drafts[order_id] = draft

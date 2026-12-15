@@ -5,6 +5,7 @@ import { api } from '../lib/api/endpoints'
 import { setupMockApi } from '../test/msw'
 import { currentPath, renderApp, signInAs } from '../test/render'
 import { useCartStore } from './cart/cartStore'
+import { readGuestToken } from './orders/guestOrders'
 
 setupMockApi()
 
@@ -145,12 +146,13 @@ describe('cart page', () => {
     expect(await screen.findByText('Your cart is empty')).toBeInTheDocument()
   })
 
-  it('sends anonymous shoppers to log in before checkout', async () => {
+  it('lets anonymous shoppers go straight to checkout, no account needed', async () => {
     signInAs(null)
     addBurger()
     renderApp('/cart')
-    await userEvent.click(await screen.findByRole('button', { name: 'Log in to check out' }))
-    await waitFor(() => expect(currentPath()).toBe('/login'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Go to checkout' }))
+    await waitFor(() => expect(currentPath()).toBe('/checkout'))
+    expect(await screen.findByRole('button', { name: /Place order/ }, SLOW)).toBeInTheDocument()
   })
 })
 
@@ -173,6 +175,50 @@ describe('checkout', () => {
       await screen.findByRole('heading', { name: 'We got your order' }, SLOW),
     ).toBeInTheDocument()
     expect(useCartStore.getState().items).toEqual([])
+  })
+
+  it('places a guest order with only contact details and keeps its token', async () => {
+    signInAs(null)
+    addBurger()
+    renderApp('/checkout')
+
+    await userEvent.type(await screen.findByLabelText('Full name', undefined, SLOW), 'Guest Buyer')
+    await userEvent.type(screen.getByLabelText('Phone'), '5551234567')
+    await userEvent.type(screen.getByLabelText('Email'), 'guest@example.com')
+    await userEvent.click(screen.getByRole('button', { name: /Place order/ }))
+
+    await waitFor(() => expect(currentPath()).toBe('/orders/1'), SLOW)
+    expect(
+      await screen.findByRole('heading', { name: 'We got your order' }, SLOW),
+    ).toBeInTheDocument()
+    // The order has no account behind it: the saved token is the only key, and the page says so.
+    expect(readGuestToken(1)).toMatch(/^guest-/)
+    expect(await screen.findByText(/You ordered as a guest/)).toBeInTheDocument()
+    expect(useCartStore.getState().items).toEqual([])
+  })
+
+  it('a guest order opens only with its token', async () => {
+    signInAs(null)
+    addBurger()
+    renderApp('/checkout')
+    await userEvent.type(await screen.findByLabelText('Full name', undefined, SLOW), 'Guest Buyer')
+    await userEvent.type(screen.getByLabelText('Phone'), '5551234567')
+    await userEvent.type(screen.getByLabelText('Email'), 'guest@example.com')
+    await userEvent.click(screen.getByRole('button', { name: /Place order/ }))
+    await waitFor(() => expect(currentPath()).toBe('/orders/1'), SLOW)
+    const token = readGuestToken(1) as string
+    cleanup()
+
+    // Another browser (nothing stored) with the link's token can open it; without it, it can't.
+    window.localStorage.removeItem('foodstack-guest-orders')
+    renderApp('/orders/1')
+    expect(await screen.findByRole('alert', undefined, SLOW)).toBeInTheDocument()
+    cleanup()
+    renderApp(`/orders/1?t=${token}`)
+    expect(
+      await screen.findByRole('heading', { name: 'We got your order' }, SLOW),
+    ).toBeInTheDocument()
+    expect(readGuestToken(1)).toBe(token)
   })
 
   it('requires an address for delivery and adds the delivery fee', async () => {
@@ -231,6 +277,21 @@ describe('card payments (demo Stripe)', () => {
     ).toBeInTheDocument()
     expect(await screen.findByText('Paid', undefined, SLOW)).toBeInTheDocument()
     await waitFor(() => expect(useCartStore.getState().items).toEqual([]))
+  })
+
+  it('a guest pays by card without an account', async () => {
+    signInAs(null)
+    addBurger()
+    renderApp('/checkout')
+    await userEvent.type(await screen.findByLabelText('Full name', undefined, SLOW), 'Guest Buyer')
+    await userEvent.type(screen.getByLabelText('Phone'), '5551234567')
+    await userEvent.type(screen.getByLabelText('Email'), 'guest@example.com')
+    await userEvent.click(await screen.findByRole('radio', { name: /Credit \/ debit card/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Place order/ }, SLOW))
+    await userEvent.click(await screen.findByRole('button', { name: /^Pay \$/ }, SLOW))
+
+    await waitFor(() => expect(currentPath()).toBe('/orders/1'), SLOW)
+    expect(await screen.findByText('Paid', undefined, SLOW)).toBeInTheDocument()
   })
 
   it('shows a translated error for a declined card and keeps the basket', async () => {
@@ -388,8 +449,9 @@ describe('orders', () => {
     await placeOrder()
     db_switchToOtherCustomer()
     renderApp('/orders/1')
+    // Same answer as a missing order: the API doesn't reveal that someone else's order exists.
     expect(await screen.findByRole('alert', undefined, SLOW)).toHaveTextContent(
-      "You don't have access",
+      "We couldn't find that",
     )
   })
 })

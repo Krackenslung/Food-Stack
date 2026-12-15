@@ -5,6 +5,7 @@ promo discounts, availability, stock, opening hours and the order total are all 
 """
 
 import re
+import secrets
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -61,7 +62,14 @@ class CheckoutService:
         result["promo"] = priced["promo_result"]
         return result
 
-    def _price(self, body: dict, user_id: int | None, *, strict_promo: bool) -> dict:
+    def _price(
+        self,
+        body: dict,
+        user_id: int | None,
+        *,
+        strict_promo: bool,
+        contact_email: str | None = None,
+    ) -> dict:
         raw_items = body.get("items")
         if not isinstance(raw_items, list) or not raw_items:
             raise ValidationError("The cart is empty.", error_code="CART_EMPTY")
@@ -87,7 +95,14 @@ class CheckoutService:
         code = str(body.get("promoCode") or "").strip().upper()
         if code:
             promo_record = self._catalog.get_promo(code)
-            prior = self._catalog.has_prior_order(user_id) if user_id else False
+            if user_id:
+                prior = self._catalog.has_prior_order(user_id)
+            else:
+                # A guest has no account history: the contact email stands in for it, so a
+                # first-order code can't be reused by simply ordering without signing in.
+                prior = bool(contact_email) and self._catalog.has_prior_order_for_email(
+                    contact_email
+                )
             valid, reason = orders.validate_promo(
                 promo_record.as_rule() if promo_record else None,
                 subtotal,
@@ -174,7 +189,9 @@ class CheckoutService:
 
     # ---- place order ----------------------------------------------------------------------
 
-    def place_order(self, body: dict, user_id: int) -> dict:
+    def place_order(self, body: dict, user_id: int | None = None) -> dict:
+        """Place an order. ``user_id`` None is a guest checkout: the order gets a secret token that
+        is its only key afterwards (read it, cancel it)."""
         contact = self._validate_contact(body)
         fulfillment = body.get("fulfillmentType", "pickup")
         if fulfillment not in ("pickup", "delivery"):
@@ -206,13 +223,15 @@ class CheckoutService:
         if scheduled is None and not self._hours.is_open(now):
             raise ConflictError("The store is closed.", error_code="STORE_CLOSED")
 
-        priced = self._price(body, user_id, strict_promo=True)
+        priced = self._price(body, user_id, strict_promo=True, contact_email=contact["email"])
         quote = priced["quote"]
         promo = priced["promo_record"]
+        guest_token = secrets.token_urlsafe(32) if user_id is None else None
 
         card = method == "card"
         draft = {
             "user_id": user_id,
+            "guest_token": guest_token,
             "status": orders.PENDING_PAYMENT if card else orders.RECEIVED,
             "payment_status": "unpaid" if card else "pay_at_counter",
             "payment_method": method,
@@ -235,6 +254,8 @@ class CheckoutService:
             "orderNumber": order_number(order.id),
             "total": str(order.total),
         }
+        if guest_token:
+            result["guestToken"] = guest_token
         if card:
             assert self._payments is not None
             result["clientSecret"] = self._payments.start_card_payment(order).client_secret

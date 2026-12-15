@@ -375,8 +375,8 @@ const coreHandlers = [
 
   // ---- checkout & orders ----
   http.post(route('/checkout'), async ({ request }) => {
+    // No session = a guest order: it needs only contact details, payment and (delivery) an address.
     const user = currentUser()
-    if (!user) return fail('Not authenticated', 'UNAUTHENTICATED', 401)
 
     const body = (await request.json()) as CheckoutRequest
     if (!storeInfo().isOpen) return fail('The store is closed.', 'STORE_CLOSED', 409)
@@ -401,7 +401,7 @@ const coreHandlers = [
         body.items,
         body.fulfillmentType,
         body.promoCode,
-        orders.some((o) => o.userId === user.id),
+        user ? orders.some((o) => o.userId === user.id) : false,
       )
       if (body.promoCode && !quote.promo?.valid) {
         return fail('Promo code is not valid.', quote.promo?.reason ?? 'PROMO_NOT_FOUND', 422)
@@ -409,7 +409,8 @@ const coreHandlers = [
 
       const order: MockOrder = {
         id: Math.max(0, ...orders.map((o) => o.id)) + 1,
-        userId: user.id,
+        userId: user ? user.id : 0,
+        guestToken: user ? undefined : `guest-${Math.random().toString(36).slice(2)}${Date.now()}`,
         createdAt: Date.now(),
         status: 'received',
         cancelledAt: null,
@@ -438,6 +439,7 @@ const coreHandlers = [
           orderId: order.id,
           orderNumber: `FS-${1000 + order.id}`,
           total: quote.total,
+          ...(order.guestToken ? { guestToken: order.guestToken } : {}),
           ...(body.paymentMethod === 'card' ? { clientSecret: `mock_secret_${order.id}` } : {}),
         },
         201,
@@ -450,10 +452,11 @@ const coreHandlers = [
   // Stand-in for Stripe + its webhook in demo mode. 4000 0000 0000 9995 is Stripe's "declined" test card.
   http.post(route('/_mock/payments/:id/confirm'), async ({ params, request }) => {
     const user = currentUser()
-    if (!user) return fail('Not authenticated', 'UNAUTHENTICATED', 401)
     const orders = db.orders()
     const order = orders.find((o) => o.id === Number(params.id))
-    if (!order || order.userId !== user.id) return fail('Order not found.', 'RECORD_NOT_FOUND', 404)
+    if (!order || !ownsOrder(order, user, request)) {
+      return fail('Order not found.', 'RECORD_NOT_FOUND', 404)
+    }
 
     const { cardNumber } = (await request.json()) as { cardNumber: string }
     if (String(cardNumber).replace(/\s/g, '') === '4000000000009995') {
@@ -498,26 +501,30 @@ const coreHandlers = [
 
   http.get(route('/orders/:id'), ({ params, request }) => {
     const user = currentUser()
-    if (!user) return fail('Not authenticated', 'UNAUTHENTICATED', 401)
     const order = db.orders().find((o) => o.id === Number(params.id))
+    const token = request.headers.get('X-Order-Token')
+    // Like the API: a token opens only the guest order it belongs to; without one, sign in.
+    if (!user && !token) return fail('Not authenticated', 'UNAUTHENTICATED', 401)
     if (!order) return fail('Order not found.', 'RECORD_NOT_FOUND', 404)
-    if (order.userId !== user.id && user.role === 'customer') {
-      return fail('Forbidden', 'FORBIDDEN', 403)
+    if (!ownsOrder(order, user, request) && (!user || user.role === 'customer')) {
+      return fail('Order not found.', 'RECORD_NOT_FOUND', 404)
     }
     return ok(toDetail(order, langOf(new URL(request.url))))
   }),
 
-  http.post(route('/orders/:id/cancel'), ({ params }) => {
+  http.post(route('/orders/:id/cancel'), ({ params, request }) => {
     const user = currentUser()
-    if (!user) return fail('Not authenticated', 'UNAUTHENTICATED', 401)
+    if (!user && !request.headers.get('X-Order-Token')) {
+      return fail('Not authenticated', 'UNAUTHENTICATED', 401)
+    }
     const orders = db.orders()
     const order = orders.find((o) => o.id === Number(params.id))
     if (!order) return fail('Order not found.', 'RECORD_NOT_FOUND', 404)
-    if (order.userId !== user.id && user.role === 'customer') {
+    if (!ownsOrder(order, user, request) && (!user || user.role === 'customer')) {
       return fail('Forbidden', 'FORBIDDEN', 403)
     }
     try {
-      applyTransition(order, 'cancelled', user.role)
+      applyTransition(order, 'cancelled', user?.role ?? 'customer')
     } catch (error) {
       if (error instanceof MockOrderError)
         return fail(error.message, error.errorCode, error.httpStatus)
@@ -527,6 +534,12 @@ const coreHandlers = [
     return ok({ status: 'cancelled' })
   }),
 ]
+
+/** The owner (signed in) or, for a guest order, whoever presents its secret token. */
+function ownsOrder(order: MockOrder, user: MockUser | null | undefined, request: Request): boolean {
+  if (order.guestToken) return request.headers.get('X-Order-Token') === order.guestToken
+  return !!user && order.userId === user.id
+}
 
 function publicUser(user: MockUser) {
   return {

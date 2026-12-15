@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
@@ -31,6 +31,7 @@ import { CartSummary } from '../cart/CartSummary'
 import { toLineInputs, useCartStore } from '../cart/cartStore'
 import { apiErrorMessage, describeChanges, formatHour } from '../shared/helpers'
 import { useMoney, useQuote, useStoreInfo } from '../shared/queries'
+import { saveGuestToken } from '../orders/guestOrders'
 import { PaymentStep } from './PaymentStep'
 import { markPendingOrder } from './pendingOrder'
 import { earliestSchedule, validateSchedule } from './schedule'
@@ -57,6 +58,13 @@ export function CheckoutPage() {
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState(user?.email ?? '')
   const [address, setAddress] = useState('')
+  // The page is open to guests, so it can render before the session has loaded: fill the contact
+  // fields in once the signed-in customer arrives (never over what they already typed).
+  useEffect(() => {
+    if (!user) return
+    setName((current) => current || `${user.name} ${user.lastname}`.trim())
+    setEmail((current) => current || user.email)
+  }, [user])
   const [asap, setAsap] = useState(true)
   const [scheduledFor, setScheduledFor] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -74,6 +82,8 @@ export function CheckoutPage() {
   const placeOrder = useMutation({
     mutationFn: api.checkout,
     onSuccess: (result) => {
+      // A guest has no account: the token is the only key to the order from now on.
+      if (result.guestToken) saveGuestToken(result.orderId, result.guestToken)
       if (result.clientSecret) {
         // Card: the order exists but is unpaid. Keep the cart until payment is confirmed
         // (the tracking page clears it) so abandoning payment doesn't lose the basket.

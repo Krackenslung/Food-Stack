@@ -182,7 +182,7 @@ describe('payment received (W5)', () => {
     const order = seedOrder({ paid: true, wallet: true, userId: 99 })
     renderApp(`/pay/done?order=${order.id}`)
     expect(await screen.findByRole('alert', undefined, { timeout: 8000 })).toHaveTextContent(
-      "You don't have access",
+      "We couldn't find that",
     )
     expect(screen.queryByRole('heading', { name: 'Payment received' })).toBeNull()
   }, 15000)

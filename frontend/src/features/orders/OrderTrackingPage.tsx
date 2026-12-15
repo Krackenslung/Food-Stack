@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useLanguage } from '../../app/providers/LanguageProvider'
 import {
   Badge,
@@ -24,6 +24,7 @@ import { clearPendingOrder, readPendingOrder } from '../checkout/pendingOrder'
 import { apiErrorMessage } from '../shared/helpers'
 import { useMoney, useStoreInfo } from '../shared/queries'
 import { StatusBadge } from '../shared/StatusBadge'
+import { guestOrderLink, readGuestToken, saveGuestToken } from './guestOrders'
 import { isWalletOrder } from './wallet'
 import './OrderTrackingPage.css'
 
@@ -41,6 +42,14 @@ export function OrderTrackingPage() {
   const { language } = useLanguage()
   const { id } = useParams()
   const orderId = Number(id)
+  // A guest order is opened with its secret token: from the tracking link (?t=) or, in the browser
+  // that placed it, from storage. A signed-in order needs neither.
+  const [params] = useSearchParams()
+  const linkToken = params.get('t') ?? undefined
+  const guestToken = linkToken ?? readGuestToken(orderId)
+  useEffect(() => {
+    if (linkToken) saveGuestToken(orderId, linkToken)
+  }, [linkToken, orderId])
 
   const {
     data: order,
@@ -48,8 +57,8 @@ export function OrderTrackingPage() {
     error,
     refetch,
   } = useQuery({
-    queryKey: ['order', orderId, language],
-    queryFn: () => api.order(orderId, language),
+    queryKey: ['order', orderId, language, guestToken ?? null],
+    queryFn: () => api.order(orderId, language, guestToken),
     enabled: Number.isFinite(orderId),
     // Live status: poll every 10 s while the order is still moving.
     refetchInterval: (query) => {
@@ -90,12 +99,13 @@ export function OrderTrackingPage() {
     <div className="fs-page fs-tracking">
       <Hero order={order} language={language} />
       <WalletReceived order={order} />
+      <GuestNotice orderId={order.id} token={guestToken} />
       <div className="fs-tracking__grid">
         <Details order={order} />
         <aside className="fs-tracking__side">
           <PickupCard order={order} />
           <CourierCard order={order} />
-          <CancelBlock order={order} />
+          <CancelBlock order={order} guestToken={guestToken} />
         </aside>
       </div>
     </div>
@@ -166,6 +176,24 @@ function Hero({ order, language }: { order: OrderDetail; language: 'en' | 'es' }
         </ol>
       )}
     </section>
+  )
+}
+
+/** A guest has no account to find the order in: this link is the only way back to it. */
+function GuestNotice({ orderId, token }: { orderId: number; token?: string }) {
+  const { t } = useTranslation()
+  const [copied, setCopied] = useState(false)
+  if (!token) return null
+  const copy = () => {
+    void navigator.clipboard?.writeText(guestOrderLink(orderId, token)).then(() => setCopied(true))
+  }
+  return (
+    <p className="fs-tracking__wallet" role="status">
+      <span>{t('tracking.guestNotice')}</span>
+      <button type="button" className="fs-tracking__cancel-link" onClick={copy}>
+        {copied ? t('tracking.linkCopied') : t('tracking.copyLink')}
+      </button>
+    </p>
   )
 }
 
@@ -318,13 +346,13 @@ function CourierCard({ order }: { order: OrderDetail }) {
   )
 }
 
-function CancelBlock({ order }: { order: OrderDetail }) {
+function CancelBlock({ order, guestToken }: { order: OrderDetail; guestToken?: string }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState(false)
 
   const cancel = useMutation({
-    mutationFn: () => api.cancelOrder(order.id),
+    mutationFn: () => api.cancelOrder(order.id, undefined, guestToken),
     onSuccess: () => {
       setConfirming(false)
       void queryClient.invalidateQueries({ queryKey: ['order', order.id] })

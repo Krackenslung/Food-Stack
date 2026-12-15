@@ -89,6 +89,14 @@ class SqlCatalogRepository(SqlBase):
             expires_at=r.Expires_At,
         )
 
+    def has_prior_order_for_email(self, email: str) -> bool:
+        rows = self._query(
+            "SELECT 1 FROM Orders WHERE lower(Contact_Email) = lower(?) "
+            "AND (Payment_Status = 'paid' OR Status = 'completed') LIMIT 1",
+            email,
+        )
+        return bool(rows)
+
     def has_prior_order(self, user_id: int) -> bool:
         rows = self._query(
             "SELECT 1 FROM Orders WHERE User_Id = ? "
@@ -112,12 +120,13 @@ def _record(row) -> OrderRecord:
         payment_method=row.Payment_Method,
         stripe_payment_intent_id=row.Stripe_Payment_Intent_Id,
         promo_code_id=row.Promo_Code_Id,
+        guest_token=row.Guest_Token,
     )
 
 
 ORDER_COLUMNS = (
     "Id, User_Id, Total, Currency, Status, Payment_Status, Payment_Method, "
-    "Stripe_Payment_Intent_Id, Promo_Code_Id"
+    "Stripe_Payment_Intent_Id, Promo_Code_Id, Guest_Token"
 )
 
 
@@ -144,8 +153,8 @@ class SqlOrderRepository(SqlBase):
                 "INSERT INTO Orders (User_Id, Total, Status, Payment_Status, Payment_Method, "
                 "Fulfillment_Type, Contact_Name, Contact_Phone, Contact_Email, Delivery_Address, "
                 "Scheduled_For, Currency, Subtotal, Discount, Service_Fee, Delivery_Fee, Tax, "
-                "Promo_Code_Id) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING Id",
+                "Promo_Code_Id, Guest_Token) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING Id",
                 draft["user_id"],
                 quote.total,
                 draft["status"],
@@ -164,6 +173,7 @@ class SqlOrderRepository(SqlBase):
                 quote.delivery_fee,
                 quote.tax,
                 draft["promo_code_id"],
+                draft.get("guest_token"),
             ).fetchone()[0]
 
             for item in draft["items"]:

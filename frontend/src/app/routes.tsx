@@ -54,11 +54,11 @@ export const routes: RouteObject[] = [
       {
         // Admins can open the customer screens too (the API still decides what they may do).
         element: <RequireRole roles={['customer', 'admin']} />,
-        children: [
-          { path: '/orders/:id', element: <OrderTrackingPage /> },
-          { path: '/account/orders', element: <MyOrdersPage /> },
-        ],
+        children: [{ path: '/account/orders', element: <MyOrdersPage /> }],
       },
+      // Order tracking is open: a guest order is read with its secret token, a signed-in order
+      // with the session (the API decides which).
+      { path: '/orders/:id', element: <OrderTrackingPage /> },
       // Visual QA page for the design system, development builds only.
       ...(import.meta.env.DEV
         ? [{ path: '/_design-system', element: <DesignSystemPreview /> }]
@@ -68,13 +68,12 @@ export const routes: RouteObject[] = [
   // Full-screen flows with their own chrome.
   { path: '/login', element: <LoginPage /> },
   { path: '/signup', element: <SignupPage /> },
+  // Checkout is open to guests: only payment and, for delivery, an address are needed.
+  { path: '/checkout', element: <CheckoutPage /> },
   {
     element: <RequireRole roles={['customer', 'admin']} />,
     // W5 payment received: standalone page, same guard and order endpoint as order tracking.
-    children: [
-      { path: '/checkout', element: <CheckoutPage /> },
-      { path: '/pay/done', element: <PaymentDonePage /> },
-    ],
+    children: [{ path: '/pay/done', element: <PaymentDonePage /> }],
   },
   {
     // S1: full-screen kitchen display (TV), no sidebar.

@@ -29,6 +29,8 @@ type RequestOptions = {
   /** Multipart upload; the browser sets the boundary, so no Content-Type here. */
   form?: FormData
   signal?: AbortSignal
+  /** Extra request headers (for example `X-Order-Token` for a guest order). */
+  headers?: Record<string, string>
 }
 
 function safeStorage(): Storage | null {
@@ -89,7 +91,7 @@ function isEnvelope(payload: unknown): payload is Envelope<unknown> {
 
 export async function request<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, form, signal } = options
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (method !== 'GET') {
     const csrf = readCsrfToken()

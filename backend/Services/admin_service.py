@@ -4,6 +4,7 @@ Rules (state machine, validation) live here; SQL lives in ``Infrastructure/sql_a
 order writes in the order repository. Controllers only parse input and shape the envelope.
 """
 
+import hmac
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -89,11 +90,29 @@ class AdminService:
             status or None, max(1, page), min(max(1, page_size), 100), lang
         )
 
-    def order_detail(self, order_id: int, lang: str, viewer_id: int, viewer_role: str) -> dict:
+    def order_detail(
+        self,
+        order_id: int,
+        lang: str,
+        viewer_id: int | None,
+        viewer_role: str | None,
+        guest_token: str | None = None,
+    ) -> dict:
+        """One order. A customer sees only their own; a guest sees only the order whose secret
+        token they present (``viewer_role`` None). Anyone else gets the same 404 as a missing id."""
         detail = self._admin.order_detail(order_id, lang)
         if detail is None:
             raise RecordNotFoundException(f"Order {order_id} not found.")
-        if viewer_role == "customer" and detail["userId"] != viewer_id:
+        stored_token = detail.pop("guestToken", None)
+        if guest_token is not None:
+            if not stored_token or not hmac.compare_digest(
+                stored_token.encode(), guest_token.encode()
+            ):
+                raise RecordNotFoundException(f"Order {order_id} not found.")
+        elif viewer_role == "customer":
+            if viewer_id is None or detail["userId"] != viewer_id:
+                raise RecordNotFoundException(f"Order {order_id} not found.")
+        elif viewer_role is None:  # neither signed in nor holding a token
             raise RecordNotFoundException(f"Order {order_id} not found.")
         del detail["userId"]
         if detail["status"] in ("received", "preparing"):

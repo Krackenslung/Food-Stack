@@ -204,7 +204,6 @@
     "deliveryAsap": "Delivery · ASAP",
     "estimatedReady": "Estimated ready at {{time}}",
     "goToCheckout": "Go to checkout",
-    "loginToCheckout": "Log in to check out",
     "freeCancel": "Free cancellation until the kitchen accepts",
     "completeMeal": "Complete your meal",
     "completeMealHint": "Popular add-ons for your order",
@@ -358,7 +357,10 @@
     "confirmCancel": "Yes, cancel",
     "orderAgain": "Order something else",
     "walletReceived": "Payment received: {{amount}} paid with {{method}}.",
-    "viewReceipt": "View receipt"
+    "viewReceipt": "View receipt",
+    "guestNotice": "You ordered as a guest. Keep this link: it is the only way to find this order without an account.",
+    "copyLink": "Copy order link",
+    "linkCopied": "Link copied"
   },
   "orders": {
     "status": {

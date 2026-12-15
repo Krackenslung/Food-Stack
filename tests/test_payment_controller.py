@@ -94,8 +94,15 @@ def test_quote_validation_errors_use_422_with_an_error_code(wired):
     assert response.get_json()["errorCode"] == "CART_EMPTY"
 
 
-def test_checkout_requires_a_logged_in_customer(wired, auth_header):
-    assert wired.post("/api/checkout", json=checkout_body()).status_code == 401
+def test_checkout_is_open_to_guests_but_not_to_other_roles(wired, auth_header):
+    # No session: a guest order (its secret token comes back). A broken token is no session either.
+    guest = wired.post("/api/checkout", json=checkout_body())
+    assert guest.status_code == 201 and guest.get_json()["data"]["guestToken"]
+    stale = wired.post(
+        "/api/checkout", json=checkout_body(), headers={"Authorization": "Bearer not-a-token"}
+    )
+    assert stale.status_code == 201
+    # A real session must be a customer, as before.
     assert (
         wired.post(
             "/api/checkout", json=checkout_body(), headers=auth_header(2, "staff")

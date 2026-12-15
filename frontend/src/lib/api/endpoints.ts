@@ -75,10 +75,17 @@ export const api = {
     return request<Paged<OrderSummary>>(`/me/orders?${query}`)
   },
 
-  order: (id: number, lang: Language) => request<OrderDetail>(`/orders/${id}?lang=${lang}`),
+  order: (id: number, lang: Language, guestToken?: string) =>
+    request<OrderDetail>(`/orders/${id}?lang=${lang}`, {
+      headers: guestToken ? { 'X-Order-Token': guestToken } : undefined,
+    }),
 
-  cancelOrder: (id: number, reason?: string) =>
-    request<{ status: OrderStatus }>(`/orders/${id}/cancel`, { method: 'POST', body: { reason } }),
+  cancelOrder: (id: number, reason?: string, guestToken?: string) =>
+    request<{ status: OrderStatus }>(`/orders/${id}/cancel`, {
+      method: 'POST',
+      body: { reason },
+      headers: guestToken ? { 'X-Order-Token': guestToken } : undefined,
+    }),
 
   login: (body: AuthRequest) => request<unknown>('/auth/login', { method: 'POST', body }),
 

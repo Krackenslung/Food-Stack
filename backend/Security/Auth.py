@@ -107,6 +107,18 @@ def is_staff_request():
     return str(getattr(request, "user_role", "") or "").lower() in STAFF_ROLES
 
 
+def has_session() -> bool:
+    """True when the request carries a valid session token (cookie or Bearer)."""
+    return get_optional_user_id() is not None
+
+
+def guest_order_token() -> str | None:
+    """Secret of a guest order: ``X-Order-Token`` header, or ``?token=`` in the tracking link."""
+    token = request.headers.get("X-Order-Token") or request.args.get("token") or ""
+    token = token.strip()
+    return token if 0 < len(token) <= 128 else None
+
+
 def get_optional_user_id():
     """User id from a valid token, or None. Never rejects the request (public endpoints)."""
     token = _read_auth_token()
