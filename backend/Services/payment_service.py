@@ -162,6 +162,11 @@ class PaymentService:
             if not owned:
                 raise AppError("Forbidden", error_code="FORBIDDEN", http_status=403)
         orders.validate_transition(order.status, orders.CANCELLED, actor_role)
+        if order.payment_method == "codi" and order.payment_status == "paid":
+            # CoDi has no automatic refund: open the refund task first, then cancel.
+            raise ConflictError(
+                "Refund this CoDi payment first.", error_code="CODI_PAID_REFUND_FIRST"
+            )
 
         refunded = None
         if order.payment_method == "card" and order.payment_status == "paid":

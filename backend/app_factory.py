@@ -45,6 +45,7 @@ def register_blueprints(app, config=None):
     from backend.Controllers.business_controller import business_bp
     from backend.Controllers.payment_controller import payment_bp
     from backend.Controllers.pey_controller import pey_bp
+    from backend.Controllers.pos_controller import pos_bp
     from backend.Controllers.public_controller import public_bp
 
     for blueprint in (
@@ -54,6 +55,7 @@ def register_blueprints(app, config=None):
         admin_bp,
         business_bp,
         pey_bp,
+        pos_bp,
     ):
         app.register_blueprint(blueprint, url_prefix="/api")
 

@@ -19,6 +19,7 @@ from backend.Services.ports import (
     PaymentGateway,
     UserRepository,
 )
+from backend.Services.pos_service import PosService
 from backend.Services.promo_admin_service import PromoAdminService
 from backend.Services.public_service import PublicService
 
@@ -42,6 +43,7 @@ class Services:
     delivery: DeliveryService | None = None  # only with DELIVERY_DISPATCH_ENABLED=1
     devices: DeviceService | None = None  # kiosk and menu-board sessions (F-00)
     pey: PeyPaymentService | None = None  # only with PEY_ENABLED=1 (F-08)
+    pos: PosService | None = None  # cashier: shifts and cash (F-01)
 
 
 def _wire_core(
@@ -87,6 +89,7 @@ def build_sql_services(config: Config) -> Services:
     from backend.Infrastructure.blob_storage import BlobStorage
     from backend.Infrastructure.sql_business import SqlBusinessRepository
     from backend.Infrastructure.sql_devices import SqlDeviceRepository
+    from backend.Infrastructure.sql_pos import SqlPosRepository
     from backend.Infrastructure.sql_promos import SqlPromoRepository
     from backend.Infrastructure.sql_public import SqlPublicRepository
     from backend.Infrastructure.sql_repositories import (
@@ -109,6 +112,7 @@ def build_sql_services(config: Config) -> Services:
         auth=auth,
         devices=devices,
         pey=_build_pey(config),
+        pos=PosService(SqlPosRepository()),
         delivery=_build_delivery(config),
         admin=AdminService(public_repo, orders, cancellations, BlobStorage.from_env()),
         business=BusinessService(SqlBusinessRepository(), config),

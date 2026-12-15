@@ -230,7 +230,7 @@ TRANSITIONS = {
 # Legacy rows/controllers still write "pending"; it means "received" in the new flow.
 LEGACY_STATUS_ALIASES = {"pending": RECEIVED}
 
-STAFF_ROLES = ("staff", "admin")
+STAFF_ROLES = ("staff", "admin", "cashier")  # a cashier may cancel an unpaid order (F-01)
 
 
 def normalize_status(status):

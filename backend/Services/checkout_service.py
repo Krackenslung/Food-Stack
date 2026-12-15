@@ -283,6 +283,11 @@ class CheckoutService:
 
         priced = self._price(body, user_id, strict_promo=True, contact_email=contact["email"])
         quote = priced["quote"]
+        shown = body.get("expectedTotal")
+        if shown is not None and str(shown) != str(quote.total):
+            # The screen showed another amount (a price or a promo changed meanwhile): nothing is
+            # charged until the person sees the new total.
+            raise ConflictError("The total changed.", error_code="QUOTE_CHANGED")
         promo = priced["promo_record"]
         guest_token = secrets.token_urlsafe(32) if user_id is None else None
 
