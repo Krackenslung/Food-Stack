@@ -327,3 +327,15 @@ def test_nonadvancing_qr_cursor_preserves_event_for_reconciliation(pey):
         service.handle_event("retryable", _qr_event())
     assert gateway.get_qr_transactions.call_count == 2
     assert not repo.events
+
+
+def test_a_failed_phone_request_logs_the_provider_code_and_status_only(pey, caplog):
+    service, gateway, _repo = pey
+    gateway.create_phone_request.side_effect = PeyError("PEY_REQUEST_FAILED", 422, uncertain=True)
+    with caplog.at_level("WARNING", logger="backend.Services.pey_payment_service"):
+        with pytest.raises(PeyError, match="PEY_REQUEST_FAILED"):
+            service.start(7, ChargeKind.PN, phone="6645550148")
+    text = caplog.text
+    assert "code=PEY_REQUEST_FAILED" in text
+    assert "status=422" in text
+    assert "6645550148" not in text

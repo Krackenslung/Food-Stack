@@ -59,6 +59,16 @@ describe('pey · CoDi in checkout (phone)', () => {
     expect(db.orders().at(-1)?.paidAt).toBeNull()
   })
 
+  it('promises the demo amount, not the order total, when the store charges a fixed amount', async () => {
+    window.localStorage.setItem('foodstack-mock-pey-demo', '0.01')
+    await reachPhoneStep()
+    expect(await screen.findByText('Pay from your bank app')).toBeInTheDocument()
+    expect(
+      screen.getByText(/We'll send a charge for \$0\.01 MXN to your phone/),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Send charge for $0.01 MXN' })).toBeInTheDocument()
+  })
+
   it('shows "Payment received" once paid and goes to tracking', async () => {
     window.localStorage.setItem('foodstack-mock-pey', 'fast')
     const user = await reachPhoneStep()

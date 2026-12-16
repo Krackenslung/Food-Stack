@@ -71,6 +71,15 @@ function paymentsEnabled(): boolean {
   }
 }
 
+/** Hackathon demo: localStorage['foodstack-mock-pey-demo'] = '0.01' mimics PEY_DEMO_AMOUNT. */
+function peyDemoAmount(): string | null {
+  try {
+    return window.localStorage.getItem('foodstack-mock-pey-demo')
+  } catch {
+    return null
+  }
+}
+
 /** pey · CoDi in the demo. localStorage['foodstack-mock-codi'] = '0' turns it off. */
 function codiEnabled(): boolean {
   try {
@@ -115,6 +124,7 @@ function storeInfo(): StoreInfo {
     isOpen,
     paymentsEnabled: paymentsEnabled(),
     codiEnabled: codiEnabled(),
+    ...(peyDemoAmount() ? { peyDemoAmount: peyDemoAmount() } : {}),
     opensAt: `${OPENS}:00`,
     closesAt: `${CLOSES}:00`,
     waitMinutes: 15,

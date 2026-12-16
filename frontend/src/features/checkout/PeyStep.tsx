@@ -7,7 +7,7 @@ import { pey, svgDataUrl } from '../../lib/api/pey'
 import type { PeyKind, PeyStatus } from '../../lib/api/pey'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { apiErrorMessage } from '../shared/helpers'
-import { useStoreInfo } from '../shared/queries'
+import { useMoney, useStoreInfo } from '../shared/queries'
 import './PeyStep.css'
 
 type PeyStepProps = {
@@ -59,6 +59,11 @@ function formatLeft(seconds: number): string {
 export function PeyStep(props: PeyStepProps) {
   const { t } = useTranslation()
   const { orderId, guestToken } = props
+  const { data: store } = useStoreInfo()
+  const money = useMoney()
+  // Hackathon demo: the server charges exactly PEY_DEMO_AMOUNT, so the texts that promise a
+  // charge show that amount instead of the order total.
+  const charged = store?.peyDemoAmount ? money(store.peyDemoAmount) : props.total
   // >= 768 px without a touch screen: the customer can scan the QR with their phone.
   const showQr = useMediaQuery('(min-width: 768px) and (pointer: fine)')
   const [phone, setPhone] = useState(digitsOf(props.defaultPhone))
@@ -176,7 +181,7 @@ export function PeyStep(props: PeyStepProps) {
         <h2 id="pey-title" className="fs-pey__title">
           {t('pey.phoneTitle')}
         </h2>
-        <p className="fs-pey__lede">{t('pey.phoneLede', { total: props.total })}</p>
+        <p className="fs-pey__lede">{t('pey.phoneLede', { total: charged })}</p>
         <Input
           label={t('pey.phoneLabel')}
           icon={Phone}
@@ -192,7 +197,7 @@ export function PeyStep(props: PeyStepProps) {
         {start.isError && <ErrorBanner message={apiErrorMessage(start.error, t)} />}
         <div className="fs-pey__actions">
           <Button type="submit" size="L" disabled={start.isPending}>
-            {start.isPending ? t('pey.sending') : t('pey.send', { total: props.total })}
+            {start.isPending ? t('pey.sending') : t('pey.send', { total: charged })}
           </Button>
           <Button type="button" variant="secondary" size="L" onClick={props.onOtherWay}>
             {t('pey.otherWay')}

@@ -1,5 +1,6 @@
 """CoDi charge and reconciliation logic. FoodStack order mutation is a SQL integration step."""
 
+import logging
 import re
 import secrets
 import time
@@ -24,6 +25,8 @@ from backend.Services.pey_ports import (
     identifier,
     money,
 )
+
+_log = logging.getLogger(__name__)
 
 QR_EXPIRATION = 600
 CHECK_EVERY = 10  # seconds between provider checks of one attempt
@@ -163,6 +166,15 @@ class PeyPaymentService:
                     raise ValueError("Missing return URLs.")
                 charge = self._gateway.create_link(amount, attempt.id, success_url, back_url)
         except PeyError as error:
+            # Only the sanitized code, the provider's HTTP status and the kind: never the phone,
+            # a key, a header or the response body.
+            _log.warning(
+                "pey charge not created: kind=%s code=%s status=%s uncertain=%s",
+                kind,
+                error.code,
+                error.status,
+                error.uncertain,
+            )
             state = AttemptState.UNCERTAIN if error.uncertain else AttemptState.FAILED
             self._repo.finish_creation(replace(attempt, state=state))
             raise
