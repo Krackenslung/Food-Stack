@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { productIngredientId } from './catalog'
 import { MockValidationError, fromCents, quoteCart, toCents } from './pricing'
 
-// Product 1 = Overkill Double Burger ($12.99); ingredient slot 1 = Aged cheddar (default 1, $1.00).
+// Product 1 = Double Burger ($12.99); ingredient slot 1 = Aged cheddar (default 1, $1.00).
 const cheddar = productIngredientId(1, 1)
 const bacon = productIngredientId(1, 2)
 const onions = productIngredientId(1, 3)

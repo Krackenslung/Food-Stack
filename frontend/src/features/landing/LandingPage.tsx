@@ -1,7 +1,18 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Badge, Button, Chip, Flame, ProductCard, Skeleton } from '../../design-system'
+import {
+  ArrowRight,
+  Badge,
+  Button,
+  Chip,
+  Clock,
+  Flame,
+  Grid,
+  ProductCard,
+  Skeleton,
+  Sliders,
+} from '../../design-system'
 import { StoreFacts } from '../../app/components/StoreFacts'
 import { CustomerFooter } from '../../app/layouts/CustomerFooter'
 import { useAddToCart } from '../cart/useAddToCart'
@@ -18,6 +29,10 @@ export function LandingPage() {
 
   const featured = menu?.flatMap((section) => section.products).filter((p) => p.isFeatured) ?? []
   const hero = featured[0]
+  // "New on the menu" (phones): the most recently added products.
+  const newest = (menu?.flatMap((section) => section.products) ?? [])
+    .sort((a, b) => b.id - a.id)
+    .slice(0, 4)
   const popular = (
     category === 'all'
       ? featured
@@ -45,11 +60,19 @@ export function LandingPage() {
             <Button size="L" icon={ArrowRight} onClick={() => navigate('/menu')}>
               {t('landing.orderNow')}
             </Button>
+            <Button
+              variant="secondary"
+              size="L"
+              className="fs-landing__phone-only"
+              onClick={() => navigate('/menu')}
+            >
+              {t('landing.seeMenu')}
+            </Button>
           </div>
         </div>
         <div className="fs-landing__visual" aria-hidden="true">
           <span className="fs-landing__blob" />
-          <img src={hero?.image ?? '/menu/overkill-double.jpg'} alt="" />
+          <img src={hero?.image ?? '/menu/double-burger.webp'} alt="" />
           {hero && (
             <div className="fs-landing__float">
               <Flame size={20} />
@@ -67,7 +90,8 @@ export function LandingPage() {
           <div>
             <p className="t-overline">{t('landing.explore')}</p>
             <h2 id="shop-by-category" className="t-h2">
-              {t('landing.shopByCategory')}
+              <span className="fs-landing__desktop-only">{t('landing.shopByCategory')}</span>
+              <span className="fs-landing__phone-only">{t('landing.craving')}</span>
             </h2>
           </div>
           <Button variant="ghost" icon={ArrowRight} onClick={() => navigate('/menu')}>
@@ -92,6 +116,48 @@ export function LandingPage() {
                   <Skeleton style={{ height: 80, borderRadius: 16 }} />
                 </li>
               ))}
+        </ul>
+      </section>
+
+      <section className="fs-landing__fresh fs-landing__phone-only" aria-labelledby="fresh-title">
+        <h2 id="fresh-title" className="t-h2">
+          {t('landing.newOnMenu')}
+        </h2>
+        <ul>
+          {newest.map((product) => (
+            <li key={product.id}>
+              <Link to={`/menu/${product.id}`}>
+                <img src={product.image} alt="" />
+                <strong>{product.name}</strong>
+                <span>{money(product.price)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="fs-landing__how fs-landing__phone-only" aria-labelledby="how-title">
+        <h2 id="how-title" className="t-h2">
+          {t('landing.how')}
+        </h2>
+        <ul>
+          {(
+            [
+              [Grid, 'how1'],
+              [Sliders, 'how2'],
+              [Clock, 'how3'],
+            ] as const
+          ).map(([Icon, key]) => (
+            <li key={key}>
+              <span aria-hidden="true">
+                <Icon size={20} />
+              </span>
+              <span>
+                <strong>{t(`landing.${key}`)}</strong>
+                <span>{t(`landing.${key}Body`)}</span>
+              </span>
+            </li>
+          ))}
         </ul>
       </section>
 
@@ -158,8 +224,8 @@ export function LandingPage() {
           </Button>
         </div>
         <div className="fs-landing__promo-photos" aria-hidden="true">
-          <img src="/menu/bbq-bacon.jpg" alt="" />
-          <img src="/menu/burrito-stack.jpg" alt="" />
+          <img src="/menu/bbq-bacon-burger.webp" alt="" />
+          <img src="/menu/burrito-stack.webp" alt="" />
         </div>
       </section>
 

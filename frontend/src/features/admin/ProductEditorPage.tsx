@@ -610,7 +610,7 @@ function Editor({ product }: { product: AdminProduct | null }) {
               description={shown.description}
               price={prices ? money(draft.price) : money(0)}
               meta={`${draft.prepTimeMin}–${draft.prepTimeMax} min${draft.calories ? ` · ${draft.calories} kcal` : ''}`}
-              image={image || '/menu/overkill-double.jpg'}
+              image={image || '/menu/double-burger.webp'}
               addLabel={t('common.addToCart')}
               disabled
             />

@@ -7,7 +7,7 @@
  */
 
 export type FulfillmentType = 'pickup' | 'delivery' | 'dine_in'
-export type PaymentMethod = 'card' | 'counter'
+export type PaymentMethod = 'card' | 'counter' | 'codi'
 
 export type OrderStatus =
   'pending_payment' | 'received' | 'preparing' | 'ready' | 'completed' | 'cancelled'
@@ -58,12 +58,12 @@ export type StoreInfo = {
   isOpen: boolean
   /** (proposed) true when the backend has Stripe keys configured. */
   paymentsEnabled: boolean
+  /** pey · CoDi is on (the server has it enabled and the currency is MXN). */
+  codiEnabled?: boolean
   /** "HH:MM" local time; used for "Closed · opens at 11:00" and "Open until 11:00 PM". */
   opensAt: string
   closesAt: string
   waitMinutes: number
-  /** true when pey CoDi payments are enabled on the server. */
-  codiEnabled?: boolean
 }
 
 export type CartLineInput = {

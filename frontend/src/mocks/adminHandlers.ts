@@ -605,7 +605,7 @@ export const adminHandlers = [
       calories: 0,
       prepTimeMin: 0,
       prepTimeMax: 0,
-      image: '/menu/overkill-double.jpg',
+      image: '/menu/double-burger.webp',
       featured: false,
       name: { en: '', es: '' },
       description: { en: '', es: '' },

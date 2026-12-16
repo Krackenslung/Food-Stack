@@ -138,3 +138,21 @@
     display: inline-flex;
   }
 }
+
+/* Phones: site header, then the form from the top with a 16px gutter (Figma W8, W9). */
+@media (width <= 767px) {
+  .fs-auth {
+    padding: 0;
+  }
+
+  .fs-auth__topbar {
+    display: none;
+  }
+
+  .fs-auth__form {
+    flex: none;
+    justify-content: flex-start;
+    padding: var(--space-24) var(--space-16)
+      calc(var(--space-48) + env(safe-area-inset-bottom, 0px));
+  }
+}

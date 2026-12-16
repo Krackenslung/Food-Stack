@@ -23,6 +23,7 @@ import {
   Phone,
   RadioCard,
   Shield,
+  Smartphone,
   Truck,
   User,
 } from '../../design-system'
@@ -38,7 +39,10 @@ import { useGuestTable } from '../tables/tableStore'
 import { apiErrorMessage, describeChanges, formatHour } from '../shared/helpers'
 import { useMoney, useQuote, useStoreInfo } from '../shared/queries'
 import { saveGuestToken } from '../orders/guestOrders'
+import { MobileHeader } from '../../app/layouts/MobileTabLayout'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 import { PaymentStep } from './PaymentStep'
+import { PeyStep } from './PeyStep'
 import { markPendingOrder } from './pendingOrder'
 import { earliestSchedule, validateSchedule } from './schedule'
 import './CheckoutPage.css'
@@ -86,11 +90,20 @@ export function CheckoutPage() {
       formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   }, [errors])
   const [method, setMethod] = useState<PaymentMethod>('counter')
+  // Phones follow Figma W5: the site header and a plain title instead of the checkout bar and stepper.
+  const isPhone = useMediaQuery('(max-width: 767px)')
   // Set once a card order exists and is waiting for the customer to pay.
   const [awaiting, setAwaiting] = useState<{
     orderId: number
     clientSecret: string
     total: string
+  } | null>(null)
+  // Set once a pey · CoDi order exists and is waiting for the customer to approve it.
+  const [peyOrder, setPeyOrder] = useState<{
+    orderId: number
+    orderNumber: string
+    total: string
+    guestToken?: string
   } | null>(null)
 
   // Set before the cart is cleared so the empty-cart guard below doesn't hijack the redirect.
@@ -103,6 +116,17 @@ export function CheckoutPage() {
       // A guest has no account: the token is the only key to the order from now on.
       if (result.guestToken) saveGuestToken(result.orderId, result.guestToken)
       if (table) rememberTableOrder({ id: result.orderId, token: result.guestToken })
+      if (method === 'codi') {
+        // Unpaid until the bank approves: keep the cart until tracking sees `paid`.
+        markPendingOrder(result.orderId)
+        setPeyOrder({
+          orderId: result.orderId,
+          orderNumber: result.orderNumber,
+          total: result.total,
+          guestToken: result.guestToken,
+        })
+        return
+      }
       if (result.clientSecret) {
         // Card: the order exists but is unpaid. Keep the cart until payment is confirmed
         // (the tracking page clears it) so abandoning payment doesn't lose the basket.
@@ -125,6 +149,8 @@ export function CheckoutPage() {
 
   const closed = store ? !store.isOpen : false
   const cardAvailable = store?.paymentsEnabled === true
+  const codiAvailable = store?.codiEnabled === true
+  const busy = awaiting !== null || peyOrder !== null
 
   function validate(): FieldErrors {
     const next: FieldErrors = {}
@@ -167,36 +193,45 @@ export function CheckoutPage() {
 
   return (
     <div className="fs-checkout">
-      <header className="fs-checkout__bar">
-        <Link to="/cart" className="fs-checkout__back">
-          <ChevronLeft size={18} aria-hidden="true" />
-          {t('checkout.back')}
-        </Link>
-        <Link to="/" aria-label="FoodStack" className="fs-checkout__logo">
-          <Logo />
-        </Link>
-        <span className="fs-checkout__secure">
-          <Lock size={16} aria-hidden="true" />
-          {t('checkout.secure')}
-        </span>
-      </header>
+      {isPhone ? (
+        <>
+          <MobileHeader />
+          <h1 className="t-h1 fs-checkout__title">{t('pages.checkout')}</h1>
+        </>
+      ) : (
+        <>
+          <header className="fs-checkout__bar">
+            <Link to="/cart" className="fs-checkout__back">
+              <ChevronLeft size={18} aria-hidden="true" />
+              {t('checkout.back')}
+            </Link>
+            <Link to="/" aria-label="FoodStack" className="fs-checkout__logo">
+              <Logo />
+            </Link>
+            <span className="fs-checkout__secure">
+              <Lock size={16} aria-hidden="true" />
+              {t('checkout.secure')}
+            </span>
+          </header>
 
-      <ol className="fs-checkout__steps" aria-label={t('checkout.steps')}>
-        <li className="fs-checkout__step fs-checkout__step--done">
-          <span>
-            <Check size={16} aria-hidden="true" />
-          </span>
-          {t('checkout.stepCart')}
-        </li>
-        <li className="fs-checkout__step fs-checkout__step--current" aria-current="step">
-          <span>2</span>
-          {t('checkout.stepDetails')}
-        </li>
-        <li className="fs-checkout__step">
-          <span>3</span>
-          {t('checkout.stepConfirm')}
-        </li>
-      </ol>
+          <ol className="fs-checkout__steps" aria-label={t('checkout.steps')}>
+            <li className="fs-checkout__step fs-checkout__step--done">
+              <span>
+                <Check size={16} aria-hidden="true" />
+              </span>
+              {t('checkout.stepCart')}
+            </li>
+            <li className="fs-checkout__step fs-checkout__step--current" aria-current="step">
+              <span>2</span>
+              {t('checkout.stepDetails')}
+            </li>
+            <li className="fs-checkout__step">
+              <span>3</span>
+              {t('checkout.stepConfirm')}
+            </li>
+          </ol>
+        </>
+      )}
 
       <div className="fs-checkout__layout">
         <div className="fs-checkout__forms">
@@ -211,14 +246,33 @@ export function CheckoutPage() {
               }}
             />
           )}
-          {closed && !awaiting && store && (
+          {peyOrder && (
+            <PeyStep
+              orderId={peyOrder.orderId}
+              orderNumber={peyOrder.orderNumber}
+              total={money(peyOrder.total)}
+              guestToken={peyOrder.guestToken}
+              defaultPhone={phone}
+              onTrack={() => {
+                placed.current = true
+                navigate(`/orders/${peyOrder.orderId}`, { replace: true })
+              }}
+              onOtherWay={() => {
+                setPeyOrder(null)
+                setMethod('counter')
+              }}
+            />
+          )}
+          {closed && !busy && store && (
             <ErrorBanner
               message={t('checkout.closed', { time: formatHour(store.opensAt, language) })}
             />
           )}
-          {placeOrder.isError && <ErrorBanner message={apiErrorMessage(placeOrder.error, t)} />}
+          {placeOrder.isError && !busy && (
+            <ErrorBanner message={apiErrorMessage(placeOrder.error, t)} />
+          )}
 
-          {!awaiting && (
+          {!busy && (
             <form
               ref={formRef}
               id="checkout-form"
@@ -282,7 +336,7 @@ export function CheckoutPage() {
                     title={t('checkout.fulfillment')}
                     hint={t('checkout.fulfillmentHint')}
                   />
-                  <div className="fs-checkout__row">
+                  <div className="fs-checkout__row fs-checkout__row--stack">
                     {(['pickup', 'delivery'] as FulfillmentType[]).map((type) => (
                       <RadioCard
                         key={type}
@@ -355,7 +409,17 @@ export function CheckoutPage() {
                   title={t('checkout.payment')}
                   hint={t(cardAvailable ? 'checkout.paymentHint' : 'checkout.paymentHintCounter')}
                 />
-                <div className="fs-checkout__row">
+                <div className="fs-checkout__row fs-checkout__row--stack">
+                  {codiAvailable && (
+                    <RadioCard
+                      name="payment"
+                      checked={method === 'codi'}
+                      onChange={() => setMethod('codi')}
+                      icon={Smartphone}
+                      title={t('pey.method')}
+                      description={t('pey.methodDesc')}
+                    />
+                  )}
                   <RadioCard
                     name="payment"
                     checked={method === 'card'}
@@ -407,23 +471,27 @@ export function CheckoutPage() {
             </p>
           )}
           <CartSummary quote={quote} />
-          {!awaiting && (
-            <Button
-              type="submit"
-              form="checkout-form"
-              size="L"
-              icon={ArrowRight}
-              className="fs-checkout__cta"
-              disabled={!quote || closed || placeOrder.isPending}
-            >
-              {placeOrder.isPending
-                ? t('checkout.placing')
-                : quote
-                  ? t('checkout.placeOrder', { total: money(quote.total) })
-                  : t('common.loading')}
-            </Button>
+          {!busy && (
+            <div className="fs-checkout__bottom">
+              <Button
+                type="submit"
+                form="checkout-form"
+                size="L"
+                icon={ArrowRight}
+                className="fs-checkout__cta"
+                disabled={!quote || closed || placeOrder.isPending}
+              >
+                {placeOrder.isPending
+                  ? t('checkout.placing')
+                  : quote
+                    ? t('checkout.placeOrder', { total: money(quote.total) })
+                    : t('common.loading')}
+              </Button>
+              <p className="fs-checkout__terms">
+                {isPhone ? t('cart.freeCancel') : t('checkout.terms')}
+              </p>
+            </div>
           )}
-          <p className="fs-checkout__terms">{t('checkout.terms')}</p>
         </aside>
       </div>
     </div>

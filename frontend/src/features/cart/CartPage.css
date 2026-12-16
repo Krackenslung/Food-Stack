@@ -248,3 +248,36 @@
     min-width: 0;
   }
 }
+
+/* ---- Phones (Figma W4): lines, suggestions, promo, totals, and the button at the bottom ------- */
+
+@media (width <= 767px) {
+  .fs-cart-page {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .fs-cart-page__main,
+  .fs-cart-page__summary {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .fs-cart-page__sub,
+  .fs-cart-page__head .fs-btn,
+  .fs-cart-page__eta,
+  .fs-cart-page__summary > h2,
+  .fs-cart-page__note,
+  .fs-cart-page__suggest > p {
+    display: none;
+  }
+
+  .fs-cart-page__cta {
+    position: fixed;
+    inset: auto var(--space-16) calc(var(--space-12) + env(safe-area-inset-bottom, 0px));
+    z-index: 20;
+    width: auto;
+    box-shadow:
+      var(--shadow-lg),
+      0 0 0 var(--space-12) var(--color-surface-card);
+  }
+}
