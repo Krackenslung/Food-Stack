@@ -77,7 +77,10 @@
         "listFailed": "We couldn't load the displays.",
         "retry": "Retry",
         "close": "Close",
-        "connect": "Connect"
+        "connect": "Connect",
+        "online": "Connected",
+        "silent": "Not responding. Check that it is on and has internet.",
+        "joining": "Connecting…"
       }
     }
   },
@@ -159,7 +162,10 @@
         "listFailed": "No pudimos cargar las pantallas.",
         "retry": "Reintentar",
         "close": "Cerrar",
-        "connect": "Conectar"
+        "connect": "Conectar",
+        "online": "Conectada",
+        "silent": "No responde. Revisa que esté encendida y con internet.",
+        "joining": "Conectando…"
       }
     }
   }

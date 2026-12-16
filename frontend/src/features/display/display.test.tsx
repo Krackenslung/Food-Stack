@@ -9,6 +9,7 @@ import { resetDisplayMock } from '../../mocks/displayHandlers'
 import { server, setupMockApi } from '../../test/msw'
 import { renderApp } from '../../test/render'
 import { CardView, OrderView, PaidView, PeyView, WelcomeView } from './DisplayViews'
+import { PairDisplayDialog } from './PairDisplayDialog'
 import { TOKEN_KEY, itemCount } from './displayFeed'
 import { useDisplayPublisher } from './useDisplayPublisher'
 
@@ -141,6 +142,39 @@ describe('publisher hook', () => {
     server.use(http.put('*/api/staff/display/state', () => HttpResponse.error()))
     const { result } = renderHook(() => useDisplayPublisher(1, ORDER), { wrapper: AppProviders })
     await waitFor(() => expect(result.current).toBe('error'))
+  })
+
+  it('sends a lost state again by itself', async () => {
+    server.use(http.put('*/api/staff/display/state', () => HttpResponse.error(), { once: true }))
+    const { result } = renderHook(() => useDisplayPublisher(1, ORDER), { wrapper: AppProviders })
+    await waitFor(() => expect(result.current).toBe('error'))
+    await waitFor(() => expect(result.current).toBe('ok'), { timeout: 5000 })
+  })
+})
+
+describe('the cashier dialog', () => {
+  it('tells a display that answers from one that went silent, and disconnects it', async () => {
+    const list = (lastSeenAt: string | null) => ({
+      status: 0,
+      data: { registerId: 1, items: [{ id: 7, name: 'Display 7', lastSeenAt }] },
+    })
+    let seen: string | null = new Date().toISOString()
+    let removed = 0
+    server.use(
+      http.get('*/api/staff/display', () => HttpResponse.json(list(seen))),
+      http.delete('*/api/staff/display/7', () => {
+        removed += 1
+        return HttpResponse.json({ status: 0, data: { unpaired: true } })
+      }),
+    )
+    const { unmount } = wrap(<PairDisplayDialog registerId={1} onClose={() => undefined} />)
+    expect(await screen.findByText('Connected')).toBeInTheDocument()
+    unmount()
+    seen = new Date(Date.now() - 120_000).toISOString()
+    wrap(<PairDisplayDialog registerId={1} onClose={() => undefined} />)
+    expect(await screen.findByText(/Not responding/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Disconnect Display 7' }))
+    await waitFor(() => expect(removed).toBe(1))
   })
 })
 

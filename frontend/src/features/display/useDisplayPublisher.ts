@@ -3,6 +3,8 @@ import { displayApi } from '../../lib/api/display'
 import type { PublishedState } from '../../lib/api/display'
 
 const DEBOUNCE_MS = 250
+/** A display left on the last order would mislead the next customer, so a lost publish is resent. */
+const RETRY_MS = 3000
 const WELCOME: PublishedState = { step: 'welcome' }
 
 export type PublisherStatus = 'idle' | 'ok' | 'error'
@@ -25,16 +27,26 @@ export function useDisplayPublisher(
   useEffect(() => {
     if (!enabled) return
     if (last.current === body) return
-    const timer = setTimeout(() => {
+    let stopped = false
+    let timer = setTimeout(send, DEBOUNCE_MS)
+    function send() {
       displayApi
         .publish(JSON.parse(body) as PublishedState, registerId)
         .then(() => {
+          if (stopped) return // a newer state is on its way: this one no longer counts
           last.current = body
           setStatus('ok')
         })
-        .catch(() => setStatus('error')) // retried on the next change or re-render
-    }, DEBOUNCE_MS)
-    return () => clearTimeout(timer)
+        .catch(() => {
+          if (stopped) return
+          setStatus('error')
+          timer = setTimeout(send, RETRY_MS)
+        })
+    }
+    return () => {
+      stopped = true
+      clearTimeout(timer)
+    }
   }, [body, registerId, enabled])
 
   useEffect(

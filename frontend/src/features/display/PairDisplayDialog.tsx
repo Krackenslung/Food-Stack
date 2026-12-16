@@ -6,6 +6,11 @@ import { Button, ErrorBanner, Input, Modal } from '../../design-system'
 import { ApiError } from '../../lib/api-client'
 import { displayApi } from '../../lib/api/display'
 
+/** The server notes a display's polls every 10 s, so a longer silence means it is off or has no
+ * network. The margin also covers small clock differences. */
+const SILENT_MS = 30_000
+const LIST_REFRESH_MS = 5_000
+
 /** The cashier types the 6-digit code shown on a customer display to connect it to this register,
  * and sees (and can disconnect) the displays already connected. */
 export function PairDisplayDialog({
@@ -21,6 +26,7 @@ export function PairDisplayDialog({
   const list = useQuery({
     queryKey: ['staff-displays', registerId],
     queryFn: () => displayApi.displays(registerId),
+    refetchInterval: LIST_REFRESH_MS,
   })
   const pair = useMutation({
     mutationFn: () => displayApi.pair(code.trim(), registerId),
@@ -76,7 +82,18 @@ export function PairDisplayDialog({
             {list.data.items.length === 0 && <li>{t('display.pair.none')}</li>}
             {list.data.items.map((device) => (
               <li key={device.id}>
-                <span>{device.name}</span>
+                <span>
+                  {device.name}
+                  {!device.lastSeenAt ? (
+                    <small className="cfd-pair-dialog__state">{t('display.pair.joining')}</small>
+                  ) : list.dataUpdatedAt - Date.parse(device.lastSeenAt) < SILENT_MS ? (
+                    <small className="cfd-pair-dialog__state">{t('display.pair.online')}</small>
+                  ) : (
+                    <small className="cfd-pair-dialog__state cfd-pair-dialog__state--off">
+                      {t('display.pair.silent')}
+                    </small>
+                  )}
+                </span>
                 <Button
                   variant="ghost"
                   disabled={unpair.isPending}

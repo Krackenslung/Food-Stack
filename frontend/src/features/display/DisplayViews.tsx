@@ -8,10 +8,10 @@ import type { DisplayLine, DisplayState } from '../../lib/api/display'
 import { itemCount } from './displayFeed'
 
 const WELCOME_PHOTOS = [
-  '/menu/overkill-double.jpg',
-  '/menu/bbq-bacon.jpg',
-  '/menu/spicy-beef-burrito.jpg',
-  '/menu/lemonade.jpg',
+  '/menu/stack-burger.webp',
+  '/menu/baja-fish-burger.webp',
+  '/menu/burrito-stack.webp',
+  '/menu/lemonade.webp',
 ]
 
 function useMoney(currency?: string) {
@@ -147,10 +147,12 @@ export function OrderView({ state }: { state: DisplayState }) {
             </p>
           )}
           <hr className="cfd__rule" />
-          <p className="cfd__label">{t('display.order.total')}</p>
-          <p className="cfd__amount" data-testid="cfd-total">
-            {money(state.total)}
-          </p>
+          <div className="cfd__total">
+            <p className="cfd__label">{t('display.order.total')}</p>
+            <p className="cfd__amount" data-testid="cfd-total">
+              {money(state.total)}
+            </p>
+          </div>
           <p className="cfd__muted-on-dark">{t('display.order.check')}</p>
         </div>
       </aside>
