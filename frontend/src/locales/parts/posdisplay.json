@@ -1,0 +1,16 @@
+{
+  "en": {
+    "pos": {
+      "display": {
+        "pair": "Customer display"
+      }
+    }
+  },
+  "es": {
+    "pos": {
+      "display": {
+        "pair": "Pantalla del cliente"
+      }
+    }
+  }
+}

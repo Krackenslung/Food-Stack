@@ -1,0 +1,80 @@
+.fs-ingredients {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+.fs-ingredients__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.fs-ingredients__name strong {
+  display: block;
+  font: 600 14px/20px var(--font-sans);
+  color: var(--color-ink-900);
+}
+
+.fs-ingredients__name small {
+  display: block;
+  font: 400 12px/16px var(--font-sans);
+  color: var(--color-ink-500);
+}
+
+.fs-ingredients__unit,
+.fs-ingredients__used {
+  color: var(--color-ink-700);
+}
+
+.fs-ingredients__cost {
+  font-weight: 600;
+  color: var(--color-ink-900);
+}
+
+.fs-ingredients__filter {
+  position: relative;
+}
+
+.fs-ingredients__filterbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 42px;
+  padding-inline: var(--space-16);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-ink-900);
+  font: 600 14px/20px var(--font-sans);
+  cursor: pointer;
+}
+
+.fs-ingredients__filterbtn[data-active='true'] {
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-50);
+}
+
+.fs-ingredients__panel {
+  position: absolute;
+  top: calc(100% + var(--space-8));
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+  min-width: 200px;
+  padding: var(--space-12);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.fs-ingredients__panel > span {
+  font: 700 11px/16px var(--font-sans);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--color-ink-500);
+}

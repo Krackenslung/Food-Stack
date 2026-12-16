@@ -1,0 +1,12 @@
+dist
+node_modules
+package-lock.json
+# Legacy static pages, removed in Phase 7
+css
+js
+assets
+public
+*.html
+!index.html
+test-results
+playwright-report

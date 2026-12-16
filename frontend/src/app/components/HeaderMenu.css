@@ -1,0 +1,145 @@
+.fs-header-menu {
+  position: relative;
+}
+
+.fs-header-menu__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--color-surface-muted);
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--color-ink-900);
+  cursor: pointer;
+}
+
+.fs-header-menu__panel {
+  position: absolute;
+  top: calc(100% + var(--space-8));
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  padding: var(--space-16);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.fs-header-menu__panel[hidden] {
+  display: none;
+}
+
+.fs-header-menu__panel nav {
+  display: flex;
+  flex-direction: column;
+}
+
+.fs-header-menu__panel nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-ink-900);
+  font: 600 14px/20px var(--font-sans);
+}
+
+.fs-header-menu__panel .fs-appearance {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.fs-header-menu__panel .fs-appearance__btn {
+  min-height: 36px;
+  padding-inline: 14px;
+}
+
+/* ---- Phones: the menu fills the screen (Figma W10) ------------------------------------------- */
+
+.fs-header-menu__top {
+  display: none;
+}
+
+.fs-header-menu--full .fs-header-menu__panel {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  width: auto;
+  max-width: none;
+  gap: var(--space-24);
+  padding: 0 var(--space-16) calc(var(--space-16) + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  background: var(--color-surface-dark);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--color-on-dark);
+}
+
+.fs-header-menu--full .fs-header-menu__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+}
+
+.fs-header-menu--full .fs-header-menu__close {
+  background: var(--color-surface-dark-2);
+  color: var(--color-on-dark);
+}
+
+.fs-header-menu--full .fs-header-menu__links a {
+  gap: var(--space-16);
+  min-height: 64px;
+  color: var(--color-on-dark);
+  font: 700 22px/28px var(--font-sans);
+}
+
+.fs-header-menu--full .fs-header-menu__links a svg:first-child {
+  color: var(--color-brand-500);
+}
+
+.fs-header-menu--full .fs-header-menu__links a svg:last-child {
+  margin-left: auto;
+  color: var(--color-on-dark-muted);
+}
+
+/* Language and theme, then the account buttons, sit at the bottom. */
+.fs-header-menu--full .fs-appearance {
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.fs-header-menu--full .fs-appearance__btn {
+  min-height: 44px;
+  padding-inline: 18px;
+  font-size: 14px;
+}
+
+.fs-header-menu--full .fs-header-menu__account {
+  gap: var(--space-12);
+}
+
+.fs-header-menu--full .fs-header-menu__account a {
+  justify-content: center;
+  min-height: 52px;
+  border-radius: var(--radius-lg);
+  font: 700 16px/24px var(--font-sans);
+}
+
+.fs-header-menu--full .fs-header-menu__account a:first-child {
+  background: var(--color-brand-500);
+  color: var(--color-on-brand);
+}
+
+.fs-header-menu--full .fs-header-menu__account a:last-child {
+  background: var(--color-surface-card);
+  color: var(--color-ink-900);
+}

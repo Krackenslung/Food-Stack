@@ -1,0 +1,39 @@
+.fs-admin-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.fs-admin-shell__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fs-admin-shell__topbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-16) var(--space-32);
+  background: var(--color-surface-card);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.fs-admin-shell__content {
+  flex: 1;
+  padding: var(--space-32);
+}
+
+@media (width <= 767px) {
+  .fs-admin-shell {
+    flex-direction: column;
+  }
+
+  .fs-admin-shell__topbar {
+    justify-content: flex-start;
+    padding: var(--space-12) var(--space-16);
+  }
+
+  .fs-admin-shell__content {
+    padding: var(--space-16);
+  }
+}

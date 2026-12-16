@@ -3,3 +3,26 @@ __pycache__/
 .venv/
 .env
 .vscode/
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/
+
+# Logs
+*.log
+.pytest_cache/
+.ruff_cache/
+
+# Isolated, disposable Pey smoke artifacts
+pey-smoke*.sqlite3*
+pey-smoke*.png
+pey-smoke*.qr.txt
+
+# Cashier app (Expo)
+mobile/node_modules/
+mobile/.expo/
+mobile/android/
+mobile/ios/

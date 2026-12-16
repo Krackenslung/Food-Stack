@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>FoodStack · Hamburguesas, burritos y bebidas al momento</title>
+    <meta
+      name="description"
+      content="Pide en línea hamburguesas, burritos, acompañamientos y bebidas hechos al momento. Personaliza cada ingrediente y sigue tu pedido en vivo."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Link previews (WhatsApp, Facebook…) read these from the HTML; the image must be absolute. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FoodStack" />
+    <meta property="og:title" content="FoodStack · Comida fresca, armada a tu manera" />
+    <meta
+      property="og:description"
+      content="Hamburguesas, burritos, acompañamientos y bebidas hechos al momento."
+    />
+    <meta property="og:url" content="https://foodstack.bajatek.com/" />
+    <meta property="og:image" content="https://foodstack.bajatek.com/menu/overkill-double.jpg" />
+    <script>
+      // Apply the theme before React mounts to avoid a flash of the wrong theme.
+      // Order: localStorage['foodstack-theme'] -> prefers-color-scheme -> light.
+      ;(function () {
+        var pref = 'system'
+        try {
+          pref = localStorage.getItem('foodstack-theme') || 'system'
+        } catch (e) {}
+        var dark =
+          pref === 'dark' ||
+          (pref !== 'light' &&
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

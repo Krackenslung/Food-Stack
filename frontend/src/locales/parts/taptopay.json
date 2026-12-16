@@ -1,0 +1,96 @@
+{
+  "en": {
+    "tap": {
+      "starting": {
+        "title": "Getting ready",
+        "text": "Preparing the card reader on this phone."
+      },
+      "tap": {
+        "title": "Tap now",
+        "text": "Hold the card or phone against the back of this phone."
+      },
+      "checking": {
+        "title": "Checking the payment",
+        "text": "Hold on, we are confirming it."
+      },
+      "declined": {
+        "title": "Card declined",
+        "text": "Nothing was charged. Try another card or pay another way.",
+        "retry": "Try another card"
+      },
+      "paid": {
+        "title": "Paid",
+        "text": "The payment was confirmed.",
+        "done": "Done"
+      },
+      "unsupported": {
+        "title": "This phone cannot take taps",
+        "text": "Use the FoodStack app on an Android 13+ phone with NFC, or pay another way.",
+        "another": "Pay another way"
+      },
+      "error": {
+        "title": "Something went wrong",
+        "text": "The reader could not finish. Nothing new was charged.",
+        "retry": "Try again"
+      },
+      "chooseAnother": "Pay another way",
+      "cancel": "Cancel",
+      "option": "Tap card or phone (NFC)"
+    },
+    "errors": {
+      "TAP_TO_PAY_DISABLED": "Tap to Pay is not turned on.",
+      "CURRENCY_NOT_SUPPORTED": "Tap to Pay charges in Mexican pesos only.",
+      "ORDER_ALREADY_PAID": "This order is already paid.",
+      "TAP_READER_ERROR": "The reader could not finish. Nothing new was charged.",
+      "TAP_CANCEL_FAILED": "We could not cancel the tap payment. Check the connection and try again.",
+      "TAP_CANCELED": "The tap was closed before a card was read. Nothing was charged."
+    }
+  },
+  "es": {
+    "tap": {
+      "starting": {
+        "title": "Preparando",
+        "text": "Preparando el lector de tarjetas de este teléfono."
+      },
+      "tap": {
+        "title": "Acerca la tarjeta",
+        "text": "Acerca la tarjeta o el teléfono a la parte de atrás de este teléfono."
+      },
+      "checking": {
+        "title": "Revisando el pago",
+        "text": "Un momento, lo estamos confirmando."
+      },
+      "declined": {
+        "title": "Tarjeta rechazada",
+        "text": "No se cobró nada. Prueba con otra tarjeta o paga de otra forma.",
+        "retry": "Probar otra tarjeta"
+      },
+      "paid": {
+        "title": "Pagado",
+        "text": "Se confirmó el pago.",
+        "done": "Listo"
+      },
+      "unsupported": {
+        "title": "Este teléfono no puede cobrar con toque",
+        "text": "Usa la app de FoodStack en un teléfono Android 13+ con NFC, o paga de otra forma.",
+        "another": "Pagar de otra forma"
+      },
+      "error": {
+        "title": "Algo salió mal",
+        "text": "El lector no pudo terminar. No se cobró nada nuevo.",
+        "retry": "Intentar de nuevo"
+      },
+      "chooseAnother": "Pagar de otra forma",
+      "cancel": "Cancelar",
+      "option": "Tarjeta o teléfono con toque (NFC)"
+    },
+    "errors": {
+      "TAP_TO_PAY_DISABLED": "El cobro con toque no está activado.",
+      "CURRENCY_NOT_SUPPORTED": "El cobro con toque solo funciona en pesos mexicanos.",
+      "ORDER_ALREADY_PAID": "Este pedido ya está pagado.",
+      "TAP_READER_ERROR": "El lector no pudo terminar. No se cobró nada nuevo.",
+      "TAP_CANCEL_FAILED": "No pudimos cancelar el cobro con toque. Revisa la conexión e intenta de nuevo.",
+      "TAP_CANCELED": "Se cerró el cobro antes de leer una tarjeta. No se cobró nada."
+    }
+  }
+}

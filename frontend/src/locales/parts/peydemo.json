@@ -1,0 +1,12 @@
+{
+  "en": {
+    "pey": {
+      "demoNotice": "Demo mode: only ${{amount}} MXN is charged"
+    }
+  },
+  "es": {
+    "pey": {
+      "demoNotice": "Modo demo: solo se cobra ${{amount}} MXN"
+    }
+  }
+}

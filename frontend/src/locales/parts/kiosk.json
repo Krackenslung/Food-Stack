@@ -1,0 +1,276 @@
+{
+  "en": {
+    "kiosk": {
+      "signin": {
+        "title": "Set up this kiosk",
+        "subtitle": "Sign in once with the kiosk's own account. It stays signed in and can only take orders.",
+        "email": "Kiosk user",
+        "password": "Password",
+        "submit": "Sign in and start kiosk",
+        "hint": "To leave kiosk mode, hold the logo for 5 seconds and enter the manager PIN.",
+        "error": "That email or password is not right.",
+        "busy": "Signing in..."
+      },
+      "start": {
+        "tagline": "Order and pay here",
+        "tap": "Tap to start"
+      },
+      "where": {
+        "title": "Where will you eat?",
+        "eatHere": "Eat here",
+        "eatHereHint": "We'll call your number at the counter.",
+        "takeAway": "Take away",
+        "takeAwayHint": "Packed and ready to go."
+      },
+      "common": {
+        "switchLanguage": "Español",
+        "startOver": "Start over",
+        "back": "Back",
+        "loading": "Loading",
+        "retry": "Try again",
+        "english": "English",
+        "spanish": "Español",
+        "language": "Language"
+      },
+      "startOver": {
+        "title": "Start over?",
+        "body": "Your order will be cleared.",
+        "keep": "Keep ordering",
+        "confirm": "Yes, start over"
+      },
+      "idle": {
+        "title": "Are you still there?",
+        "body": "This order will be cleared in {{seconds}} seconds.",
+        "stay": "I'm still here"
+      },
+      "menu": {
+        "reviewOrder": "Review order",
+        "items_one": "{{count}} item",
+        "items_other": "{{count}} items",
+        "error": "We couldn't load the menu.",
+        "empty": "Nothing is available right now.",
+        "soldOut": "Sold out",
+        "add": "Add {{name}}",
+        "categories": "Menu categories",
+        "yourOrder": "Your order",
+        "emptyOrder": "Tap a product to add it."
+      },
+      "customize": {
+        "back": "Back to menu",
+        "keep": "Keep",
+        "add": "Add",
+        "included": "Included",
+        "free": "Free",
+        "each": "+{{price}} each",
+        "addToOrder": "Add to order · {{price}}",
+        "quantity": "Quantity",
+        "less": "Less {{name}}",
+        "more": "More {{name}}",
+        "error": "We couldn't load this product."
+      },
+      "review": {
+        "title": "Check your order",
+        "addMore": "Add more food",
+        "upsell": "Add something sweet or crunchy?",
+        "subtotal": "Subtotal",
+        "serviceFee": "Service fee",
+        "tax": "IVA",
+        "total": "Total",
+        "change": "Change",
+        "pay": "Pay {{total}}",
+        "empty": "Your order is empty.",
+        "less": "One less {{name}}",
+        "more": "One more {{name}}",
+        "error": "We couldn't price your order.",
+        "changed": "{{names}} sold out and was removed from your order.",
+        "changedGeneric": "Something in your order is no longer available."
+      },
+      "pay": {
+        "title": "How do you want to pay?",
+        "total": "Total {{total}}",
+        "pey": "Your bank app",
+        "peyHint": "Scan a CoDi code with any bank app. No card needed.",
+        "card": "Card",
+        "cardHint": "Tap or insert at the reader below. Phones and watches work too.",
+        "cardReady": "Reader ready",
+        "cardUnavailable": "Card payment is not available at this kiosk yet. Pay cash at the counter or with pey.",
+        "cardWaiting": "Follow the instructions on the card reader...",
+        "cardFailed": "The card was not accepted. Your order is still here.",
+        "cardRetry": "Try the card again",
+        "cash": "Cash at the counter",
+        "cashHint": "We'll hold your order until you pay the cashier.",
+        "back": "Back to order",
+        "error": "We couldn't place your order. Try again."
+      },
+      "pey": {
+        "title": "Scan to pay",
+        "instruction": "Open your bank app, choose CoDi and scan this code.",
+        "waiting": "Waiting for payment · {{time}} left",
+        "auto": "This screen changes by itself when the payment arrives.",
+        "another": "Pay another way",
+        "expired": "This code expired.",
+        "retry": "Get a new code",
+        "error": "We couldn't get a payment code."
+      },
+      "done": {
+        "number": "Your order number",
+        "paid": "Payment received. We're making it now.",
+        "counter": "Take this number to the cashier and pay there. We'll start your order once you've paid.",
+        "watch": "Watch the order screen and pick up at the counter when your number is ready.",
+        "done": "Done",
+        "resetting": "Starting over in {{seconds}} seconds",
+        "receipt": "Scan for your receipt",
+        "receiptAlt": "Receipt QR code",
+        "paper": "Or tap below for a paper copy.",
+        "print": "Print receipt"
+      },
+      "exit": {
+        "title": "Leave kiosk mode",
+        "pin": "Manager PIN",
+        "confirm": "Leave",
+        "cancel": "Cancel",
+        "wrong": "That PIN is not right.",
+        "locked": "Too many wrong PINs. Try again in 10 minutes.",
+        "off": "Leaving kiosk mode is not set up on the server.",
+        "error": "We couldn't check the PIN."
+      }
+    }
+  },
+  "es": {
+    "kiosk": {
+      "signin": {
+        "title": "Configura este kiosco",
+        "subtitle": "Inicia sesión una vez con la cuenta propia del kiosco. Se queda abierta y solo puede tomar pedidos.",
+        "email": "Usuario del kiosco",
+        "password": "Contraseña",
+        "submit": "Iniciar sesión y abrir kiosco",
+        "hint": "Para salir del modo kiosco, mantén presionado el logo 5 segundos e ingresa el PIN del gerente.",
+        "error": "El correo o la contraseña no son correctos.",
+        "busy": "Iniciando sesión..."
+      },
+      "start": {
+        "tagline": "Pide y paga aquí",
+        "tap": "Toca para empezar"
+      },
+      "where": {
+        "title": "¿Dónde vas a comer?",
+        "eatHere": "Comer aquí",
+        "eatHereHint": "Te llamamos por tu número en el mostrador.",
+        "takeAway": "Para llevar",
+        "takeAwayHint": "Empacado y listo para llevar."
+      },
+      "common": {
+        "switchLanguage": "English",
+        "startOver": "Empezar de nuevo",
+        "back": "Atrás",
+        "loading": "Cargando",
+        "retry": "Intentar de nuevo",
+        "english": "English",
+        "spanish": "Español",
+        "language": "Idioma"
+      },
+      "startOver": {
+        "title": "¿Empezar de nuevo?",
+        "body": "Se borrará tu pedido.",
+        "keep": "Seguir pidiendo",
+        "confirm": "Sí, empezar de nuevo"
+      },
+      "idle": {
+        "title": "¿Sigues ahí?",
+        "body": "Este pedido se borrará en {{seconds}} segundos.",
+        "stay": "Sigo aquí"
+      },
+      "menu": {
+        "reviewOrder": "Revisar pedido",
+        "items_one": "{{count}} artículo",
+        "items_other": "{{count}} artículos",
+        "error": "No pudimos cargar el menú.",
+        "empty": "No hay nada disponible por ahora.",
+        "soldOut": "Agotado",
+        "add": "Agregar {{name}}",
+        "categories": "Categorías del menú",
+        "yourOrder": "Tu pedido",
+        "emptyOrder": "Toca un producto para agregarlo."
+      },
+      "customize": {
+        "back": "Volver al menú",
+        "keep": "Dejar",
+        "add": "Agregar",
+        "included": "Incluido",
+        "free": "Gratis",
+        "each": "+{{price}} c/u",
+        "addToOrder": "Agregar al pedido · {{price}}",
+        "quantity": "Cantidad",
+        "less": "Menos {{name}}",
+        "more": "Más {{name}}",
+        "error": "No pudimos cargar este producto."
+      },
+      "review": {
+        "title": "Revisa tu pedido",
+        "addMore": "Agregar más comida",
+        "upsell": "¿Algo dulce o crujiente?",
+        "subtotal": "Subtotal",
+        "serviceFee": "Cargo por servicio",
+        "tax": "IVA",
+        "total": "Total",
+        "change": "Cambiar",
+        "pay": "Pagar {{total}}",
+        "empty": "Tu pedido está vacío.",
+        "less": "Uno menos de {{name}}",
+        "more": "Uno más de {{name}}",
+        "error": "No pudimos calcular tu pedido.",
+        "changed": "Se agotó {{names}} y lo quitamos de tu pedido.",
+        "changedGeneric": "Algo de tu pedido ya no está disponible."
+      },
+      "pay": {
+        "title": "¿Cómo quieres pagar?",
+        "total": "Total {{total}}",
+        "pey": "Tu app del banco",
+        "peyHint": "Escanea un código CoDi con cualquier app de tu banco. No necesitas tarjeta.",
+        "card": "Tarjeta",
+        "cardHint": "Acércala o insértala en el lector de abajo. También sirven celulares y relojes.",
+        "cardReady": "Lector listo",
+        "cardUnavailable": "El pago con tarjeta aún no está disponible en este kiosco. Paga en efectivo en el mostrador o con pey.",
+        "cardWaiting": "Sigue las instrucciones del lector de tarjetas...",
+        "cardFailed": "No se aceptó la tarjeta. Tu pedido sigue aquí.",
+        "cardRetry": "Intentar con la tarjeta otra vez",
+        "cash": "Efectivo en el mostrador",
+        "cashHint": "Guardamos tu pedido hasta que pagues en caja.",
+        "back": "Volver al pedido",
+        "error": "No pudimos crear tu pedido. Intenta de nuevo."
+      },
+      "pey": {
+        "title": "Escanea para pagar",
+        "instruction": "Abre la app de tu banco, elige CoDi y escanea este código.",
+        "waiting": "Esperando el pago · quedan {{time}}",
+        "auto": "Esta pantalla cambia sola cuando llegue el pago.",
+        "another": "Pagar de otra forma",
+        "expired": "Este código venció.",
+        "retry": "Obtener un código nuevo",
+        "error": "No pudimos obtener el código de pago."
+      },
+      "done": {
+        "number": "Tu número de pedido",
+        "paid": "Pago recibido. Ya lo estamos preparando.",
+        "counter": "Lleva este número a la caja y paga ahí. Empezamos tu pedido cuando hayas pagado.",
+        "watch": "Mira la pantalla de pedidos y recógelo en el mostrador cuando salga tu número.",
+        "done": "Listo",
+        "resetting": "Empezamos de nuevo en {{seconds}} segundos",
+        "receipt": "Escanea para ver tu recibo",
+        "receiptAlt": "Código QR del recibo",
+        "paper": "O toca abajo para tenerlo en papel.",
+        "print": "Imprimir recibo"
+      },
+      "exit": {
+        "title": "Salir del modo kiosco",
+        "pin": "PIN del gerente",
+        "confirm": "Salir",
+        "cancel": "Cancelar",
+        "wrong": "El PIN no es correcto.",
+        "locked": "Demasiados PIN incorrectos. Intenta en 10 minutos.",
+        "off": "Salir del modo kiosco no está configurado en el servidor.",
+        "error": "No pudimos revisar el PIN."
+      }
+    }
+  }
+}

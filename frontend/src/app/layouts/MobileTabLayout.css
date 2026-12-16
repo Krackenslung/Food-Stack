@@ -1,0 +1,43 @@
+.fs-mobile-shell {
+  min-height: 100vh;
+}
+
+/* Leave room for the fixed bottom button or cart bar plus the home-indicator inset. */
+.fs-mobile-shell__content {
+  padding: var(--space-16) var(--space-16) calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+.fs-mobile-header {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding-inline: var(--space-16);
+  background: var(--color-surface-card);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.fs-mobile-header > div {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.fs-mobile-header__cart {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 44px;
+  padding-inline: 14px;
+  background: var(--color-surface-dark);
+  border-radius: var(--radius-md);
+  color: var(--color-on-dark);
+  font: 600 14px/20px var(--font-sans);
+}
+
+/* The shell already has the side margin. */
+.fs-mobile-shell__content .fs-page {
+  padding: var(--space-8) 0 var(--space-24);
+}

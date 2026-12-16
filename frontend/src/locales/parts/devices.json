@@ -1,0 +1,202 @@
+{
+  "en": {
+    "devices": {
+      "nav": "Screens & devices",
+      "title": "Screens & devices",
+      "subtitle": "Kiosks, menu boards and customer displays",
+      "add": "Add device",
+      "publish": "Publish to screens",
+      "published": "Published. The TVs update in a few seconds.",
+      "signedOut": "The device was signed out.",
+      "removed": "Device removed.",
+      "accounts": "Device accounts",
+      "empty": "There are no devices yet.",
+      "cols": {
+        "device": "Device",
+        "type": "Type",
+        "account": "Account",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "type": {
+        "kiosk": "Kiosk",
+        "menu_board": "Menu board",
+        "cfd": "Customer display"
+      },
+      "screensSeen": "{{count}} screens seen",
+      "pairedTo": "Paired to {{register}}",
+      "state": {
+        "online": "Online",
+        "offline": "Offline",
+        "offlineFor": "Offline {{minutes}} min",
+        "disabled": "Disabled"
+      },
+      "unpair": "Unpair",
+      "signOut": "Sign out",
+      "resetPassword": "Reset password",
+      "enable": "Enable",
+      "disable": "Disable",
+      "remove": "Remove",
+      "board": {
+        "title": "Menu board",
+        "none": "Add a menu board account to set up its screens.",
+        "which": "Menu board",
+        "orientation": "Orientation",
+        "landscape": "Landscape",
+        "portrait": "Portrait",
+        "howMany": "How many screens?",
+        "screen": "Screen {{number}}",
+        "content": "Content of screen {{number}}",
+        "product": "Product of screen {{number}}",
+        "autoProduct": "Choose automatically",
+        "notInUse": "This screen is not in use",
+        "unpublished": "You have changes that are not on the screens yet. Press Publish to screens.",
+        "live": "The screens show what you see here."
+      },
+      "content": {
+        "full": "Full menu (all products)",
+        "burgers_burritos": "Burgers and burritos",
+        "sides_drinks": "Sides and drinks",
+        "burgers": "Burgers",
+        "burritos": "Burritos",
+        "sides": "Sides",
+        "drinks": "Drinks",
+        "feature_1": "Featured product 1",
+        "feature_2": "Featured product 2",
+        "feature_3": "Featured product 3",
+        "order_status": "Order status"
+      },
+      "form": {
+        "title": "Add a device",
+        "type": "Type",
+        "name": "Name",
+        "location": "Location",
+        "email": "Account email",
+        "emailHelp": "Optional. We create one if you leave it empty.",
+        "create": "Create account"
+      },
+      "password": {
+        "title": "Device password",
+        "warning": "Copy this password now. It is shown only once and we cannot show it again.",
+        "account": "Account",
+        "password": "Password",
+        "copy": "Copy password",
+        "copied": "Copied",
+        "done": "Done"
+      }
+    },
+    "errors": {
+      "DEVICE_TYPE_INVALID": "Choose kiosk or menu board.",
+      "DEVICE_NAME_INVALID": "Give the device a name (up to 80 characters).",
+      "DEVICE_EMAIL_INVALID": "That email is not valid.",
+      "DEVICE_HAS_NO_ACCOUNT": "This device has no account.",
+      "SCREEN_COUNT_INVALID": "Choose 1 to 8 screens.",
+      "SCREEN_INVALID": "That screen does not exist.",
+      "CONTENT_KEY_INVALID": "That content is not available.",
+      "PRODUCT_INVALID": "That product does not exist.",
+      "ORIENTATION_INVALID": "Choose landscape or portrait.",
+      "NOTHING_TO_PUBLISH": "There is nothing to publish.",
+      "DEVICE_NOT_REGISTERED": "This account has no device. Ask an admin to create it."
+    }
+  },
+  "es": {
+    "devices": {
+      "nav": "Pantallas y dispositivos",
+      "title": "Pantallas y dispositivos",
+      "subtitle": "Kioscos, menús digitales y pantallas para clientes",
+      "add": "Agregar dispositivo",
+      "publish": "Publicar en pantallas",
+      "published": "Publicado. Las pantallas se actualizan en unos segundos.",
+      "signedOut": "Se cerró la sesión del dispositivo.",
+      "removed": "Dispositivo eliminado.",
+      "accounts": "Cuentas de dispositivos",
+      "empty": "Todavía no hay dispositivos.",
+      "cols": {
+        "device": "Dispositivo",
+        "type": "Tipo",
+        "account": "Cuenta",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "type": {
+        "kiosk": "Kiosco",
+        "menu_board": "Menú digital",
+        "cfd": "Pantalla del cliente"
+      },
+      "screensSeen": "{{count}} pantallas vistas",
+      "pairedTo": "Vinculada a {{register}}",
+      "state": {
+        "online": "En línea",
+        "offline": "Sin conexión",
+        "offlineFor": "Sin conexión hace {{minutes}} min",
+        "disabled": "Desactivado"
+      },
+      "unpair": "Desvincular",
+      "signOut": "Cerrar sesión",
+      "resetPassword": "Restablecer contraseña",
+      "enable": "Activar",
+      "disable": "Desactivar",
+      "remove": "Eliminar",
+      "board": {
+        "title": "Menú digital",
+        "none": "Agrega una cuenta de menú digital para configurar sus pantallas.",
+        "which": "Menú digital",
+        "orientation": "Orientación",
+        "landscape": "Horizontal",
+        "portrait": "Vertical",
+        "howMany": "¿Cuántas pantallas?",
+        "screen": "Pantalla {{number}}",
+        "content": "Contenido de la pantalla {{number}}",
+        "product": "Producto de la pantalla {{number}}",
+        "autoProduct": "Elegir automáticamente",
+        "notInUse": "Esta pantalla no está en uso",
+        "unpublished": "Tienes cambios que todavía no están en las pantallas. Toca Publicar en pantallas.",
+        "live": "Las pantallas muestran lo que ves aquí."
+      },
+      "content": {
+        "full": "Menú completo (todos los productos)",
+        "burgers_burritos": "Hamburguesas y burritos",
+        "sides_drinks": "Complementos y bebidas",
+        "burgers": "Hamburguesas",
+        "burritos": "Burritos",
+        "sides": "Complementos",
+        "drinks": "Bebidas",
+        "feature_1": "Producto destacado 1",
+        "feature_2": "Producto destacado 2",
+        "feature_3": "Producto destacado 3",
+        "order_status": "Estado de pedidos"
+      },
+      "form": {
+        "title": "Agregar un dispositivo",
+        "type": "Tipo",
+        "name": "Nombre",
+        "location": "Ubicación",
+        "email": "Correo de la cuenta",
+        "emailHelp": "Opcional. Si lo dejas vacío, lo creamos nosotros.",
+        "create": "Crear cuenta"
+      },
+      "password": {
+        "title": "Contraseña del dispositivo",
+        "warning": "Copia esta contraseña ahora. Solo se muestra una vez y no podremos mostrarla otra vez.",
+        "account": "Cuenta",
+        "password": "Contraseña",
+        "copy": "Copiar contraseña",
+        "copied": "Copiada",
+        "done": "Listo"
+      }
+    },
+    "errors": {
+      "DEVICE_TYPE_INVALID": "Elige kiosco o menú digital.",
+      "DEVICE_NAME_INVALID": "Ponle un nombre al dispositivo (máximo 80 caracteres).",
+      "DEVICE_EMAIL_INVALID": "Ese correo no es válido.",
+      "DEVICE_HAS_NO_ACCOUNT": "Este dispositivo no tiene cuenta.",
+      "SCREEN_COUNT_INVALID": "Elige de 1 a 8 pantallas.",
+      "SCREEN_INVALID": "Esa pantalla no existe.",
+      "CONTENT_KEY_INVALID": "Ese contenido no está disponible.",
+      "PRODUCT_INVALID": "Ese producto no existe.",
+      "ORIENTATION_INVALID": "Elige horizontal o vertical.",
+      "NOTHING_TO_PUBLISH": "No hay nada que publicar.",
+      "DEVICE_NOT_REGISTERED": "Esta cuenta no tiene dispositivo. Pide a un administrador que lo cree."
+    }
+  }
+}

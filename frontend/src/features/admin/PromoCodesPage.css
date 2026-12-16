@@ -1,0 +1,55 @@
+.fs-promos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+.fs-promos__code strong {
+  display: block;
+  font: 700 14px/20px var(--font-sans);
+  color: var(--color-ink-900);
+  letter-spacing: 0.02em;
+}
+
+.fs-promos__code small {
+  display: block;
+  font: 400 12px/16px var(--font-sans);
+  color: var(--color-ink-500);
+}
+
+.fs-promos__discount {
+  font-weight: 600;
+  color: var(--color-ink-900);
+}
+
+.fs-promos__dates {
+  color: var(--color-ink-700);
+}
+
+.fs-promos__kind {
+  display: flex;
+  gap: var(--space-16);
+  border: 0;
+  margin: 0;
+  padding: 0;
+  font: 500 14px/20px var(--font-sans);
+  color: var(--color-ink-700);
+}
+
+.fs-promos__kind legend {
+  padding: 0 0 var(--space-4);
+  font: 600 12px/16px var(--font-sans);
+  color: var(--color-ink-700);
+}
+
+.fs-promos__kind label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.fs-promos__error {
+  margin: 0;
+  font: 500 13px/18px var(--font-sans);
+  color: var(--color-danger);
+}

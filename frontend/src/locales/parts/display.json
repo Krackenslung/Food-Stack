@@ -1,0 +1,172 @@
+{
+  "en": {
+    "display": {
+      "welcome": {
+        "title": "Fresh food, stacked your way.",
+        "body": "Order here. Your items and total will show on this screen.",
+        "bodyNamed": "Order here with {{name}}. Your items and total will show on this screen.",
+        "open": "{{register}} is open"
+      },
+      "order": {
+        "title": "Your order",
+        "titleNamed": "Your order, {{name}}",
+        "justAdded": "Just added",
+        "subtotal": "Subtotal",
+        "discount": "Discount",
+        "serviceFee": "Service fee",
+        "tax": "Tax",
+        "total": "Total",
+        "check": "Please check your order before paying."
+      },
+      "card": {
+        "totalToPay": "Total to pay",
+        "itemOne": "1 item",
+        "itemMany": "{{count}} items",
+        "order": "Order #{{number}}",
+        "tell": "Need to change something? Tell the cashier.",
+        "tellNamed": "Need to change something? Tell {{name}}.",
+        "title": "Tap or insert your card",
+        "body": "Use the card reader next to this screen. You can also pay with your phone or watch.",
+        "waiting": "Waiting for card"
+      },
+      "pey": {
+        "scan": "Scan to pay with",
+        "qrLabel": "Payment QR code",
+        "body": "Open your bank app, choose CoDi and scan. The money goes straight from your account.",
+        "waiting": "Waiting for payment",
+        "waitingLeft": "Waiting for payment · {{time}} left",
+        "other": "Prefer card or cash? Tell the cashier.",
+        "otherNamed": "Prefer card or cash? Tell {{name}}."
+      },
+      "paid": {
+        "title": "Thank you. We're making it now.",
+        "body": "Watch the order screen and pick up at the counter when your number is ready.",
+        "change": "Your change",
+        "received": "Cash received {{amount}}",
+        "orderNumber": "Order number",
+        "scan": "Scan for your receipt",
+        "receiptLabel": "Receipt QR code"
+      },
+      "pairing": {
+        "title": "Connect this display",
+        "body": "On the register, open Customer display and type this code.",
+        "codeLabel": "Pairing code",
+        "loading": "Getting a code…",
+        "error": "Can't reach the server. Trying again…",
+        "expires": "The code works once and expires in 5 minutes."
+      },
+      "offline": "Reconnecting…",
+      "receipt": {
+        "title": "Receipt {{number}}",
+        "notFound": "We couldn't find this receipt.",
+        "error": "We couldn't load the receipt. Try again later.",
+        "deliveryFee": "Delivery fee",
+        "print": "Print"
+      },
+      "pair": {
+        "title": "Customer display",
+        "hint": "Type the 6-digit code shown on the display to connect it to this register.",
+        "code": "Code",
+        "wrong": "That code is wrong or expired.",
+        "failed": "We couldn't connect the display. Try again.",
+        "done": "{{name}} is connected.",
+        "connected": "Connected displays",
+        "none": "No display connected yet.",
+        "disconnect": "Disconnect",
+        "disconnectNamed": "Disconnect {{name}}",
+        "listFailed": "We couldn't load the displays.",
+        "retry": "Retry",
+        "close": "Close",
+        "connect": "Connect",
+        "online": "Connected",
+        "silent": "Not responding. Check that it is on and has internet.",
+        "joining": "Connecting…"
+      }
+    }
+  },
+  "es": {
+    "display": {
+      "welcome": {
+        "title": "Comida fresca, armada a tu manera.",
+        "body": "Haz tu pedido aquí. Tus productos y el total aparecerán en esta pantalla.",
+        "bodyNamed": "Haz tu pedido aquí con {{name}}. Tus productos y el total aparecerán en esta pantalla.",
+        "open": "{{register}} está abierta"
+      },
+      "order": {
+        "title": "Tu pedido",
+        "titleNamed": "Tu pedido, {{name}}",
+        "justAdded": "Recién agregado",
+        "subtotal": "Subtotal",
+        "discount": "Descuento",
+        "serviceFee": "Cargo por servicio",
+        "tax": "IVA",
+        "total": "Total",
+        "check": "Revisa tu pedido antes de pagar."
+      },
+      "card": {
+        "totalToPay": "Total a pagar",
+        "itemOne": "1 artículo",
+        "itemMany": "{{count}} artículos",
+        "order": "Pedido #{{number}}",
+        "tell": "¿Quieres cambiar algo? Díselo al cajero.",
+        "tellNamed": "¿Quieres cambiar algo? Díselo a {{name}}.",
+        "title": "Acerca o inserta tu tarjeta",
+        "body": "Usa el lector de tarjetas junto a esta pantalla. También puedes pagar con tu celular o reloj.",
+        "waiting": "Esperando la tarjeta"
+      },
+      "pey": {
+        "scan": "Escanea para pagar con",
+        "qrLabel": "Código QR de pago",
+        "body": "Abre la app de tu banco, elige CoDi y escanea. El dinero sale directo de tu cuenta.",
+        "waiting": "Esperando el pago",
+        "waitingLeft": "Esperando el pago · quedan {{time}}",
+        "other": "¿Prefieres tarjeta o efectivo? Díselo al cajero.",
+        "otherNamed": "¿Prefieres tarjeta o efectivo? Díselo a {{name}}."
+      },
+      "paid": {
+        "title": "Gracias. Ya lo estamos preparando.",
+        "body": "Mira la pantalla de pedidos y recoge en el mostrador cuando salga tu número.",
+        "change": "Tu cambio",
+        "received": "Efectivo recibido {{amount}}",
+        "orderNumber": "Número de pedido",
+        "scan": "Escanea para ver tu recibo",
+        "receiptLabel": "Código QR del recibo"
+      },
+      "pairing": {
+        "title": "Conecta esta pantalla",
+        "body": "En la caja, abre Pantalla del cliente y escribe este código.",
+        "codeLabel": "Código de conexión",
+        "loading": "Obteniendo un código…",
+        "error": "No hay conexión con el servidor. Reintentando…",
+        "expires": "El código sirve una vez y vence en 5 minutos."
+      },
+      "offline": "Reconectando…",
+      "receipt": {
+        "title": "Recibo {{number}}",
+        "notFound": "No encontramos este recibo.",
+        "error": "No pudimos cargar el recibo. Inténtalo más tarde.",
+        "deliveryFee": "Costo de envío",
+        "print": "Imprimir"
+      },
+      "pair": {
+        "title": "Pantalla del cliente",
+        "hint": "Escribe el código de 6 dígitos que aparece en la pantalla para conectarla a esta caja.",
+        "code": "Código",
+        "wrong": "Ese código es incorrecto o ya venció.",
+        "failed": "No pudimos conectar la pantalla. Inténtalo de nuevo.",
+        "done": "{{name}} quedó conectada.",
+        "connected": "Pantallas conectadas",
+        "none": "Aún no hay pantallas conectadas.",
+        "disconnect": "Desconectar",
+        "disconnectNamed": "Desconectar {{name}}",
+        "listFailed": "No pudimos cargar las pantallas.",
+        "retry": "Reintentar",
+        "close": "Cerrar",
+        "connect": "Conectar",
+        "online": "Conectada",
+        "silent": "No responde. Revisa que esté encendida y con internet.",
+        "joining": "Conectando…"
+      }
+    }
+  }
+}

@@ -1,0 +1,594 @@
+/* Menu board TV (F-04). The stage is a fixed 1920x1080 (or 1080x1920) canvas scaled to the screen,
+   so every size below is in 1080p pixels and text never goes under 24px. */
+.fs-board {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-surface-dark);
+  color: var(--color-on-dark);
+  font-family: var(--font-sans);
+}
+.fs-board__stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center;
+  display: flex;
+  flex-direction: column;
+}
+.fs-board__notice {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-24);
+  font-size: 40px;
+  text-align: center;
+  color: var(--color-on-dark-muted);
+}
+.fs-board__duplicate {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-24);
+  transform: translateX(-50%);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  padding: var(--space-12) var(--space-24);
+  border-radius: var(--radius-md);
+  font-size: 24px;
+  font-weight: 700;
+}
+.fs-board__setup {
+  position: absolute;
+  right: var(--space-8);
+  bottom: var(--space-8);
+  opacity: 0;
+  background: var(--color-surface-dark-2);
+  color: var(--color-on-dark);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  padding: var(--space-8) var(--space-12);
+  font: inherit;
+  cursor: pointer;
+}
+.fs-board__setup:hover,
+.fs-board__setup:focus-visible {
+  opacity: 1;
+}
+
+/* ---- shared ---- */
+.fs-board .fs-logo {
+  gap: 20px;
+}
+.fs-board .fs-logo__word {
+  font-size: 52px;
+  letter-spacing: -0.03em;
+}
+.fs-board .fs-logo__mark {
+  height: 72px;
+  padding-inline: 14px;
+}
+.fs-board .fs-logo__mark img {
+  width: 44px;
+  height: 44px;
+}
+.fs-board h1,
+.fs-board h2 {
+  margin: 0;
+  letter-spacing: -0.03em;
+}
+.fs-board h1 {
+  font-size: 88px;
+  line-height: 1.08;
+  font-weight: 800;
+}
+.fs-board--portrait h1 {
+  font-size: 80px;
+}
+.fs-board ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fs-board-price {
+  color: var(--color-brand-500);
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+em.fs-board-price {
+  color: var(--color-on-dark);
+}
+.is-soldout {
+  opacity: 0.5;
+}
+.fs-board-pager {
+  position: absolute;
+  right: 0;
+  top: 12px;
+  font-size: 28px;
+  color: var(--color-on-dark-muted);
+}
+.fs-board-screen__empty {
+  margin: auto;
+  font-size: 40px;
+  color: var(--color-on-dark-muted);
+}
+
+.fs-board-screen {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 32px;
+  min-height: 0;
+  padding: 64px;
+}
+.fs-board-screen > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+/* A long title and the logo share 952px upright. */
+.fs-board--portrait .fs-board-screen h1 {
+  font-size: 60px;
+}
+.fs-board-groups {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 64px;
+  min-height: 0;
+}
+.fs-board--portrait .fs-board-groups {
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 24px;
+}
+
+/* ---- full: a card per category ---- */
+.fs-board-screen[data-content='full'] {
+  padding: 48px;
+}
+.fs-board-screen[data-content='full'] .fs-board-groups {
+  gap: 24px;
+}
+.fs-board--portrait .fs-board-screen[data-content='full'] .fs-board-groups {
+  gap: 32px;
+}
+.fs-board-group {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--color-surface-dark-2);
+}
+.fs-board-group__image {
+  flex: none;
+  width: 100%;
+  height: 46%;
+  object-fit: cover;
+}
+.fs-board-group__body {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 16px 24px 24px;
+}
+.fs-board-group__body .fs-board-pager {
+  right: 24px;
+  top: 24px;
+}
+.fs-board--landscape [data-names='long'] .fs-board-group__image {
+  height: 35%;
+}
+.fs-board--landscape [data-names='long'] .fs-board-row {
+  padding: 6px 0;
+  font-size: 26px;
+  line-height: 30px;
+}
+.fs-board-group h2 {
+  font-size: 44px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+.fs-board-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 28px;
+  line-height: 34px;
+}
+.fs-board-row__name {
+  color: var(--color-on-dark-muted);
+}
+.fs-board-row .fs-board-price {
+  font-weight: 600;
+}
+.fs-board--portrait .fs-board-group {
+  flex-direction: row;
+}
+.fs-board--portrait .fs-board-group__image {
+  width: 320px;
+  height: 100%;
+}
+.fs-board--portrait .fs-board-group__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 20px 28px;
+}
+.fs-board--portrait .fs-board-group ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 20px;
+}
+.fs-board--portrait .fs-board-row {
+  flex-direction: column;
+  gap: 0;
+  padding: 8px 0;
+  font-size: 26px;
+}
+
+/* ---- two categories: lists with photos ---- */
+.fs-board-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 0;
+}
+.fs-board-list h2 {
+  color: var(--color-brand-500);
+  font-size: 46px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.fs-board-list ul {
+  display: grid;
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+.fs-board-line {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 0;
+  font-size: 38px;
+  line-height: 1.2;
+}
+.fs-board-line img {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 20px;
+  object-fit: cover;
+}
+.fs-board-line__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.fs-board-line strong {
+  font-weight: 600;
+}
+.fs-board-line:has(small) {
+  font-size: 46px;
+}
+.fs-board-line:has(small) img {
+  width: 148px;
+  height: 148px;
+  max-height: calc(100% - 20px);
+}
+.fs-board small {
+  color: var(--color-on-dark-muted);
+  font-size: 26px;
+  line-height: 1.25;
+}
+.fs-board--portrait .fs-board-list {
+  gap: 8px;
+}
+.fs-board--portrait .fs-board-list h2 {
+  font-size: 44px;
+}
+.fs-board--portrait .fs-board-line {
+  font-size: 34px;
+}
+.fs-board--portrait .fs-board-line:has(small) {
+  font-size: 42px;
+}
+
+/* ---- one category: a card per product ---- */
+.fs-board-cards {
+  position: relative;
+  min-height: 0;
+}
+.fs-board-cards .fs-board-pager {
+  top: -76px;
+  right: 420px;
+}
+.fs-board-cards ul {
+  display: grid;
+  height: 100%;
+  gap: 24px;
+}
+.fs-board-cards[data-layout='grid'] ul {
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  gap: 32px 24px;
+}
+.fs-board-cards[data-layout='row'] ul {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.fs-board-card {
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--color-surface-dark-2);
+}
+.fs-board-card img {
+  flex: none;
+  object-fit: cover;
+}
+.fs-board-card > div {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  padding: 24px 32px;
+}
+.fs-board-card strong {
+  font-size: 46px;
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.fs-board-card .fs-board-price {
+  font-size: 62px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+[data-layout='grid'] .fs-board-card img {
+  width: 264px;
+  height: 100%;
+}
+.fs-board--landscape [data-layout='row'] .fs-board-card,
+.fs-board--portrait .fs-board-card {
+  flex-direction: column;
+}
+.fs-board--landscape [data-layout='row'] .fs-board-card img,
+.fs-board--portrait .fs-board-card img {
+  flex: 1;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+}
+.fs-board--landscape [data-layout='row'] .fs-board-card strong,
+.fs-board--portrait .fs-board-card strong {
+  font-size: 36px;
+}
+.fs-board--portrait .fs-board-card > div {
+  padding: 20px 32px 24px;
+}
+.fs-board--portrait .fs-board-cards[data-layout='row'] ul {
+  grid-auto-flow: row;
+  grid-template: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 48px 32px;
+}
+
+/* ---- one product, large ---- */
+.fs-board-feature {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.fs-board-feature > img {
+  flex: none;
+  width: 1120px;
+  height: 100%;
+  object-fit: cover;
+}
+.fs-board-feature > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 64px;
+}
+.fs-board-feature p {
+  margin: 0;
+  color: var(--color-on-dark-muted);
+  font-size: 40px;
+  line-height: 1.3;
+}
+.fs-board-feature > div > div {
+  display: grid;
+  gap: 20px;
+}
+.fs-board-feature .fs-board-price {
+  font-size: 144px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.fs-board-feature em.fs-board-price {
+  font-size: 88px;
+}
+.fs-board-feature .fs-board-feature__where {
+  color: var(--color-on-dark);
+  font-weight: 600;
+}
+.fs-board--portrait .fs-board-feature {
+  flex-direction: column;
+}
+.fs-board--portrait .fs-board-feature > img {
+  width: 100%;
+  height: 1180px;
+}
+
+/* ---- order numbers ---- */
+.fs-board-orders {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.fs-board--portrait .fs-board-orders {
+  flex-direction: column;
+}
+.fs-board-orders__col {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+  min-height: 0;
+  padding: 64px;
+  overflow: hidden;
+}
+.fs-board-orders__col--ready {
+  background: var(--color-success-solid);
+}
+.fs-board-orders .fs-board-pager {
+  top: 88px;
+  right: 64px;
+}
+.fs-board-orders ul {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  color: var(--color-on-dark-muted);
+  font-size: 144px;
+  line-height: 168px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.fs-board-orders ul[data-size='many'] {
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 96px;
+  line-height: 116px;
+}
+.fs-board-orders__col--ready ul {
+  color: var(--color-on-dark);
+}
+.fs-board-orders p {
+  flex: 1;
+  margin: 0;
+  color: var(--color-on-dark-muted);
+  font-size: 40px;
+}
+.fs-board-orders .fs-board-orders__where {
+  flex: none;
+  color: var(--color-on-dark);
+  font-size: 46px;
+  font-weight: 600;
+}
+.fs-board--portrait .fs-board-orders ul[data-size='few'] {
+  font-size: 136px;
+  line-height: 164px;
+}
+
+/* D1: sign-in and screen number */
+.fs-board-setup {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1.18fr 1fr;
+  font-family: var(--font-sans);
+  background: var(--color-surface-page);
+}
+.fs-board-setup__brand {
+  background: var(--color-surface-dark);
+  color: var(--color-on-dark);
+  padding: var(--space-48);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.fs-board-setup__brand h1 {
+  margin: 0 0 var(--space-12);
+  font-size: clamp(36px, 4.4vw, 64px);
+  line-height: 1.05;
+  font-weight: 800;
+}
+.fs-board-setup__brand p {
+  margin: 0;
+  color: var(--color-on-dark-muted);
+  font-size: 20px;
+  max-width: 28em;
+}
+.fs-board-setup__form {
+  padding: var(--space-48);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-24);
+  box-sizing: border-box;
+  width: min(100%, 880px);
+}
+.fs-board-setup__numbers {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-8);
+}
+.fs-board-setup__numbers legend {
+  grid-column: 1 / -1;
+  font-weight: 600;
+  margin-bottom: var(--space-8);
+}
+.fs-board-setup__numbers button {
+  height: 64px;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  color: var(--color-ink-900);
+}
+.fs-board-setup__numbers button.is-selected {
+  border: 2px solid var(--color-brand-500);
+  background: var(--color-brand-100);
+}
+.fs-board-setup__error {
+  color: var(--color-danger);
+  margin: 0;
+}
+/* A TV is read from afar: the same form, larger. */
+@media (min-width: 1000px) and (min-height: 1000px) {
+  .fs-board-setup__brand,
+  .fs-board-setup__form > * {
+    zoom: 1.6;
+  }
+  .fs-board-setup__brand h1 {
+    font-size: 60px;
+  }
+}
+/* Upright TVs and phones: the brand on top. */
+@media (max-width: 800px), (orientation: portrait) {
+  .fs-board-setup {
+    grid-template: auto 1fr / 1fr;
+    overflow: auto;
+  }
+  .fs-board-setup__brand {
+    gap: var(--space-24);
+  }
+  .fs-board-setup__form {
+    width: 100%;
+  }
+}
