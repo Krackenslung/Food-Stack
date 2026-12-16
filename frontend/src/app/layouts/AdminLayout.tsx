@@ -44,13 +44,9 @@ function buildGroups(
     title: t('admin.groups.service'),
     items: [
       { to: '/kitchen/display', label: t('admin.items.kitchenDisplay'), icon: Utensils },
-      // POS and floor map exist only in the mock API.
-      ...(demo
-        ? [
-            { to: '/staff/pos', label: t('admin.items.pos'), icon: Receipt },
-            { to: '/staff/floor', label: t('admin.items.floor'), icon: Users },
-          ]
-        : []),
+      { to: '/staff/pos', label: t('admin.items.pos'), icon: Receipt },
+      // The floor map exists only in the mock API.
+      ...(demo ? [{ to: '/staff/floor', label: t('admin.items.floor'), icon: Users }] : []),
     ],
   }
 

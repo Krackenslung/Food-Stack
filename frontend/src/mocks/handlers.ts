@@ -15,6 +15,7 @@ import type { Language } from '../lib/language'
 import { adminHandlers } from './adminHandlers'
 import { businessHandlers } from './businessHandlers'
 import { driverHandlers } from './driverHandlers'
+import { posHandlers } from './posHandlers'
 import { staffHandlers } from './staffHandlers'
 import { whatsappHandlers } from './whatsappHandlers'
 import { MOCK_CATEGORIES } from './catalog'
@@ -101,6 +102,7 @@ function storeInfo(): StoreInfo {
     opensAt: `${OPENS}:00`,
     closesAt: `${CLOSES}:00`,
     waitMinutes: 15,
+    codiEnabled: true,
   }
 }
 
@@ -575,6 +577,7 @@ function publicUser(user: MockUser) {
 }
 
 export const handlers = [
+  ...posHandlers,
   ...coreHandlers,
   ...adminHandlers,
   ...businessHandlers,

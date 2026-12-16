@@ -30,7 +30,7 @@ import { KitchenDisplayPage } from '../features/kitchen/KitchenDisplayPage'
 import { KitchenPage } from '../features/kitchen/KitchenPage'
 import { FloorPage } from '../features/staff/FloorPage'
 import { PaymentDonePage } from '../features/orders/PaymentDonePage'
-import { PosPage } from '../features/staff/PosPage'
+import { PosPage } from '../features/staff/pos/PosPage'
 import { PageTitle } from './components/PageTitle'
 import { AdminLayout } from './layouts/AdminLayout'
 import { CustomerLayout } from './layouts/CustomerLayout'
@@ -100,20 +100,16 @@ const pages: RouteObject[] = [
     ],
   },
   {
+    element: <RequireRole roles={['cashier', 'staff', 'admin']} />,
+    children: [{ path: '/staff/pos', element: <PosPage /> }],
+  },
+  {
     element: <AdminLayout />,
     children: [
       {
         element: <RequireRole roles={['staff', 'admin']} />,
         children: [
           { path: '/kitchen', element: <KitchenPage /> },
-          {
-            path: '/staff/pos',
-            element: (
-              <DemoOnly>
-                <PosPage />
-              </DemoOnly>
-            ),
-          },
           {
             path: '/staff/floor',
             element: (

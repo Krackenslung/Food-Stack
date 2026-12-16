@@ -30,9 +30,6 @@ import type {
   FloorBoard,
   DashboardRange,
   KitchenBoard,
-  PosChargeRequest,
-  PosChargeResult,
-  PosWaitingItem,
   MenuSection,
   OrderDetail,
   OrderStatus,
@@ -245,14 +242,6 @@ export const api = {
       method: 'PUT',
       body: { soldOut },
     }),
-
-  posWaiting: () => request<PosWaitingItem[]>('/staff/pos/waiting'),
-
-  posCharge: (body: PosChargeRequest) =>
-    request<PosChargeResult>('/staff/pos/charge', { method: 'POST', body }),
-
-  posCollect: (id: string, method: 'cash' | 'card') =>
-    request<{ id: string }>('/staff/pos/collect', { method: 'POST', body: { id, method } }),
 
   floor: (lang: Language) => request<FloorBoard>(`/staff/floor?lang=${lang}`),
 

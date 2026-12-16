@@ -11,10 +11,6 @@ import type {
   FloorTable,
   KitchenStation,
   OrderStatus,
-  PosChargeRequest,
-  PosPaymentMethod,
-  PosWaitingItem,
-  Quote,
   ShiftOverview,
   TableDetail,
   TableLineStatus,
@@ -26,7 +22,7 @@ import type { MockOrder, MockStaff, MockTable } from './db'
 import { applyTransition, MockOrderError, productOf, statusOf } from './orders'
 import { fromCents, MockValidationError, quoteCart, toCents } from './pricing'
 import { ADMIN, fail, guard, langOf, ok, route } from './adminHandlers'
-import { ensureStaff, pushOrder, SERVER_NAMES, stationOf } from './staffState'
+import { ensureStaff, pushOrder, stationOf } from './staffState'
 
 const STAFF = ['staff', 'admin']
 const iso = (ms: number) => new Date(ms).toISOString()
@@ -210,119 +206,6 @@ export const staffHandlers = [
     product.isAvailable = !body.soldOut
     db.saveProducts(products)
     return ok(eightySixList(langOf(new URL(request.url))))
-  }),
-
-  // ---- point of sale ----
-  http.get(route('/staff/pos/waiting'), () => {
-    const access = guard(STAFF)
-    if (access.error) return access.error
-    const staff = ensureStaff()
-    const orders = db.orders()
-    const now = Date.now()
-    const waiting: PosWaitingItem[] = []
-    for (const table of staff.tables) {
-      if (!table.billRequested) continue
-      waiting.push({
-        id: `table:${table.id}`,
-        label: table.label,
-        server: table.serverId ? (SERVER_NAMES[table.serverId] ?? null) : null,
-        total: totalsOf(table, orders, now)?.total ?? '0.00',
-        kind: 'bill_requested',
-      })
-    }
-    for (const order of orders) {
-      if (!order.posWaiting) continue
-      waiting.push({
-        id: `order:${order.id}`,
-        label: orderNumber(order),
-        server: null,
-        total: order.quote.total,
-        kind: order.posWaiting === 'pay_link' ? 'pay_link_sent' : 'counter',
-      })
-    }
-    return ok(waiting)
-  }),
-
-  http.post(route('/staff/pos/charge'), async ({ request }) => {
-    const access = guard(STAFF)
-    if (access.error) return access.error
-    const body = (await request.json().catch(() => null)) as Partial<PosChargeRequest> | null
-    const items = validItems(body?.items)
-    if (!items || items.length === 0) return fail('The order is empty.', 'CART_EMPTY', 422)
-    const method = body?.method as PosPaymentMethod
-    if (!['cash', 'card', 'payLink'].includes(method)) {
-      return fail('Unknown payment method.', 'VALIDATION_ERROR', 422)
-    }
-    const expectedTotal = body?.expectedTotal
-    if (typeof expectedTotal !== 'string' || !/^\d+\.\d{2}$/.test(expectedTotal)) {
-      return fail('A confirmed total is required.', 'VALIDATION_ERROR', 422)
-    }
-    let quote: Quote
-    try {
-      quote = quoteCart(
-        items.map((item) => ({ ...item, ingredients: [] })),
-        'pickup',
-        undefined,
-        false,
-      )
-    } catch (error) {
-      return validationFailure(error)
-    }
-    if (quote.total !== expectedTotal) {
-      return fail('The quote changed. Confirm the new total.', 'POS_QUOTE_CHANGED', 409)
-    }
-    ensureStaff()
-    const orders = db.orders()
-    const order = pushOrder(orders, {
-      items,
-      quote,
-      name: 'Walk-in customer',
-      status: 'received',
-      minutesAgo: 0,
-      paid: method !== 'payLink',
-      method: method === 'card' ? 'card' : 'counter',
-      posWaiting: method === 'payLink' ? 'pay_link' : undefined,
-      consumeStock: true,
-    })
-    db.saveOrders(orders)
-    return ok({ orderId: order.id, orderNumber: orderNumber(order), total: order.quote.total }, 201)
-  }),
-
-  http.post(route('/staff/pos/collect'), async ({ request }) => {
-    const access = guard(STAFF)
-    if (access.error) return access.error
-    const body = (await request.json().catch(() => ({}))) as { id?: string; method?: string }
-    const [kind, rawId] = String(body.id ?? '').split(':')
-    const id = Number(rawId)
-    const staff = ensureStaff()
-    if (kind === 'table') {
-      const table = findTable(staff, id)
-      if (!table || !table.billRequested)
-        return fail('Nothing to collect.', 'RECORD_NOT_FOUND', 404)
-      Object.assign(table, {
-        guests: 0,
-        seatedAt: null,
-        serverId: null,
-        billRequested: false,
-        orderIds: [],
-        pending: [],
-      })
-      save(staff)
-      return ok({ id: body.id })
-    }
-    if (kind === 'order') {
-      const orders = db.orders()
-      const order = orders.find((o) => o.id === id && o.posWaiting)
-      if (!order) return fail('Nothing to collect.', 'RECORD_NOT_FOUND', 404)
-      delete order.posWaiting
-      if (body.method === 'card') {
-        order.request.paymentMethod = 'card'
-        order.paidAt = Date.now()
-      }
-      db.saveOrders(orders)
-      return ok({ id: body.id })
-    }
-    return fail('Nothing to collect.', 'RECORD_NOT_FOUND', 404)
   }),
 
   // ---- floor and tables ----
