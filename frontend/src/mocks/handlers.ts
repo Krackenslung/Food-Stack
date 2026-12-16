@@ -17,6 +17,7 @@ import { businessHandlers } from './businessHandlers'
 import { driverHandlers } from './driverHandlers'
 import { staffHandlers } from './staffHandlers'
 import { whatsappHandlers } from './whatsappHandlers'
+import { tapToPayHandlers } from './tapToPayHandlers'
 import { MOCK_CATEGORIES } from './catalog'
 import type { MockProduct } from './catalog'
 import { db } from './db'
@@ -581,4 +582,5 @@ export const handlers = [
   ...staffHandlers,
   ...driverHandlers,
   ...whatsappHandlers,
+  ...tapToPayHandlers,
 ]

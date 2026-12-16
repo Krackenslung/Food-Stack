@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "FoodStack Cashier",
+    "slug": "foodstack-cashier",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "android": {
+      "package": "mx.foodstack.cashier",
+      "permissions": [
+        "android.permission.NFC",
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "mx.foodstack.cashier",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Location is required to take card payments."
+      }
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        { "android": { "minSdkVersion": 26 } }
+      ],
+      [
+        "@stripe/stripe-terminal-react-native",
+        {
+          "locationWhenInUsePermission": "Location is required to take card payments."
+        }
+      ]
+    ]
+  }
+}

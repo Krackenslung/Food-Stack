@@ -1,0 +1,61 @@
+.fs-tap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-32) var(--space-24);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  text-align: center;
+  font-family: var(--font-sans);
+}
+
+.fs-tap__icon {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-100);
+  color: var(--color-brand-700);
+}
+
+.fs-tap__icon--paid {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.fs-tap__icon--declined,
+.fs-tap__icon--error,
+.fs-tap__icon--unsupported {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.fs-tap__amount {
+  margin: 0;
+  font: 800 32px/40px var(--font-sans);
+  color: var(--color-ink-900);
+}
+
+.fs-tap__title {
+  margin: 0;
+  font: 700 20px/28px var(--font-sans);
+  color: var(--color-ink-900);
+}
+
+.fs-tap__text {
+  margin: 0;
+  max-width: 320px;
+  font: 400 14px/20px var(--font-sans);
+  color: var(--color-ink-500);
+}
+
+.fs-tap__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+}
