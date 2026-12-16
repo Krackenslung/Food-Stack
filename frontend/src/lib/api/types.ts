@@ -62,6 +62,8 @@ export type StoreInfo = {
   opensAt: string
   closesAt: string
   waitMinutes: number
+  /** true when pey CoDi payments are enabled on the server. */
+  codiEnabled?: boolean
 }
 
 export type CartLineInput = {
@@ -514,29 +516,6 @@ export type EightySixItem = {
   /** 'stock' = tracked stock is 0 (cannot be restored here); 'manual' = marked by staff. */
   reason: 'stock' | 'manual'
 }
-
-export type PosWaitingKind = 'bill_requested' | 'pay_link_sent' | 'counter'
-
-export type PosWaitingItem = {
-  /** 'table:7' or 'order:12'; sent back to POST /staff/pos/collect. */
-  id: string
-  label: string
-  /** Server name for table bills, null otherwise. */
-  server: string | null
-  total: string
-  kind: PosWaitingKind
-}
-
-export type PosPaymentMethod = 'cash' | 'card' | 'payLink'
-
-export type PosChargeRequest = {
-  items: { productId: number; quantity: number }[]
-  method: PosPaymentMethod
-  /** Total shown at confirmation. MSW rejects a different current total before creating an order. */
-  expectedTotal: string
-}
-
-export type PosChargeResult = { orderId: number; orderNumber: string; total: string }
 
 export type FloorZone = 'main' | 'terrace' | 'bar'
 export type TableState = 'free' | 'seated' | 'cooking' | 'ready' | 'bill'

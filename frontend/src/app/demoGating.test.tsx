@@ -10,9 +10,8 @@ setupMockApi()
 
 afterEach(() => setDemoModeForTests(true))
 
-/** Screens whose endpoints exist only in the mock API (S2, S3, S4, A11, W1). */
+/** Screens whose endpoints exist only in the mock API (S3, S4, A11, W1). */
 const MOCK_ONLY: [path: string, link: string][] = [
-  ['/staff/pos', 'Point of sale'],
   ['/staff/floor', 'Floor map'],
   ['/admin/shift', 'Shift overview'],
   ['/admin/whatsapp', 'WhatsApp bot'],
@@ -48,12 +47,11 @@ describe('mock-only screens when the mock API is off', () => {
     expect(screen.getByRole('link', { name: 'Promo codes' })).toBeInTheDocument()
   })
 
-  it('drop the service links for staff but keep the kitchen board', async () => {
+  it('drop the mock-only service links for staff but keep the kitchen board', async () => {
     setDemoModeForTests(false)
     signInAs('staff')
     renderApp('/kitchen')
     expect(await screen.findByRole('link', { name: 'Kitchen display' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Point of sale' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Floor map' })).toBeNull()
   })
 

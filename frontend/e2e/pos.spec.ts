@@ -3,38 +3,38 @@ import { resetMockDb, signIn } from './helpers'
 
 test.beforeEach(async ({ page }) => resetMockDb(page))
 
-test('POS: no stale amount while a new quote is pending, then charges the new total', async ({
-  page,
-}) => {
+test('POS: opens a shift, charges once and collects cash with change', async ({ page }) => {
   await signIn(page, 'staff')
-  // Mock switch: hold every quote for 1.5 s so the pending state can be observed.
-  await page.evaluate(() => localStorage.setItem('foodstack-mock-quote-delay', '1500'))
   await page.goto('/staff/pos')
-  await expect(page.getByRole('heading', { name: 'Point of sale', level: 1 })).toBeVisible()
 
-  const tiles = page.locator('.fs-pos__tile:not([disabled])')
-  const charge = page.getByRole('button', { name: /^Charge/ })
-  await expect(tiles.first()).toBeVisible()
+  await page.getByLabel('Opening cash').fill('200.00')
+  await page.getByRole('button', { name: 'Start shift' }).click()
 
-  // First basket: pending quote -> plain "Charge", disabled, no total anywhere.
-  await tiles.nth(0).click()
-  await expect(charge).toBeDisabled()
-  await expect(charge).toHaveText('Charge')
-  await expect(charge).toHaveText(/^Charge \$\d+\.\d{2}$/, { timeout: 5000 })
-  await expect(charge).toBeEnabled()
-  const first = (await charge.textContent()) ?? ''
+  await page.locator('.fs-pos__tile:not([disabled])').first().click()
+  const charge = page.getByRole('button', { name: /^Charge \$\d+\.\d{2}$/ })
+  await expect(charge).toBeEnabled({ timeout: 5000 })
+  await charge.dblclick()
 
-  // Second basket: the old amount must disappear while the new quote loads.
-  await tiles.nth(1).click()
-  await expect(charge).toBeDisabled()
-  await expect(charge).toHaveText('Charge')
-  await expect(page.locator('.fs-pos__total dd')).toHaveText('–')
-  await expect(charge).toHaveText(/^Charge \$\d+\.\d{2}$/, { timeout: 5000 })
-  await expect(charge).toBeEnabled()
-  const second = (await charge.textContent()) ?? ''
-  expect(second).not.toBe(first)
+  await expect(page.getByTestId('amount-due')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Complete sale' })).toBeDisabled()
+  for (const key of ['1', '0', '0', '0', '0']) {
+    await page.locator('.fs-pos__keypad').getByRole('button', { name: key, exact: true }).click()
+  }
+  await page.getByRole('button', { name: 'Complete sale' }).click()
+  await expect(page.getByText('Payment received')).toBeVisible()
+  await expect(page.getByTestId('change-due')).toHaveText(/\$\d+\.\d{2}/)
+})
 
-  await charge.click()
-  await expect(page.getByText(/charged · \$\d+\.\d{2}/)).toBeVisible()
-  await expect(page.getByText('Tap a product to add it.')).toBeVisible()
+test('POS: phone width shows one step at a time without sideways scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, 'staff')
+  await page.goto('/staff/pos')
+  await page.getByLabel('Opening cash').fill('50')
+  await page.getByRole('button', { name: 'Start shift' }).click()
+  await page.locator('.fs-pos__tile:not([disabled])').first().click()
+  await expect(page.getByRole('button', { name: 'View order' })).toBeVisible()
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  )
+  expect(overflow).toBe(false)
 })

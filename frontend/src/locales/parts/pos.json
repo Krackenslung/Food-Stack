@@ -1,0 +1,246 @@
+{
+  "en": {
+    "pos": {
+      "title": "Point of sale",
+      "search": "Search menu…",
+      "products": "Products",
+      "categories": "Categories",
+      "back": "Back",
+      "cancelOrder": "Cancel this order",
+      "charge": "Charge",
+      "chargeAmount": "Charge {{total}}",
+      "clear": "Clear order",
+      "collect": "Collect",
+      "connectionLost": "Connection lost. Your order is still here: try again when you are back online.",
+      "currentOrder": "Current order",
+      "newOrder": "New order",
+      "customerName": "Customer name (optional)",
+      "discount": "Discount",
+      "editLine": "Edit {{name}}",
+      "eightySixed": "Sold out",
+      "emptyTitle": "No products found",
+      "emptyBody": "Try another search or category.",
+      "fulfillmentLabel": "Order type",
+      "ingredients": "Ingredients",
+      "kitchenNote": "Note for the kitchen",
+      "method": "Payment method",
+      "nothingWaiting": "No payments waiting.",
+      "offline": "You are offline. Charging is paused.",
+      "orderEmpty": "Tap a product to add it.",
+      "promo": "Promo code",
+      "promoApplied": "Promo applied.",
+      "promoInvalid": "This promo code is not valid.",
+      "quantity": "Quantity",
+      "resume": "Resume payment",
+      "serviceFee": "Service fee",
+      "subtotal": "Subtotal",
+      "tax": "Tax",
+      "total": "Total",
+      "tapToPay": "Tap card or phone (NFC)",
+      "viewOrder": "View order",
+      "waiting": "Waiting for payment",
+      "waitingPayment": "Order {{number}} is waiting for payment.",
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "methods": {
+        "cash": "Cash",
+        "card": "Card",
+        "codi": "pey CoDi"
+      },
+      "fulfillment": {
+        "dine_in": "Dine-in",
+        "pickup": "Pickup",
+        "delivery": "Delivery"
+      },
+      "channels": {
+        "web": "Website",
+        "kiosk": "Kiosk",
+        "table": "Table",
+        "register": "This register"
+      },
+      "pay": {
+        "title": "Collect payment",
+        "due": "Amount due"
+      },
+      "paid": {
+        "title": "Payment received",
+        "next": "New sale"
+      },
+      "cash": {
+        "received": "Cash received",
+        "quick": "Quick amounts",
+        "delete": "Del",
+        "changeAfter": "Change due",
+        "changeDue": "Change due",
+        "complete": "Complete sale"
+      },
+      "pey": {
+        "kind": "How to charge",
+        "kinds": {
+          "qr": "QR",
+          "pn": "Phone",
+          "link": "Link"
+        },
+        "phone": "Customer's phone",
+        "phoneHint": "10 digits. It is not saved.",
+        "send": "Send request",
+        "qrAlt": "pey QR code",
+        "sentTo": "Request sent to the phone ending in {{last4}}",
+        "waiting": "Waiting for payment · {{left}} left",
+        "review": "This payment needs a review. Do not charge again.",
+        "expired": "The charge expired.",
+        "failed": "The charge failed.",
+        "tryAgain": "Try again",
+        "otherWay": "Pay another way"
+      },
+      "shift": {
+        "openTitle": "Start your shift",
+        "openBody": "Count the cash in the drawer before the first sale.",
+        "openingCash": "Opening cash",
+        "amountInvalid": "Enter an amount like 200.00",
+        "open": "Start shift",
+        "close": "Close shift",
+        "closeTitle": "Close shift",
+        "countedCash": "Counted cash",
+        "expectedHint": "The drawer should hold {{amount}}.",
+        "expected": "Expected",
+        "counted": "Counted",
+        "difference": "Difference",
+        "done": "Done",
+        "drawer": "Drawer should hold {{amount}}"
+      },
+      "errors": {
+        "SHIFT_ALREADY_OPEN": "A shift is already open on this register.",
+        "NO_OPEN_SHIFT": "Start a shift before taking cash.",
+        "CASH_SHORT": "The cash does not cover the total.",
+        "QUOTE_CHANGED": "The total changed. Check the new amount and charge again.",
+        "NETWORK_ERROR": "Connection lost. Your order is still here.",
+        "FORBIDDEN": "You do not have access to the register.",
+        "IDEMPOTENCY_KEY_INVALID": "Could not start the charge. Try again.",
+        "PHONE_INVALID": "Enter a valid 10-digit phone number."
+      }
+    }
+  },
+  "es": {
+    "pos": {
+      "title": "Caja",
+      "search": "Buscar en el menú…",
+      "products": "Productos",
+      "categories": "Categorías",
+      "back": "Atrás",
+      "cancelOrder": "Cancelar esta orden",
+      "charge": "Cobrar",
+      "chargeAmount": "Cobrar {{total}}",
+      "clear": "Vaciar orden",
+      "collect": "Cobrar",
+      "connectionLost": "Se perdió la conexión. Tu orden sigue aquí: inténtalo de nuevo cuando vuelva.",
+      "currentOrder": "Orden actual",
+      "newOrder": "Orden nueva",
+      "customerName": "Nombre del cliente (opcional)",
+      "discount": "Descuento",
+      "editLine": "Editar {{name}}",
+      "eightySixed": "Agotado",
+      "emptyTitle": "No hay productos",
+      "emptyBody": "Prueba otra búsqueda o categoría.",
+      "fulfillmentLabel": "Tipo de orden",
+      "ingredients": "Ingredientes",
+      "kitchenNote": "Nota para la cocina",
+      "method": "Método de pago",
+      "nothingWaiting": "No hay pagos pendientes.",
+      "offline": "Sin conexión. El cobro está en pausa.",
+      "orderEmpty": "Toca un producto para agregarlo.",
+      "promo": "Código promocional",
+      "promoApplied": "Promoción aplicada.",
+      "promoInvalid": "Este código no es válido.",
+      "quantity": "Cantidad",
+      "resume": "Continuar el cobro",
+      "serviceFee": "Cargo por servicio",
+      "subtotal": "Subtotal",
+      "tax": "Impuesto",
+      "total": "Total",
+      "tapToPay": "Acerca tarjeta o celular (NFC)",
+      "viewOrder": "Ver orden",
+      "waiting": "Esperando pago",
+      "waitingPayment": "La orden {{number}} espera su pago.",
+      "items_one": "{{count}} artículo",
+      "items_other": "{{count}} artículos",
+      "methods": {
+        "cash": "Efectivo",
+        "card": "Tarjeta",
+        "codi": "pey CoDi"
+      },
+      "fulfillment": {
+        "dine_in": "Comer aquí",
+        "pickup": "Para llevar",
+        "delivery": "A domicilio"
+      },
+      "channels": {
+        "web": "Sitio web",
+        "kiosk": "Kiosko",
+        "table": "Mesa",
+        "register": "Esta caja"
+      },
+      "pay": {
+        "title": "Cobrar",
+        "due": "Monto a cobrar"
+      },
+      "paid": {
+        "title": "Pago recibido",
+        "next": "Nueva venta"
+      },
+      "cash": {
+        "received": "Efectivo recibido",
+        "quick": "Montos rápidos",
+        "delete": "Borrar",
+        "changeAfter": "Cambio",
+        "changeDue": "Cambio",
+        "complete": "Completar venta"
+      },
+      "pey": {
+        "kind": "Cómo cobrar",
+        "kinds": {
+          "qr": "QR",
+          "pn": "Celular",
+          "link": "Enlace"
+        },
+        "phone": "Celular del cliente",
+        "phoneHint": "10 dígitos. No se guarda.",
+        "send": "Enviar solicitud",
+        "qrAlt": "Código QR de pey",
+        "sentTo": "Solicitud enviada al celular que termina en {{last4}}",
+        "waiting": "Esperando el pago · quedan {{left}}",
+        "review": "Este pago necesita revisión. No cobres de nuevo.",
+        "expired": "El cobro venció.",
+        "failed": "El cobro falló.",
+        "tryAgain": "Intentar de nuevo",
+        "otherWay": "Pagar de otra forma"
+      },
+      "shift": {
+        "openTitle": "Inicia tu turno",
+        "openBody": "Cuenta el efectivo del cajón antes de la primera venta.",
+        "openingCash": "Efectivo inicial",
+        "amountInvalid": "Escribe un monto como 200.00",
+        "open": "Iniciar turno",
+        "close": "Cerrar turno",
+        "closeTitle": "Cerrar turno",
+        "countedCash": "Efectivo contado",
+        "expectedHint": "El cajón debería tener {{amount}}.",
+        "expected": "Esperado",
+        "counted": "Contado",
+        "difference": "Diferencia",
+        "done": "Listo",
+        "drawer": "El cajón debería tener {{amount}}"
+      },
+      "errors": {
+        "SHIFT_ALREADY_OPEN": "Ya hay un turno abierto en esta caja.",
+        "NO_OPEN_SHIFT": "Inicia un turno antes de cobrar en efectivo.",
+        "CASH_SHORT": "El efectivo no alcanza para el total.",
+        "QUOTE_CHANGED": "El total cambió. Revisa el nuevo monto y cobra de nuevo.",
+        "NETWORK_ERROR": "Se perdió la conexión. Tu orden sigue aquí.",
+        "FORBIDDEN": "No tienes acceso a la caja.",
+        "IDEMPOTENCY_KEY_INVALID": "No se pudo iniciar el cobro. Inténtalo de nuevo.",
+        "PHONE_INVALID": "Escribe un celular válido de 10 dígitos."
+      }
+    }
+  }
+}
