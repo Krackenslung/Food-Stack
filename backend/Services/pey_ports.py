@@ -91,6 +91,9 @@ class PeyAttempt:
     state: AttemptState = AttemptState.CREATING
     charge: PeyCharge | None = None
     live: bool = True  # False once replaced by a newer attempt
+    #: The order total at reservation time when it differs from ``expected`` (hackathon demo
+    #: amount). Not stored: only ``reserve`` reads it.
+    order_total: Decimal | None = None
 
 
 @dataclass(frozen=True)

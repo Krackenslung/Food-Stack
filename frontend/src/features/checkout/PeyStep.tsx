@@ -7,6 +7,7 @@ import { pey, svgDataUrl } from '../../lib/api/pey'
 import type { PeyKind, PeyStatus } from '../../lib/api/pey'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { apiErrorMessage } from '../shared/helpers'
+import { useStoreInfo } from '../shared/queries'
 import './PeyStep.css'
 
 type PeyStepProps = {
@@ -26,7 +27,19 @@ type PeyStepProps = {
 
 /** pey has no sandbox logo: the label is text until the official SVGs are added (docs.pey.mx brand assets). */
 export function PeyBadge({ large = false }: { large?: boolean }) {
-  return <span className={`fs-pey__badge${large ? ' fs-pey__badge--large' : ''}`}>pey · CoDi</span>
+  const { t } = useTranslation()
+  const { data: store } = useStoreInfo()
+  return (
+    <>
+      <span className={`fs-pey__badge${large ? ' fs-pey__badge--large' : ''}`}>pey · CoDi</span>
+      {store?.peyDemoAmount && (
+        // Hackathon demo: the server charges exactly this amount (PEY_DEMO_AMOUNT), not the total.
+        <p className="fs-pey__demo" role="note">
+          {t('pey.demoNotice', { amount: store.peyDemoAmount })}
+        </p>
+      )}
+    </>
+  )
 }
 
 function digitsOf(value: string): string {

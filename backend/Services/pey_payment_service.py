@@ -5,6 +5,7 @@ import secrets
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from decimal import Decimal
 from uuid import uuid4
 
 from backend.Services.pey_ports import (
@@ -87,7 +88,9 @@ class PeyPaymentService:
         repository: PeyRepository,
         *,
         clock: Callable[[], float] = time.time,
+        demo_amount: Decimal | None = None,
     ):
+        self._demo_amount = demo_amount
         self._gateway = gateway
         self._repo = repository
         self._clock = clock
@@ -119,7 +122,12 @@ class PeyPaymentService:
         ):
             raise PeyError("PEY_ORDER_INVALID", 422)
         try:
-            amount = money(order.total)
+            order_total = money(order.total)
+            # HACKATHON DEMO (PEY_DEMO_AMOUNT): the exact charge is $0.01 MXN. The order keeps its
+            # normal prices, but the CoDi charge is this server-side amount, never a browser value
+            # and never 0 (a zero-amount QR is an open QR where the payer types the amount).
+            # Turn PEY_DEMO_AMOUNT off after the hackathon.
+            amount = self._demo_amount if self._demo_amount is not None else order_total
             if amount <= 0:
                 raise ValueError("Zero charge.")
         except ValueError:
@@ -135,6 +143,7 @@ class PeyPaymentService:
             started,
             str(token.int % 9_999_999 + 1),
             started + QR_EXPIRATION if kind != ChargeKind.LINK else None,
+            order_total=order_total,
         )
         if not self._repo.reserve(attempt):
             raise PeyError("PEY_ATTEMPT_EXISTS", 409)
@@ -385,7 +394,9 @@ class PeyPaymentService:
             event_id,
             attempt,
             paid,
-            lambda order, receipt, released: self._classify(attempt, order, receipt, released),
+            lambda order, receipt, released: self._classify(
+                attempt, order, receipt, released, demo=self._demo_amount is not None
+            ),
         )
 
     def _qr_receipts(self, qr_id: str) -> tuple[PeyReceipt, ...]:
@@ -408,7 +419,11 @@ class PeyPaymentService:
 
     @staticmethod
     def _classify(
-        attempt: PeyAttempt, order: CodiOrder | None, receipt: PeyReceipt, released: bool
+        attempt: PeyAttempt,
+        order: CodiOrder | None,
+        receipt: PeyReceipt,
+        released: bool,
+        demo: bool = False,
     ) -> ReceiptDecision:
         assert attempt.charge is not None
         if attempt.kind == ChargeKind.LINK:
@@ -440,7 +455,7 @@ class PeyPaymentService:
             or order is None
             or order.id != attempt.order_id
             or order.currency != attempt.currency
-            or order.total != attempt.expected
+            or (order.total != attempt.expected and not demo)
             or order.payment_method != "codi"
         ):
             kind = ReceiptDisposition.MISMATCH

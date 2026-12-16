@@ -25,7 +25,8 @@ class FakePeyRepository:
             if (
                 any(a.live and a.order_id == attempt.order_id for a in self.attempts.values())
                 or self.order.id != attempt.order_id
-                or self.order.total != attempt.expected
+                or self.order.total
+                != (attempt.order_total if attempt.order_total is not None else attempt.expected)
                 or self.order.currency != attempt.currency
                 or self.order.payment_method != "codi"
                 or self.order.status != "pending_payment"

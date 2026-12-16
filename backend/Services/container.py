@@ -157,7 +157,7 @@ def _build_pey(config: Config) -> PeyPaymentService | None:
         bank_account_id=config.pey_bank_account_id,
         allow_writes=True,
     )
-    return PeyPaymentService(client, SqlPeyRepository())
+    return PeyPaymentService(client, SqlPeyRepository(), demo_amount=config.pey_demo_amount)
 
 
 def _build_delivery(config: Config) -> DeliveryService | None:

@@ -89,6 +89,8 @@ class Config:
     pey_api_key: str = field(default="", repr=False)
     pey_webhook_secret: str = field(default="", repr=False)
     pey_bank_account_id: str | None = None
+    #: Hackathon demo: when set, every CoDi charge is exactly this amount (PEY_DEMO_AMOUNT).
+    pey_demo_amount: Decimal | None = None
     # Stripe Tap to Pay (F-09). Off by default; MXN orders only (see Services/tap_to_pay_service).
     stripe_tap_to_pay_enabled: bool = False
     stripe_terminal_location_id: str = ""
@@ -148,6 +150,21 @@ class Config:
         )
 
 
+def _demo_amount(env):
+    raw = _text(env, "PEY_DEMO_AMOUNT")
+    if not raw:
+        return None
+    try:
+        amount = Decimal(raw)
+        exact = amount.quantize(Decimal("0.01"))
+    except InvalidOperation:
+        raise ConfigError("PEY_DEMO_AMOUNT must be an amount such as 0.01.") from None
+    if not amount.is_finite() or exact != amount or exact < Decimal("0.01"):
+        # Never 0: a zero-amount CoDi QR lets the payer type any amount.
+        raise ConfigError("PEY_DEMO_AMOUNT must be at least 0.01 with two decimals.")
+    return exact
+
+
 def _pey_config(env):
     enabled = _text(env, "PEY_ENABLED", "0")
     if enabled not in {"0", "1"}:
@@ -178,6 +195,7 @@ def _pey_config(env):
         "pey_api_key": api_key,
         "pey_webhook_secret": secret,
         "pey_bank_account_id": bank_id or None,
+        "pey_demo_amount": _demo_amount(env),
     }
 
 

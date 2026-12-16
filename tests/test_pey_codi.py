@@ -478,3 +478,57 @@ def test_only_an_admin_reads_the_review_queue_or_asks_for_a_refund(api):
         assert (
             client.post("/api/orders/7/refund", json={}, headers=bearer(1, role)).status_code == 403
         )
+
+
+# ---- hackathon demo amount (PEY_DEMO_AMOUNT) ----------------------------------------------
+
+
+def test_the_demo_amount_is_what_pey_is_asked_to_charge_and_it_pays_the_order(clock):
+    gateway = Mock(spec=PeyGateway)
+    repo = FakePeyRepository(order())
+    service = PeyPaymentService(gateway, repo, clock=lambda: clock[0], demo_amount=Decimal("0.01"))
+    gateway.create_qr.return_value = PeyCharge(QR, qr_string="x")
+    attempt = service.start(7, ChargeKind.QR)
+    assert gateway.create_qr.call_args.args[0] == Decimal("0.01")  # the order total is 29.47
+    assert attempt.expected == Decimal("0.01")
+    penny = receipt(
+        base=Decimal("0.01"), total=Decimal("0.01"), payable_type="API_CODI_QR", payable_id=None
+    )
+    gateway.get_qr_transactions.return_value = ReceiptPage((penny,), None)
+    result = service.handle_event(
+        "evt-1", {"type": "codi.qr.payment_received", "codiQrId": QR, "transactionId": TX1}
+    )
+    assert result.decisions[0].disposition is ReceiptDisposition.CONFIRMED
+    assert repo.confirmed_orders == {7}
+
+
+def test_with_the_demo_amount_a_full_price_payment_is_not_the_expected_amount(clock):
+    gateway = Mock(spec=PeyGateway)
+    repo = FakePeyRepository(order())
+    service = PeyPaymentService(gateway, repo, clock=lambda: clock[0], demo_amount=Decimal("0.01"))
+    gateway.create_qr.return_value = PeyCharge(QR, qr_string="x")
+    service.start(7, ChargeKind.QR)
+    gateway.get_qr_transactions.return_value = ReceiptPage(
+        (receipt(payable_type="API_CODI_QR", payable_id=None),), None
+    )  # 29.47 paid
+    result = service.handle_event(
+        "evt-1", {"type": "codi.qr.payment_received", "codiQrId": QR, "transactionId": TX1}
+    )
+    assert result.decisions[0].disposition is ReceiptDisposition.EXCESS
+    assert not repo.confirmed_orders
+
+
+@pytest.mark.parametrize("value", ["0", "0.00", "0.001", "-1", "abc", "NaN"])
+def test_the_demo_amount_can_never_be_zero_or_fractional(value):
+    from backend.config import ConfigError
+
+    env = {
+        "PEY_ENABLED": "1",
+        "PEY_API_KEY": "k" * 20,
+        "PEY_WEBHOOK_SECRET": "whsec_" + "QUJD" * 8,
+        "PEY_DEMO_AMOUNT": value,
+    }
+    with pytest.raises(ConfigError):
+        load_config(env)
+    assert load_config({**env, "PEY_DEMO_AMOUNT": "0.01"}).pey_demo_amount == Decimal("0.01")
+    assert load_config({**env, "PEY_DEMO_AMOUNT": ""}).pey_demo_amount is None

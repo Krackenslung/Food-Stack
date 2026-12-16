@@ -60,6 +60,8 @@ export type StoreInfo = {
   paymentsEnabled: boolean
   /** pey · CoDi is on (the server has it enabled and the currency is MXN). */
   codiEnabled?: boolean
+  /** Hackathon demo: every CoDi charge is exactly this amount in MXN (PEY_DEMO_AMOUNT). */
+  peyDemoAmount?: string | null
   /** "HH:MM" local time; used for "Closed · opens at 11:00" and "Open until 11:00 PM". */
   opensAt: string
   closesAt: string

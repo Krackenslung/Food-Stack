@@ -30,6 +30,9 @@ class PublicService:
             "currency": self._config.currency,
             "isOpen": self._hours.is_open(self._clock()),
             "paymentsEnabled": self._payments_enabled,
+            "peyDemoAmount": (
+                str(self._config.pey_demo_amount) if self._config.pey_demo_amount else None
+            ),
             # CoDi (F-08) needs the flag on and a store that charges in pesos.
             "codiEnabled": self._config.pey_enabled and str(self._config.currency).upper() == "MXN",
             "opensAt": self._hours.opens.strftime("%H:%M"),

@@ -118,7 +118,10 @@ class SqlPeyRepository(SqlOrderRepository):
                     order.status != "pending_payment"
                     or order.payment_method != "codi"
                     or order.payment_status == "paid"
-                    or order.total != attempt.expected
+                    or order.total
+                    != (
+                        attempt.order_total if attempt.order_total is not None else attempt.expected
+                    )
                     or order.currency != attempt.currency
                 ):
                     return False
