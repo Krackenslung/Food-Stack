@@ -32,6 +32,9 @@ import { newIdempotencyKey } from '../../lib/idempotency'
 import { isValidAddress, isValidPhone } from '../../lib/contact'
 import { CartSummary } from '../cart/CartSummary'
 import { toLineInputs, useCartStore } from '../cart/cartStore'
+import { TableBar } from '../tables/TableBar'
+import { rememberTableOrder } from '../tables/tableOrder'
+import { useGuestTable } from '../tables/tableStore'
 import { apiErrorMessage, describeChanges, formatHour } from '../shared/helpers'
 import { useMoney, useQuote, useStoreInfo } from '../shared/queries'
 import { saveGuestToken } from '../orders/guestOrders'
@@ -53,7 +56,10 @@ export function CheckoutPage() {
   const { data: store } = useStoreInfo()
   const items = useCartStore((s) => s.items)
   const promoCode = useCartStore((s) => s.promoCode)
-  const fulfillmentType = useCartStore((s) => s.fulfillmentType)
+  const cartFulfillment = useCartStore((s) => s.fulfillmentType)
+  // A guest at a table orders dine-in: no pickup or delivery to choose (F-06).
+  const table = useGuestTable()
+  const fulfillmentType: FulfillmentType = table ? 'dine_in' : cartFulfillment
   const setFulfillmentType = useCartStore((s) => s.setFulfillmentType)
   const clearCart = useCartStore((s) => s.clear)
   const { data: quote } = useQuote({ items, promoCode, fulfillmentType })
@@ -96,6 +102,7 @@ export function CheckoutPage() {
     onSuccess: (result) => {
       // A guest has no account: the token is the only key to the order from now on.
       if (result.guestToken) saveGuestToken(result.orderId, result.guestToken)
+      if (table) rememberTableOrder({ id: result.orderId, token: result.guestToken })
       if (result.clientSecret) {
         // Card: the order exists but is unpaid. Keep the cart until payment is confirmed
         // (the tracking page clears it) so abandoning payment doesn't lose the basket.
@@ -144,6 +151,7 @@ export function CheckoutPage() {
       items: toLineInputs(items),
       promoCode: promoCode.trim() || undefined,
       fulfillmentType,
+      tableId: table?.id,
       contact: { name: name.trim(), phone: phone.trim(), email: email.trim() },
       deliveryAddress: fulfillmentType === 'delivery' ? address.trim() : undefined,
       scheduledFor: asap ? undefined : new Date(scheduledFor).toISOString(),
@@ -255,75 +263,90 @@ export function CheckoutPage() {
                 />
               </section>
 
-              <section className="fs-checkout__card" aria-labelledby="fulfillment-title">
-                <CardHeading
-                  index={2}
-                  id="fulfillment-title"
-                  title={t('checkout.fulfillment')}
-                  hint={t('checkout.fulfillmentHint')}
-                />
-                <div className="fs-checkout__row">
-                  {(['pickup', 'delivery'] as FulfillmentType[]).map((type) => (
-                    <RadioCard
-                      key={type}
-                      name="fulfillment"
-                      checked={fulfillmentType === type}
-                      onChange={() => setFulfillmentType(type)}
-                      icon={type === 'pickup' ? Home : Truck}
-                      title={t(`cart.${type}`)}
-                      description={t(`checkout.${type}Desc`, { minutes: store?.waitMinutes ?? 15 })}
-                    />
-                  ))}
-                </div>
-
-                {fulfillmentType === 'pickup' && store && (
-                  <div className="fs-checkout__store">
-                    <MapPin size={18} aria-hidden="true" />
-                    <div>
-                      <strong>{store.name}</strong>
-                      <span>{store.address || t('checkout.addressPending')}</span>
-                    </div>
+              {table && (
+                <section className="fs-checkout__card" aria-labelledby="fulfillment-title">
+                  <CardHeading
+                    index={2}
+                    id="fulfillment-title"
+                    title={t('checkout.fulfillment')}
+                    hint={t('tables.checkoutHint')}
+                  />
+                  <TableBar />
+                </section>
+              )}
+              {!table && (
+                <section className="fs-checkout__card" aria-labelledby="fulfillment-title">
+                  <CardHeading
+                    index={2}
+                    id="fulfillment-title"
+                    title={t('checkout.fulfillment')}
+                    hint={t('checkout.fulfillmentHint')}
+                  />
+                  <div className="fs-checkout__row">
+                    {(['pickup', 'delivery'] as FulfillmentType[]).map((type) => (
+                      <RadioCard
+                        key={type}
+                        name="fulfillment"
+                        checked={fulfillmentType === type}
+                        onChange={() => setFulfillmentType(type)}
+                        icon={type === 'pickup' ? Home : Truck}
+                        title={t(`cart.${type}`)}
+                        description={t(`checkout.${type}Desc`, {
+                          minutes: store?.waitMinutes ?? 15,
+                        })}
+                      />
+                    ))}
                   </div>
-                )}
-                {fulfillmentType === 'delivery' && (
-                  <Input
-                    label={t('checkout.address')}
-                    icon={MapPin}
-                    value={address}
-                    autoComplete="street-address"
-                    error={errors.address}
-                    onChange={(event) => setAddress(event.target.value)}
-                  />
-                )}
 
-                <div className="fs-checkout__when">
-                  <Chip active={asap} onClick={() => setAsap(true)}>
-                    <Clock size={16} aria-hidden="true" />
-                    {t('checkout.asap')}
-                  </Chip>
-                  <Chip active={!asap} onClick={() => setAsap(false)}>
-                    {t('checkout.later')}
-                  </Chip>
-                </div>
-                {!asap && (
-                  <Input
-                    label={t('checkout.scheduleAt')}
-                    type="datetime-local"
-                    value={scheduledFor}
-                    min={earliestSchedule(new Date())}
-                    error={errors.schedule}
-                    helper={
-                      store
-                        ? t('checkout.scheduleHint', {
-                            opens: formatHour(store.opensAt, language),
-                            closes: formatHour(store.closesAt, language),
-                          })
-                        : undefined
-                    }
-                    onChange={(event) => setScheduledFor(event.target.value)}
-                  />
-                )}
-              </section>
+                  {fulfillmentType === 'pickup' && store && (
+                    <div className="fs-checkout__store">
+                      <MapPin size={18} aria-hidden="true" />
+                      <div>
+                        <strong>{store.name}</strong>
+                        <span>{store.address || t('checkout.addressPending')}</span>
+                      </div>
+                    </div>
+                  )}
+                  {fulfillmentType === 'delivery' && (
+                    <Input
+                      label={t('checkout.address')}
+                      icon={MapPin}
+                      value={address}
+                      autoComplete="street-address"
+                      error={errors.address}
+                      onChange={(event) => setAddress(event.target.value)}
+                    />
+                  )}
+
+                  <div className="fs-checkout__when">
+                    <Chip active={asap} onClick={() => setAsap(true)}>
+                      <Clock size={16} aria-hidden="true" />
+                      {t('checkout.asap')}
+                    </Chip>
+                    <Chip active={!asap} onClick={() => setAsap(false)}>
+                      {t('checkout.later')}
+                    </Chip>
+                  </div>
+                  {!asap && (
+                    <Input
+                      label={t('checkout.scheduleAt')}
+                      type="datetime-local"
+                      value={scheduledFor}
+                      min={earliestSchedule(new Date())}
+                      error={errors.schedule}
+                      helper={
+                        store
+                          ? t('checkout.scheduleHint', {
+                              opens: formatHour(store.opensAt, language),
+                              closes: formatHour(store.closesAt, language),
+                            })
+                          : undefined
+                      }
+                      onChange={(event) => setScheduledFor(event.target.value)}
+                    />
+                  )}
+                </section>
+              )}
 
               <section className="fs-checkout__card" aria-labelledby="payment-title">
                 <CardHeading

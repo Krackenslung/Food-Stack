@@ -17,6 +17,8 @@ import {
 } from '../../design-system'
 import { api } from '../../lib/api/endpoints'
 import type { KitchenBoard, KitchenStatus, KitchenTicket, OrderStatus } from '../../lib/api/types'
+import type { TableOrderFields } from '../../lib/api/tables'
+import { TableMovesAlert } from '../tables/TableMovesAlert'
 import { useNow } from '../../lib/useNow'
 import { apiErrorMessage, describeChanges } from '../shared/helpers'
 import { actionFor, formatTimer, minutesOverTarget, NEXT_STATUS, shortName } from './kitchen'
@@ -143,6 +145,7 @@ export function KitchenPage() {
             </Button>
           </div>
         </header>
+        <TableMovesAlert />
 
         {isError && (
           <ErrorBanner
@@ -251,7 +254,9 @@ function Ticket({ ticket, now, isNew, language, busy, onAdvance }: TicketProps) 
           <strong>#{ticket.orderNumber}</strong>
           <span>
             <FulfillmentIcon size={14} aria-hidden="true" />
-            {t(`cart.${ticket.fulfillmentType}`)} · {shortName(ticket.customerName)}
+            {(ticket as KitchenTicket & TableOrderFields).tableName ??
+              t(`cart.${ticket.fulfillmentType}`)}{' '}
+            · {shortName(ticket.customerName)}
           </span>
         </div>
         <span

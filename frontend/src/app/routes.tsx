@@ -7,6 +7,7 @@ import { MenuPage } from '../features/menu/MenuPage'
 import { ProductModal } from '../features/menu/ProductModal'
 import { OrdersPage } from '../features/orders/OrdersPage'
 import { OrderTrackingPage } from '../features/orders/OrderTrackingPage'
+import { TableLandingPage } from '../features/tables/TableLandingPage'
 import { SignupPage } from '../features/auth/SignupPage'
 import { AdminOrdersPage } from '../features/admin/AdminOrdersPage'
 import { CategoriesPage } from '../features/admin/CategoriesPage'
@@ -52,6 +53,8 @@ const pages: RouteObject[] = [
         children: [{ path: ':productId', element: <ProductModal /> }],
       },
       { path: '/cart', element: <CartPage /> },
+      // The printed table QR (F-06): sets the table, then opens the menu.
+      { path: '/t/:code', element: <TableLandingPage /> },
       // Open too: without a session it lists the guest orders kept in this browser.
       { path: '/account/orders', element: <OrdersPage /> },
       // Order tracking is open: a guest order is read with its secret token, a signed-in order
@@ -154,11 +157,7 @@ const pages: RouteObject[] = [
           },
           {
             path: '/admin/tables/qr',
-            element: (
-              <DemoOnly>
-                <TableQrPage />
-              </DemoOnly>
-            ),
+            element: <TableQrPage />,
           },
         ],
       },

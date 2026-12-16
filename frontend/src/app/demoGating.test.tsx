@@ -10,13 +10,12 @@ setupMockApi()
 
 afterEach(() => setDemoModeForTests(true))
 
-/** Screens whose endpoints exist only in the mock API (S2, S3, S4, A11, W1). */
+/** Screens whose endpoints exist only in the mock API (S2, S3, S4, A11). */
 const MOCK_ONLY: [path: string, link: string][] = [
   ['/staff/pos', 'Point of sale'],
   ['/staff/floor', 'Floor map'],
   ['/admin/shift', 'Shift overview'],
   ['/admin/whatsapp', 'WhatsApp bot'],
-  ['/admin/tables/qr', 'Table QR codes'],
 ]
 
 function recordRequests() {
@@ -62,7 +61,6 @@ describe('mock-only screens when the mock API is off', () => {
     signInAs('admin')
     renderApp('/admin/whatsapp')
     expect(await screen.findByRole('link', { name: 'Point of sale' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Table QR codes' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Page not found' })).toBeNull()
   })
 

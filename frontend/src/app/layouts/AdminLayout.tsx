@@ -95,11 +95,9 @@ function buildGroups(
         { to: '/admin/customers', label: t('admin.items.customers'), icon: Users },
         { to: '/admin/promo-codes', label: t('admin.items.promos'), icon: TicketPercent },
         ...(demo
-          ? [
-              { to: '/admin/whatsapp', label: t('admin.items.whatsapp'), icon: MessageCircle },
-              { to: '/admin/tables/qr', label: t('admin.items.tableQr'), icon: Grid },
-            ]
+          ? [{ to: '/admin/whatsapp', label: t('admin.items.whatsapp'), icon: MessageCircle }]
           : []),
+        { to: '/admin/tables/qr', label: t('admin.items.tableQr'), icon: Grid },
         { to: '/admin/reports', label: t('admin.items.reports'), icon: Chart },
       ],
     },
