@@ -98,7 +98,7 @@ class SqlPosRepository(SqlOrderRepository):
             "OR (o.Payment_Method = 'codi' AND o.Payment_Status = 'unpaid' "
             "AND o.Status = 'pending_payment')) "
             "AND o.Created_At > now() - interval '1 day' "
-            "ORDER BY o.Created_At, o.Id LIMIT 100"
+            "ORDER BY o.Created_At DESC, o.Id DESC LIMIT 100"
         )
         return [
             {
@@ -113,7 +113,7 @@ class SqlPosRepository(SqlOrderRepository):
                 "createdAt": iso(r.Created_At),
                 "itemCount": int(r.Lines),
             }
-            for r in rows
+            for r in reversed(rows)  # the newest 100, shown oldest first
         ]
 
     def collect_cash(self, order_id: int, received: Decimal, shift_id: int, user_id: int) -> dict:
