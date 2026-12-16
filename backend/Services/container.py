@@ -10,8 +10,8 @@ from backend.Services.business_service import BusinessService
 from backend.Services.checkout_service import CheckoutService
 from backend.Services.delivery_service import DeliveryService
 from backend.Services.device_service import DeviceService
-from backend.Services.kiosk_service import KioskService
 from backend.Services.display_service import DisplayService
+from backend.Services.kiosk_service import KioskService
 from backend.Services.payment_service import PaymentService
 from backend.Services.pey_payment_service import PeyPaymentService
 from backend.Services.ports import (

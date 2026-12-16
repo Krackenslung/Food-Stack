@@ -43,8 +43,8 @@ def register_blueprints(app, config=None):
     from backend.Controllers.admin_controller import admin_bp
     from backend.Controllers.auth_controller import auth_bp
     from backend.Controllers.business_controller import business_bp
-    from backend.Controllers.kiosk_controller import kiosk_bp
     from backend.Controllers.display_controller import display_bp
+    from backend.Controllers.kiosk_controller import kiosk_bp
     from backend.Controllers.payment_controller import payment_bp
     from backend.Controllers.pey_controller import pey_bp
     from backend.Controllers.pos_controller import pos_bp
