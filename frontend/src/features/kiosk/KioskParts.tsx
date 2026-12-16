@@ -5,7 +5,7 @@ import { Logo, Minus, Plus, Skeleton } from '../../design-system'
 import { ApiError } from '../../lib/api-client'
 import { kioskApi } from '../../lib/api/kiosk'
 import type { PeyView } from '../../lib/api/kiosk'
-import { useMoney, useStoreInfo } from '../shared/queries'
+import { useMoney } from '../shared/queries'
 
 export const EXIT_HOLD_MS = 5000
 
@@ -165,7 +165,6 @@ type PeyScreenProps = {
 export function PeyScreen({ orderId, total, onPaid, onAnother }: PeyScreenProps) {
   const { t } = useTranslation()
   const money = useMoney()
-  const store = useStoreInfo()
   const [view, setView] = useState<PeyView | null>(null)
   const [failed, setFailed] = useState(false)
   const [now, setNow] = useState(() => Date.now())
@@ -213,9 +212,7 @@ export function PeyScreen({ orderId, total, onPaid, onAnother }: PeyScreenProps)
     <section className="kiosk-screen kiosk-pey">
       <div className="kiosk-pey__head">
         <h1>{t('kiosk.pey.title')}</h1>
-        <p className="kiosk-sub">
-          {money(total)} {store.data?.currency}
-        </p>
+        <p className="kiosk-sub">{money(total)}</p>
       </div>
       {!dead && view?.qrSvg && (
         <div className="kiosk-qr">

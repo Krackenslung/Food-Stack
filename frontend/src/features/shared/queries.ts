@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useLanguage } from '../../app/providers/LanguageProvider'
 import { api } from '../../lib/api/endpoints'
 import type { FulfillmentType } from '../../lib/api/types'
-import { formatMoney } from '../../lib/format'
+import { DEFAULT_CURRENCY, formatMoney } from '../../lib/format'
 import { toLineInputs } from '../cart/cartStore'
 import type { CartItem } from '../cart/cartStore'
 
@@ -44,10 +44,10 @@ export function useQuote(args: {
   })
 }
 
-/** Store currency from `GET /store`; 'USD' only until the store info has loaded. */
+/** Store currency from `GET /store`; 'MXN' only until the store info has loaded. */
 export function useCurrency(): string {
   const { data: store } = useStoreInfo()
-  return store?.currency ?? 'USD'
+  return store?.currency ?? DEFAULT_CURRENCY
 }
 
 /** Money formatter bound to the active language and the store currency. */

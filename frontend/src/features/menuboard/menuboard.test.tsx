@@ -245,7 +245,7 @@ describe('menu board TV', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(POLL_MS)
     })
-    await waitFor(() => expect(screen.getByText('$99.99')).toBeInTheDocument(), COLD)
+    await waitFor(() => expect(screen.getByText('$99.99 MXN')).toBeInTheDocument(), COLD)
     // the network drops: the menu stays
     server.use(
       http.get('*/api/board/menu', () => HttpResponse.error()),

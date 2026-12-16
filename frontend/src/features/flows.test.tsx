@@ -45,7 +45,7 @@ describe('menu and cart panel', () => {
 
     expect(await screen.findByText('Double Burger added to your cart')).toBeInTheDocument()
     // 12.99 + 1.50 service fee + 8% tax on 14.49 (1.16) = 15.65, from the server quote.
-    expect(await screen.findByRole('button', { name: 'Checkout · $15.65' }, SLOW)).toBeEnabled()
+    expect(await screen.findByRole('button', { name: 'Checkout · $15.65 MXN' }, SLOW)).toBeEnabled()
     expect(screen.getByText('1 item')).toBeInTheDocument()
   })
 
@@ -57,7 +57,11 @@ describe('menu and cart panel', () => {
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Add Crispy bacon' }))
     // 12.99 + 1.50 bacon, priced by the server.
-    const add = await within(dialog).findByRole('button', { name: 'Add to order · $14.49' }, SLOW)
+    const add = await within(dialog).findByRole(
+      'button',
+      { name: 'Add to order · $14.49 MXN' },
+      SLOW,
+    )
     await userEvent.click(add)
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -152,13 +156,13 @@ describe('cart page', () => {
     signInAs(null)
     addBurger()
     renderApp('/cart')
-    expect((await screen.findAllByText('$12.99', undefined, SLOW)).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('$12.99 MXN', undefined, SLOW)).length).toBeGreaterThan(0)
 
     const input = screen.getByLabelText('Promo code')
     await userEvent.type(input, 'FOODSTACK20')
     await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
     expect(await screen.findByText('FOODSTACK20 applied', undefined, SLOW)).toBeInTheDocument()
-    expect(screen.getByText('−$2.60')).toBeInTheDocument()
+    expect(screen.getByText('−$2.60 MXN')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
     await userEvent.type(screen.getByLabelText('Promo code'), 'NOPE')

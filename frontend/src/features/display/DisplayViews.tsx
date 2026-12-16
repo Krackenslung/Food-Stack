@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Check, CreditCard, Clock } from '../../design-system'
 import { Logo } from '../../design-system'
 import { useLanguage } from '../../app/providers/LanguageProvider'
-import { formatMoney } from '../../lib/format'
+import { DEFAULT_CURRENCY, formatMoney } from '../../lib/format'
 import type { DisplayLine, DisplayState } from '../../lib/api/display'
 import { itemCount } from './displayFeed'
 
@@ -17,7 +17,7 @@ const WELCOME_PHOTOS = [
 function useMoney(currency?: string) {
   const { language } = useLanguage()
   return (value: string | undefined) =>
-    value === undefined ? '' : formatMoney(value, language, currency ?? 'USD')
+    value === undefined ? '' : formatMoney(value, language, currency ?? DEFAULT_CURRENCY)
 }
 
 /** Raw SVG from the server (QR codes drawn there). Shown as an image so nothing in it can run. */
@@ -225,7 +225,7 @@ export function PeyView({ state }: { state: DisplayState }) {
   const left = useCountdown(state.expiresAt)
   return (
     <section className="cfd cfd--pey" data-step="pey">
-      <TotalPanel state={state} extra={state.currency} />
+      <TotalPanel state={state} />
       <div className="cfd__center">
         <h1 className="cfd__heading cfd__heading--row">
           {t('display.pey.scan')} <span className="cfd__pey">pey</span>

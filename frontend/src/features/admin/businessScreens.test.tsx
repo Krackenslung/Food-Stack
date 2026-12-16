@@ -262,7 +262,7 @@ describe('promo codes screen', () => {
     await userEvent.type(within(dialog).getByLabelText('Max redemptions (optional)'), '10')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(await screen.findByText('$5.00')).toBeInTheDocument()
+    expect(await screen.findByText('$5.00 MXN')).toBeInTheDocument()
     expect(screen.getByText('0 of 10')).toBeInTheDocument()
   })
 

@@ -67,7 +67,7 @@ function receiptOf(token: string, lang: 'en' | 'es'): Receipt | null {
   return {
     orderNumber: `FS-${1000 + order.id}`,
     date: new Date(order.createdAt).toISOString(),
-    currency: 'USD',
+    currency: 'MXN',
     paymentMethod: order.request.paymentMethod,
     lines: order.lines.map((line) => ({
       name: productOf(line.productId).name[lang],

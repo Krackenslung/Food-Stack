@@ -111,7 +111,7 @@ function storeInfo(): StoreInfo {
     name: 'FoodStack Zona Río',
     address: 'Blvd. Sánchez Taboada 10488, Tijuana, B.C.',
     timezone: 'America/Tijuana',
-    currency: 'USD',
+    currency: 'MXN',
     isOpen,
     paymentsEnabled: paymentsEnabled(),
     codiEnabled: codiEnabled(),

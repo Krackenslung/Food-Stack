@@ -1,3 +1,4 @@
+import { formatMoney } from '../../lib/format'
 import { renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -35,9 +36,7 @@ function expectNoDriverMoneyOrDecline() {
 }
 
 function money(amount: string) {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(
-    Number(amount),
-  )
+  return formatMoney(amount, 'en', 'MXN')
 }
 
 async function goOnline() {

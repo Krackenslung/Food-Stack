@@ -8,6 +8,7 @@ import { Badge, Button, Check, Clock } from '../../design-system'
 import { api } from '../../lib/api/endpoints'
 import type { DriverCollect } from '../../lib/api/types'
 import { useNow } from '../../lib/useNow'
+import { formatMoney } from '../../lib/format'
 import { initialsOfName } from '../admin/shift'
 import { apiErrorMessage } from '../shared/helpers'
 import { formatClock, formatCountdown, svgDataUrl } from './driver'
@@ -17,11 +18,7 @@ import { settleFinishedDelivery, useAssignment, useCollect } from './queries'
 function useCollectMoney() {
   const { language } = useLanguage()
   // Amount and currency come from the payload (never assumed): the UI only formats them.
-  return (collect: DriverCollect) =>
-    new Intl.NumberFormat(language === 'es' ? 'es-MX' : 'en-US', {
-      style: 'currency',
-      currency: collect.currency,
-    }).format(Number(collect.amount))
+  return (collect: DriverCollect) => formatMoney(collect.amount, language, collect.currency)
 }
 
 function CustomerCard({ collect, badge }: { collect: DriverCollect; badge: React.ReactNode }) {

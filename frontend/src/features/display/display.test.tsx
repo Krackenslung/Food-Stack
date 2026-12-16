@@ -46,14 +46,14 @@ describe('state views', () => {
     wrap(<OrderView state={ORDER} />)
     expect(screen.getByText('Just added')).toBeInTheDocument()
     expect(screen.getByText('No tomato')).toBeInTheDocument()
-    expect(screen.getByTestId('cfd-total')).toHaveTextContent('$29.13')
+    expect(screen.getByTestId('cfd-total')).toHaveTextContent('$29.13 MXN')
     expect(screen.getByRole('heading', { name: /Ana/ })).toBeInTheDocument()
     expect(itemCount(ORDER)).toBe(3)
   })
 
   it('card payment shows the total and the item count', () => {
     wrap(<CardView state={{ ...ORDER, step: 'card', orderNumber: 'FS-1053' }} />)
-    expect(screen.getByTestId('cfd-total')).toHaveTextContent('$29.13')
+    expect(screen.getByTestId('cfd-total')).toHaveTextContent('$29.13 MXN')
     expect(screen.getByText(/3 items · Order #FS-1053/)).toBeInTheDocument()
     expect(screen.getByText('Waiting for card')).toBeInTheDocument()
   })
@@ -82,8 +82,8 @@ describe('state views', () => {
         }}
       />,
     )
-    expect(screen.getByTestId('cfd-change')).toHaveTextContent('$2.00')
-    expect(screen.getByText('Cash received $50.00')).toBeInTheDocument()
+    expect(screen.getByTestId('cfd-change')).toHaveTextContent('$2.00 MXN')
+    expect(screen.getByText('Cash received $50.00 MXN')).toBeInTheDocument()
     expect(screen.getByText('1053')).toBeInTheDocument()
   })
 })
@@ -100,7 +100,7 @@ describe('the display connection', () => {
 
     await displayApi.publish(ORDER)
     expect(await screen.findByTestId('cfd-total', {}, { timeout: 3000 })).toHaveTextContent(
-      '$29.13',
+      '$29.13 MXN',
     )
 
     server.use(http.get('*/api/display/state', () => HttpResponse.error()))

@@ -62,7 +62,7 @@ async function reachMenu(user = userEvent.setup()) {
 }
 
 async function addFirstProduct(user: ReturnType<typeof userEvent.setup>) {
-  const products = await screen.findAllByRole('button', { name: /\$\d+\.\d{2}$/ })
+  const products = await screen.findAllByRole('button', { name: /\$\d+\.\d{2} MXN$/ })
   await user.click(products[0])
   await user.click(await screen.findByRole('button', { name: /Add to order/ }))
 }

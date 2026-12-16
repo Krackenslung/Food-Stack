@@ -155,7 +155,10 @@ def price_order(items, config, fulfillment_type="pickup", promo=None):
     subtotal = sum((Decimal(line["lineTotal"]) for line in lines), Decimal("0.00"))
     discount = compute_discount(subtotal, promo)
 
-    service_fee = money(config.service_fee)
+    # HACKATHON DEMO (PEY_DEMO_AMOUNT): the service fee is the demo amount, so the cart total
+    # matches the single CoDi charge. Outside demo mode the configured SERVICE_FEE applies.
+    demo_amount = getattr(config, "pey_demo_amount", None)
+    service_fee = money(demo_amount if demo_amount is not None else config.service_fee)
     delivery_fee = money(config.delivery_fee) if fulfillment_type == "delivery" else Decimal("0.00")
     fees = service_fee + delivery_fee
 

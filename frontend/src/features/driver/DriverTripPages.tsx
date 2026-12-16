@@ -21,6 +21,7 @@ import {
 } from '../../design-system'
 import { api } from '../../lib/api/endpoints'
 import type { DriverAssignment } from '../../lib/api/types'
+import { formatMoney } from '../../lib/format'
 import { apiErrorMessage } from '../shared/helpers'
 import { initialsOfName } from '../admin/shift'
 import { formatClock, isPayOnDelivery, toggleChecked } from './driver'
@@ -32,10 +33,7 @@ import { settleFinishedDelivery, useAssignment, useDriverMe } from './queries'
 function useAssignmentMoney() {
   const { language } = useLanguage()
   return (assignment: DriverAssignment) =>
-    new Intl.NumberFormat(language === 'es' ? 'es-MX' : 'en-US', {
-      style: 'currency',
-      currency: assignment.payment.currency,
-    }).format(Number(assignment.payment.amount))
+    formatMoney(assignment.payment.amount, language, assignment.payment.currency)
 }
 
 function NoAssignment() {

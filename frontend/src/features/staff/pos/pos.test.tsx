@@ -77,7 +77,7 @@ describe('cashier screen', () => {
       (button) => !(button as HTMLButtonElement).disabled && button.className.includes('tile'),
     ) as HTMLElement
     await user.click(tile)
-    const charge = await screen.findByRole('button', { name: /^Charge \$\d+\.\d{2}$/ })
+    const charge = await screen.findByRole('button', { name: /^Charge \$\d+\.\d{2} MXN$/ })
     await waitFor(() => expect(charge).toBeEnabled())
     await user.dblClick(charge) // a double tap must create one order only
 

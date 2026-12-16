@@ -14,7 +14,7 @@ import { db } from './db'
 import type { MockDriver, MockDriverDelivery } from './db'
 import { quoteCart } from './pricing'
 
-export const MOCK_CURRENCY = 'USD'
+export const MOCK_CURRENCY = 'MXN'
 export const PAY_AFTER_MS = 8_000
 export const QR_VALID_MS = 5 * 60_000
 export const ZONE = 'Zona Río'

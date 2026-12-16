@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import datetime, timedelta
 from decimal import Decimal
 
@@ -48,6 +49,20 @@ def test_design_example_totals_28_80():
     assert quote.service_fee == Decimal("1.50")
     assert quote.tax == Decimal("2.13")
     assert quote.total == Decimal("28.80")
+
+
+def test_demo_mode_sets_the_service_fee_to_the_demo_amount():
+    demo = replace(CONFIG, pey_enabled=True, pey_demo_amount=Decimal("0.01"))
+    quote = svc.price_order([item("0.01")] * 4, demo, "pickup")
+    assert quote.subtotal == Decimal("0.04")
+    assert quote.service_fee == Decimal("0.01")
+    # (0.04 + 0.01) x 0.08 = 0.004 -> 0.00: tax keeps its normal calculation
+    assert quote.tax == Decimal("0.00")
+    assert quote.total == Decimal("0.05")
+
+
+def test_outside_demo_mode_the_service_fee_is_unchanged():
+    assert svc.price_order([item("10.00")], CONFIG, "pickup").service_fee == Decimal("1.50")
 
 
 def test_delivery_adds_delivery_fee_before_tax():

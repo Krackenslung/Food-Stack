@@ -78,7 +78,7 @@ describe('auth user normalization', () => {
 
 describe('format', () => {
   it('formats money for each locale', () => {
-    expect(formatMoney(28.8, 'en')).toBe('$28.80')
+    expect(formatMoney(28.8, 'en')).toBe('$28.80 MXN')
     expect(formatMoney('1234.5', 'es', 'MXN')).toContain('1,234.50')
   })
 })
