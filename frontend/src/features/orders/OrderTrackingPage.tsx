@@ -135,8 +135,11 @@ function Hero({ order, language }: { order: OrderDetail; language: 'en' | 'es' }
           <p className="fs-tracking__meta">
             <StatusBadge status={order.status} />
             <span>
-              {t('tracking.orderNumber', { number: order.orderNumber })} ·{' '}
-              {t('tracking.placed', { time: formatDateTime(order.createdAt, language) })}
+              {t('tracking.orderNumber', { number: order.orderNumber })}
+              <span className="fs-tracking__placed">
+                {' '}
+                · {t('tracking.placed', { time: formatDateTime(order.createdAt, language) })}
+              </span>
             </span>
           </p>
           <h1 className="t-h1">{t(`tracking.title.${order.status}`)}</h1>
@@ -150,7 +153,7 @@ function Hero({ order, language }: { order: OrderDetail; language: 'en' | 'es' }
           <div className="fs-tracking__eta">
             <span className="t-overline">{t('tracking.readyIn')}</span>
             <strong>{t('tracking.minutes', { count: order.eta.minutes })}</strong>
-            <span>
+            <span className="fs-tracking__approx">
               {t('tracking.approx', {
                 time: new Date(order.eta.readyAt).toLocaleTimeString(
                   language === 'es' ? 'es-MX' : 'en-US',
@@ -301,6 +304,7 @@ function PickupCard({ order }: { order: OrderDetail }) {
         </span>
       </div>
       <div className="fs-tracking__pickup-body">
+        <MapPin className="fs-tracking__pin" size={22} aria-hidden="true" />
         <p className="t-overline">
           {t(delivery ? 'tracking.deliveryTo' : 'tracking.pickupLocation')}
         </p>

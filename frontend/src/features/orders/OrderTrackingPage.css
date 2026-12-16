@@ -239,6 +239,10 @@
   color: var(--color-ink-900);
 }
 
+.fs-tracking__pin {
+  display: none;
+}
+
 .fs-tracking__side {
   display: flex;
   flex-direction: column;
@@ -355,34 +359,6 @@
   }
 }
 
-@media (width <= 767px) {
-  .fs-tracking__hero {
-    padding: var(--space-24) var(--space-16);
-  }
-
-  .fs-tracking__hero-top {
-    flex-direction: column;
-  }
-
-  .fs-tracking__eta {
-    width: 100%;
-  }
-
-  .fs-tracking__timeline {
-    flex-direction: column;
-    gap: var(--space-16);
-  }
-
-  .fs-tracking__step {
-    flex-direction: row;
-    align-items: center;
-  }
-
-  .fs-tracking__step::before {
-    display: none;
-  }
-}
-
 .fs-tracking__wallet {
   display: flex;
   align-items: center;
@@ -439,4 +415,206 @@
 .fs-tracking__courier a {
   font: 600 14px/20px var(--font-sans);
   color: var(--color-brand-600);
+}
+
+/* Phone (Figma W6): a dark header edge to edge, then the steps, the order and the place as cards. */
+@media (width <= 767px) {
+  .fs-tracking {
+    gap: var(--space-16);
+  }
+
+  .fs-tracking__hero {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-24);
+    padding: 0;
+    background: none;
+    border-radius: 0;
+  }
+
+  .fs-tracking__hero-top {
+    flex-direction: column;
+    gap: var(--space-8);
+    margin: calc(-1 * var(--space-16)) calc(-1 * var(--space-16)) 0;
+    padding: var(--space-24) var(--space-16) 28px;
+    background: var(--color-surface-dark);
+  }
+
+  /* The order is: number and status, the wait, then what is happening. */
+  .fs-tracking__hero-top > div:first-child {
+    display: contents;
+  }
+
+  .fs-tracking__meta {
+    flex-direction: row-reverse;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    width: 100%;
+    margin: 0;
+    font: 600 16px/24px var(--font-sans);
+  }
+
+  .fs-tracking__placed {
+    display: none;
+  }
+
+  .fs-tracking__eta {
+    order: 1;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0 var(--space-8);
+    width: 100%;
+    padding: 0;
+    background: none;
+    border-radius: 0;
+    color: var(--color-on-dark);
+  }
+
+  .fs-tracking__eta .t-overline,
+  .fs-tracking__eta strong {
+    font: 800 36px/44px var(--font-sans);
+    letter-spacing: -1px;
+    text-transform: none;
+    color: var(--color-on-dark);
+  }
+
+  .fs-tracking__approx {
+    width: 100%;
+    font: 400 16px/24px var(--font-sans);
+    color: var(--color-on-dark-muted);
+  }
+
+  .fs-tracking__hero h1 {
+    order: 2;
+    margin: 0;
+  }
+
+  .fs-tracking__hero-top:has(.fs-tracking__eta) h1 {
+    margin-top: var(--space-8);
+    font: 700 18px/26px var(--font-sans);
+    letter-spacing: -0.2px;
+  }
+
+  .fs-tracking__hero p.t-body-l {
+    order: 3;
+    font: 400 16px/24px var(--font-sans);
+  }
+
+  .fs-tracking__timeline {
+    flex-direction: column;
+    gap: var(--space-16);
+    margin: 0;
+    padding: var(--space-16);
+    background: var(--color-surface-card);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-card);
+  }
+
+  .fs-tracking__step {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .fs-tracking__step::before {
+    display: none;
+  }
+
+  .fs-tracking__dot {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    background: var(--color-surface-muted);
+  }
+
+  .fs-tracking__step-label {
+    font: 600 16px/22px var(--font-sans);
+  }
+
+  .fs-tracking__step-label small {
+    font: 400 14px/20px var(--font-sans);
+  }
+
+  .fs-tracking__step--done .fs-tracking__step-label,
+  .fs-tracking__step--current .fs-tracking__step-label {
+    color: var(--color-ink-900);
+  }
+
+  .fs-tracking__grid,
+  .fs-tracking__side {
+    gap: var(--space-16);
+  }
+
+  .fs-tracking__card {
+    padding: var(--space-16);
+  }
+
+  .fs-tracking__card-head {
+    gap: var(--space-8);
+  }
+
+  .fs-tracking__card-head h2 {
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  .fs-tracking__card-head .fs-badge,
+  .fs-tracking__cancel-link svg {
+    flex: none;
+  }
+
+  .fs-tracking__lines {
+    gap: var(--space-12);
+  }
+
+  .fs-tracking__lines img {
+    display: none;
+  }
+
+  .fs-tracking__lines strong {
+    font-weight: 500;
+    color: var(--color-ink-700);
+  }
+
+  .fs-tracking__card.fs-tracking__pickup {
+    padding: 0;
+  }
+
+  .fs-tracking__map,
+  .fs-tracking__pickup-body p.t-overline {
+    display: none;
+  }
+
+  .fs-tracking__pickup-body {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--space-12);
+    align-items: center;
+    padding: var(--space-16);
+  }
+
+  .fs-tracking__pin {
+    display: block;
+    grid-row: 1 / 3;
+    color: var(--color-brand-700);
+  }
+
+  .fs-tracking__pickup-body h2 {
+    margin: 0;
+    font: 600 16px/22px var(--font-sans);
+  }
+
+  .fs-tracking__directions {
+    grid-column: 1 / -1;
+    justify-content: center;
+    background: var(--color-surface-card);
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-ink-900);
+  }
+
+  .fs-tracking__cancel-link,
+  .fs-tracking__note a {
+    justify-content: center;
+    min-height: 44px;
+    font: 600 14px/20px var(--font-sans);
+  }
 }
