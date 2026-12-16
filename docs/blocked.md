@@ -172,3 +172,15 @@ Never cancel on the browser's word alone: a late pey payment would reach a cance
 Real pey payment (0.01 MXN, `scripts/pey_smoke.py`), Stripe test cards and webhook, Tap to Pay on an
 Android phone (first install the Android NDK and build the app), a printed table QR scanned from an iPhone and an Android, the kiosk and menu board on
 real screens, the cashier and customer display on real Wi-Fi (latency), Cloudflare/Oracle deploy.
+
+## Production state after the hackathon fixes (2026-12-16)
+
+- Neon production: migrations 012 (pey, applied by hand and now in `migrations/`; `Schema_Migrations`
+  marked), 016 to 019 applied. Backups: `backup-before-features-2026-12-15` and
+  `backup-before-demo-fixes-2026-12-16`.
+- Demo accounts `kiosk@bajatek.com` and `menuboard@bajatek.com` had no `Devices` row, so their login
+  answered 403 `DEVICE_NOT_REGISTERED`; rows "Kiosk 01" and "Menu board 01" were added. Create more
+  devices from `/admin/devices`.
+- Live test orders FS-0002 and FS-0003 are cancelled.
+- Still Jesús's: real Stripe webhook secret (card stays off), the new logo file, `STORE_ADDRESS`,
+  Q2/Q3/Q4/Q6/Q8, turning `PEY_DEMO_AMOUNT` off after the hackathon.

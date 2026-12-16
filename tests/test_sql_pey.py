@@ -1,7 +1,6 @@
 """SqlPeyRepository (F-08) against PostgreSQL.
 
-The 012 draft must never sit in the shared scratch database (``test_pey_migration_draft`` checks
-that), so this module builds its own throwaway database named ``*scratch_pey*`` on the same server:
+This module builds its own throwaway database named ``*scratch_pey*`` on the same server:
 schema, migrations, the draft and the seed, dropped when the tests end. Skipped without
 TEST_DATABASE_URL.
 """
@@ -58,7 +57,7 @@ def url():
     try:
         with psycopg.connect(target, autocommit=True) as conn:
             files = sorted((SQL / "migrations").glob("[0-9][0-9][0-9]_*.sql"))
-            files += [SQL / "drafts" / "012_pey_codi.sql", SQL / "seed.sql"]
+            files += [SQL / "seed.sql"]
             for path in files:
                 conn.execute(path.read_text(encoding="utf-8"))
         yield target

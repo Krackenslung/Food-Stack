@@ -121,7 +121,7 @@ backend/
                              #   google_oauth, blob_storage (Azure), pey_client (HTTPS + Bearer),
                              #   sql_delivery, google_maps (Geocoding + Routes), uber_direct (fallback courier; HMAC webhook)
   Security/Auth.py           # JWT, @require_auth, @require_roles
-docs/sql/postgres/            # migrations/000_baseline.sql + NNN_*.sql (013, 014, 015; 012 is a draft), drafts/012_pey_codi.sql, seed.sql
+docs/sql/postgres/            # migrations/000_baseline.sql + NNN_*.sql (012 pey, applied by hand on production 2026-12-16, 013 to 019), drafts/ (catalog draft), seed.sql
 docs/sql/legacy-sqlserver/   # the old T-SQL schema, 008-011 and seed: reference only
 scripts/                     # migrate.py, copy_data.py (one-time SQL Server -> PostgreSQL copy), seed_users.py, pey_smoke.py (isolated one-cent rehearsal)
 tests/                       # pytest; fakes.py / fakes_auth.py / fakes_pey.py implement the ports

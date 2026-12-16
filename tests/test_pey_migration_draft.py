@@ -17,7 +17,7 @@ DATABASE = os.getenv("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not DATABASE, reason="TEST_DATABASE_URL is not set")
 
 ROOT = Path(__file__).resolve().parent.parent
-DRAFT = ROOT / "docs" / "sql" / "postgres" / "drafts" / "012_pey_codi.sql"
+DRAFT = ROOT / "docs" / "sql" / "postgres" / "migrations" / "012_pey_codi.sql"
 MIGRATIONS = ROOT / "docs" / "sql" / "postgres" / "migrations"
 
 
@@ -74,10 +74,10 @@ def receipt(conn, attempt, order_id, transaction, disposition="confirmed", relea
     )
 
 
-def test_the_draft_is_not_in_the_migrations_folder():
-    # migrate.py (and so the production cutover) only reads migrations/.
+def test_012_is_a_migration_now_and_still_the_one_the_pey_tests_build():
+    # Jesús applied it by hand on production (2026-12-16) and moved it from drafts/.
     assert DRAFT.exists()
-    assert not list(MIGRATIONS.glob("012_*"))
+    assert not list((ROOT / "docs" / "sql" / "postgres" / "drafts").glob("012_*"))
 
 
 def test_applying_it_twice_is_a_no_op(conn):
@@ -204,14 +204,3 @@ def test_a_webhook_delivery_is_recorded_once(conn):
     insert = "INSERT INTO Pey_Webhook_Events (Event_Id, Attempt_Id, Outcome) VALUES (%s, %s, 'ok')"
     conn.execute(insert, ("msg_1", attempt))
     assert fails(conn, insert, "msg_1", attempt)
-
-
-def test_the_rollback_leaves_the_scratch_database_without_the_draft_tables():
-    other = psycopg.connect(require_scratch(DATABASE))
-    try:
-        found = other.execute(
-            "SELECT to_regclass('pey_attempts'), to_regclass('pey_receipts')"
-        ).fetchone()
-    finally:
-        other.close()
-    assert found == (None, None)
