@@ -196,11 +196,13 @@ describe('checkout', () => {
     renderApp('/checkout')
 
     const place = await screen.findByRole('button', { name: /Place order · \$15\.65/ }, SLOW)
+    // A phone is optional for pickup, but what is typed is checked.
+    await userEvent.type(screen.getByLabelText(/^Phone/), '55')
     await userEvent.click(place)
     expect(await screen.findByText(/Enter a valid phone number/)).toBeInTheDocument()
     expect(currentPath()).toBe('/checkout')
 
-    await userEvent.type(screen.getByLabelText('Phone'), '5551234567')
+    await userEvent.type(screen.getByLabelText(/^Phone/), '51234567')
     await userEvent.click(screen.getByRole('button', { name: /Place order/ }))
 
     await waitFor(() => expect(currentPath()).toBe('/orders/1'), SLOW)
@@ -216,8 +218,8 @@ describe('checkout', () => {
     renderApp('/checkout')
 
     await userEvent.type(await screen.findByLabelText('Full name', undefined, SLOW), 'Guest Buyer')
-    await userEvent.type(screen.getByLabelText('Phone'), '5551234567')
-    await userEvent.type(screen.getByLabelText('Email'), 'guest@example.com')
+    await userEvent.type(screen.getByLabelText(/^Phone/), '5551234567')
+    await userEvent.type(screen.getByLabelText(/^Email/), 'guest@example.com')
     await userEvent.click(screen.getByRole('button', { name: /Place order/ }))
 
     await waitFor(() => expect(currentPath()).toBe('/orders/1'), SLOW)
@@ -235,8 +237,8 @@ describe('checkout', () => {
     addBurger()
     renderApp('/checkout')
     await userEvent.type(await screen.findByLabelText('Full name', undefined, SLOW), 'Guest Buyer')
-    await userEvent.type(screen.getByLabelText('Phone'), '5551234567')
-    await userEvent.type(screen.getByLabelText('Email'), 'guest@example.com')
+    await userEvent.type(screen.getByLabelText(/^Phone/), '5551234567')
+    await userEvent.type(screen.getByLabelText(/^Email/), 'guest@example.com')
     await userEvent.click(screen.getByRole('button', { name: /Place order/ }))
     await waitFor(() => expect(currentPath()).toBe('/orders/1'), SLOW)
     const token = readGuestToken(1) as string
@@ -259,7 +261,7 @@ describe('checkout', () => {
     addBurger()
     renderApp('/checkout')
     await userEvent.click(await screen.findByRole('radio', { name: /Delivery/ }))
-    await userEvent.type(screen.getByLabelText('Phone'), '5551234567')
+    await userEvent.type(screen.getByLabelText(/^Phone/), '5551234567')
     await userEvent.click(await screen.findByRole('button', { name: /Place order/ }))
     expect(await screen.findByText(/Enter the street and number/)).toBeInTheDocument()
     expect(await screen.findByText('Delivery fee', undefined, SLOW)).toBeInTheDocument()
@@ -292,7 +294,7 @@ describe('card payments (demo Stripe)', () => {
     addBurger()
     renderApp('/checkout')
     await userEvent.click(await screen.findByRole('radio', { name: /Credit \/ debit card/ }))
-    await userEvent.type(screen.getByLabelText('Phone'), '5551234567')
+    await userEvent.type(screen.getByLabelText(/^Phone/), '5551234567')
     await userEvent.click(await screen.findByRole('button', { name: /Place order/ }, SLOW))
     return screen.findByRole('button', { name: /^Pay \$/ }, SLOW)
   }
@@ -317,8 +319,8 @@ describe('card payments (demo Stripe)', () => {
     addBurger()
     renderApp('/checkout')
     await userEvent.type(await screen.findByLabelText('Full name', undefined, SLOW), 'Guest Buyer')
-    await userEvent.type(screen.getByLabelText('Phone'), '5551234567')
-    await userEvent.type(screen.getByLabelText('Email'), 'guest@example.com')
+    await userEvent.type(screen.getByLabelText(/^Phone/), '5551234567')
+    await userEvent.type(screen.getByLabelText(/^Email/), 'guest@example.com')
     await userEvent.click(await screen.findByRole('radio', { name: /Credit \/ debit card/ }))
     await userEvent.click(await screen.findByRole('button', { name: /Place order/ }, SLOW))
     await userEvent.click(await screen.findByRole('button', { name: /^Pay \$/ }, SLOW))
@@ -387,7 +389,7 @@ describe('authentication screens', () => {
   it('shows a translated error for wrong credentials and signs in with the right ones', async () => {
     signInAs(null)
     renderApp('/login')
-    await userEvent.type(await screen.findByLabelText('Email'), 'customer@foodstack.local')
+    await userEvent.type(await screen.findByLabelText(/^Email/), 'customer@foodstack.local')
     await userEvent.type(screen.getByLabelText('Password'), 'wrong-password')
     await userEvent.click(screen.getByRole('button', { name: /Sign in/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect email or password.')
@@ -401,7 +403,7 @@ describe('authentication screens', () => {
   it('sends staff to the kitchen and returns to the page they were heading for', async () => {
     signInAs(null)
     renderApp('/login')
-    await userEvent.type(await screen.findByLabelText('Email'), 'staff@foodstack.local')
+    await userEvent.type(await screen.findByLabelText(/^Email/), 'staff@foodstack.local')
     await userEvent.type(screen.getByLabelText('Password'), 'Staff123!')
     await userEvent.click(screen.getByRole('button', { name: /Sign in/ }))
     await waitFor(() => expect(currentPath()).toBe('/kitchen'), SLOW)
@@ -416,8 +418,8 @@ describe('authentication screens', () => {
 
     await userEvent.type(screen.getByLabelText('First name'), 'Ana')
     await userEvent.type(screen.getByLabelText('Last name'), 'García')
-    await userEvent.type(screen.getByLabelText('Email'), 'ana@example.com')
-    await userEvent.type(screen.getByLabelText('Phone'), '6195550148')
+    await userEvent.type(screen.getByLabelText(/^Email/), 'ana@example.com')
+    await userEvent.type(screen.getByLabelText(/^Phone/), '6195550148')
     await userEvent.type(screen.getByLabelText('Password'), 'Abcdefgh1!')
     expect(screen.getByText(/Strong password/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('checkbox'))
@@ -433,8 +435,8 @@ describe('authentication screens', () => {
     renderApp('/signup')
     await userEvent.type(await screen.findByLabelText('First name'), 'Test')
     await userEvent.type(screen.getByLabelText('Last name'), 'Customer')
-    await userEvent.type(screen.getByLabelText('Email'), 'customer@foodstack.local')
-    await userEvent.type(screen.getByLabelText('Phone'), '5551234567')
+    await userEvent.type(screen.getByLabelText(/^Email/), 'customer@foodstack.local')
+    await userEvent.type(screen.getByLabelText(/^Phone/), '5551234567')
     await userEvent.type(screen.getByLabelText('Password'), 'Abcdefgh1!')
     await userEvent.click(screen.getByRole('checkbox'))
     await userEvent.click(screen.getByRole('button', { name: /Create account/ }))
@@ -578,3 +580,17 @@ function db_switchToOtherCustomer() {
   )
   window.localStorage.setItem('foodstack-mock-session', '9')
 }
+
+describe('checkout contact is optional for a pickup', () => {
+  it('lets a guest pick up with a name only, and asks for a phone (not an email) for delivery', async () => {
+    signInAs(null)
+    addBurger()
+    renderApp('/checkout')
+    await userEvent.type(await screen.findByLabelText(/^Full name/, undefined, SLOW), 'Ana Guest')
+    // Email and phone are marked optional for a pickup.
+    expect(screen.getByLabelText('Phone (optional)')).toBeInTheDocument()
+    expect(screen.getByLabelText('Email (optional)')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Place order/ }))
+    await waitFor(() => expect(currentPath()).toBe('/orders/1'), SLOW)
+  })
+})

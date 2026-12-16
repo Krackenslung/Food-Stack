@@ -130,6 +130,9 @@ class CheckoutService:
                 prior = bool(contact_email) and self._catalog.has_prior_order_for_email(
                     contact_email
                 )
+                if strict_promo and not contact_email:
+                    # Without an email there is nothing to check a first-order code against.
+                    prior = True
             valid, reason = orders.validate_promo(
                 promo_record.as_rule() if promo_record else None,
                 subtotal,
@@ -235,7 +238,11 @@ class CheckoutService:
             if existing is not None:
                 return self._replay(existing)
 
-        contact = self._validate_contact(body, required=actor is None)
+        contact = self._validate_contact(
+            body,
+            name_required=actor is None,
+            phone_required=actor is None and body.get("fulfillmentType") == "delivery",
+        )
         fulfillment = body.get("fulfillmentType", "pickup")
         if fulfillment not in FULFILLMENTS:
             raise ValidationError(
@@ -403,39 +410,31 @@ class CheckoutService:
         return result
 
     @staticmethod
-    def _validate_contact(body: dict, *, required: bool = True) -> dict:
-        """``required=False`` (counter orders): name, phone and email may all be missing, but what
-        is given is still checked."""
+    def _validate_contact(
+        body: dict, *, name_required: bool = True, phone_required: bool = True
+    ) -> dict:
+        """The email is never required, and a phone only for delivery (the courier needs it): a
+        guest picking an order up gives a name and nothing else. Counter orders (a cashier or a
+        kiosk) need nothing at all. What is given is always checked."""
         contact = body.get("contact") or {}
         if not isinstance(contact, dict):
             raise ValidationError("Contact details are incomplete.", error_code="CONTACT_INVALID")
         name = str(contact.get("name") or "").strip()
         phone = str(contact.get("phone") or "").strip()
         email = str(contact.get("email") or "").strip()
-        if not required:
-            if any(
-                len(v) > CONTACT_LIMITS[k]
-                for k, v in (("name", name), ("phone", phone), ("email", email))
-            ) or (email and not EMAIL.match(email)):
-                raise ValidationError(
-                    "Contact details are incomplete.", error_code="CONTACT_INVALID"
-                )
-            if phone and not valid_phone(phone):
-                raise ValidationError("The phone number is not valid.", error_code="PHONE_INVALID")
-            return {"name": name or None, "phone": phone or None, "email": email or None}
         if (
-            not name
-            or not phone
-            or not EMAIL.match(email)
+            (name_required and not name)
+            or (phone_required and not phone)
+            or (email and not EMAIL.match(email))
             or any(
                 len(v) > CONTACT_LIMITS[k]
                 for k, v in (("name", name), ("phone", phone), ("email", email))
             )
         ):
             raise ValidationError("Contact details are incomplete.", error_code="CONTACT_INVALID")
-        if not valid_phone(phone):
+        if phone and not valid_phone(phone):
             raise ValidationError("The phone number is not valid.", error_code="PHONE_INVALID")
-        return {"name": name, "phone": phone, "email": email}
+        return {"name": name or None, "phone": phone or None, "email": email or None}
 
     def _validate_schedule(self, value, now: datetime) -> datetime | None:
         if not value:

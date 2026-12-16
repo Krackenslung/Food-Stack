@@ -54,12 +54,12 @@ describe('Badge and Chip', () => {
 describe('Input', () => {
   it('links label, helper and error to the field for assistive tech', () => {
     const { rerender } = render(<Input label="Email" icon={Mail} helper="We never share it" />)
-    const field = screen.getByLabelText('Email')
+    const field = screen.getByLabelText(/^Email/)
     expect(field).toHaveAccessibleDescription('We never share it')
     expect(field).not.toHaveAttribute('aria-invalid')
 
     rerender(<Input label="Email" icon={Mail} error="Enter a valid email" />)
-    expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(/^Email/)).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid email')
   })
 })

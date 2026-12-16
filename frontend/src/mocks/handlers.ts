@@ -413,10 +413,18 @@ const coreHandlers = [
     if (!storeInfo().isOpen) return fail('The store is closed.', 'STORE_CLOSED', 409)
 
     const { name, phone, email } = body.contact ?? { name: '', phone: '', email: '' }
-    if (!name?.trim() || !phone?.trim() || !/^\S+@\S+\.\S+$/.test(email ?? '')) {
+    // Mirrors CheckoutService._validate_contact: the email is optional, a phone is needed only for
+    // delivery, and what is given is still checked.
+    if (
+      !name?.trim() ||
+      (body.fulfillmentType === 'delivery' && !phone?.trim()) ||
+      (email?.trim() && !/^\S+@\S+\.\S+$/.test(email))
+    ) {
       return fail('Contact details are incomplete.', 'CONTACT_INVALID', 422)
     }
-    if (!isValidPhone(phone)) return fail('The phone number is not valid.', 'PHONE_INVALID', 422)
+    if (phone?.trim() && !isValidPhone(phone)) {
+      return fail('The phone number is not valid.', 'PHONE_INVALID', 422)
+    }
     if (body.fulfillmentType === 'delivery' && !body.deliveryAddress?.trim()) {
       return fail('A delivery address is required.', 'DELIVERY_ADDRESS_REQUIRED', 422)
     }

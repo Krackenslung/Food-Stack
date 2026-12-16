@@ -25,7 +25,7 @@ async function reachPhoneStep() {
   const user = userEvent.setup()
   renderApp('/checkout')
   await user.click(await screen.findByRole('radio', { name: /pey · CoDi/ }))
-  await user.type(await screen.findByLabelText('Phone'), '6645550148')
+  await user.type(await screen.findByLabelText(/^Phone/), '6645550148')
   await user.click(await screen.findByRole('button', { name: /^Place order/ }))
   return user
 }
@@ -90,7 +90,7 @@ describe('pey · CoDi in checkout (phone)', () => {
       const user = userEvent.setup()
       renderApp('/checkout')
       await user.click(await screen.findByRole('radio', { name: /pey · CoDi/ }))
-      await user.type(await screen.findByLabelText('Phone'), '6645550148')
+      await user.type(await screen.findByLabelText(/^Phone/), '6645550148')
       await user.click(await screen.findByRole('button', { name: /^Place order/ }))
       const qr = await screen.findByRole('img', { name: 'CoDi payment QR code' })
       expect(qr.getAttribute('src')).toMatch(/^data:image\/svg\+xml/)

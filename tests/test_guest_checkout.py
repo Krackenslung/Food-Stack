@@ -238,3 +238,51 @@ def test_the_order_token_header_is_allowed_by_cors():
     client = make_client(FRONTEND_ORIGIN="https://foodstack.example.com")
     response = client.options("/api/checkout", headers={"Origin": "https://foodstack.example.com"})
     assert "X-Order-Token" in response.headers["Access-Control-Allow-Headers"]
+
+
+# ---- optional contact: a pickup needs a name only, a delivery a name and a phone ---------
+
+
+def test_a_guest_pickup_needs_only_a_name(repo):
+    body = order_request((1, 1))
+    body["contact"] = {"name": "Ana"}
+    result = build(repo).place_order(body, None)
+    stored = repo.drafts[result["orderId"]]["contact"]
+    assert stored == {"name": "Ana", "phone": None, "email": None}
+
+
+def test_a_guest_delivery_needs_a_phone_but_not_an_email(repo):
+    body = order_request((1, 1), fulfillmentType="delivery", deliveryAddress="Calle 5 #10")
+    body["contact"] = {"name": "Ana"}
+    with pytest.raises(ValidationError) as caught:
+        build(repo).place_order(body, None)
+    assert caught.value.error_code == "CONTACT_INVALID"
+    body["contact"] = {"name": "Ana", "phone": "6641234567"}
+    result = build(repo).place_order(body, None)
+    assert repo.drafts[result["orderId"]]["contact"]["email"] is None
+
+
+@pytest.mark.parametrize(
+    ("contact", "code"),
+    [
+        ({"phone": "6641234567"}, "CONTACT_INVALID"),  # the name is still needed
+        ({"name": "Ana", "email": "not-an-email"}, "CONTACT_INVALID"),  # given, so checked
+        ({"name": "Ana", "phone": "12"}, "PHONE_INVALID"),
+    ],
+)
+def test_what_is_given_is_still_checked(repo, contact, code):
+    body = order_request((1, 1))
+    body["contact"] = contact
+    with pytest.raises(ValidationError) as caught:
+        build(repo).place_order(body, None)
+    assert caught.value.error_code == code
+
+
+def test_a_first_order_code_needs_an_email_for_a_guest(repo):
+    body = order_request((1, 1), promoCode="FOODSTACK20")
+    body["contact"] = {"name": "Ana"}
+    with pytest.raises(ValidationError) as caught:
+        build(repo).place_order(body, None)
+    assert caught.value.error_code == "PROMO_FIRST_ORDER_ONLY"
+    body["contact"] = {"name": "Ana", "email": "ana-new@example.com"}
+    assert build(repo).place_order(body, None)["orderId"]

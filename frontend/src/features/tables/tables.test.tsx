@@ -39,8 +39,8 @@ const addBurger = () =>
 
 async function fillAndPlace() {
   await userEvent.type(await screen.findByLabelText('Full name', undefined, SLOW), 'Guest Buyer')
-  await userEvent.type(screen.getByLabelText('Phone'), '5551234567')
-  await userEvent.type(screen.getByLabelText('Email'), 'guest@example.com')
+  await userEvent.type(screen.getByLabelText(/^Phone/), '5551234567')
+  await userEvent.type(screen.getByLabelText(/^Email/), 'guest@example.com')
   await userEvent.click(screen.getByRole('button', { name: /Place order/ }))
 }
 

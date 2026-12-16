@@ -155,8 +155,13 @@ export function CheckoutPage() {
   function validate(): FieldErrors {
     const next: FieldErrors = {}
     if (!name.trim()) next.name = t('checkout.errors.name')
-    if (!isValidPhone(phone)) next.phone = t('checkout.errors.phone')
-    if (!EMAIL.test(email.trim())) next.email = t('checkout.errors.email')
+    // The email is optional. A phone is needed only for delivery (the courier calls it); a guest
+    // picking an order up gives a name and nothing else. What is typed is still checked.
+    if (
+      fulfillmentType === 'delivery' ? !isValidPhone(phone) : phone.trim() && !isValidPhone(phone)
+    )
+      next.phone = t('checkout.errors.phone')
+    if (email.trim() && !EMAIL.test(email.trim())) next.email = t('checkout.errors.email')
     if (fulfillmentType === 'delivery' && !isValidAddress(address))
       next.address = t('checkout.errors.address')
     if (!asap && store) {
@@ -297,7 +302,11 @@ export function CheckoutPage() {
                     onChange={(event) => setName(event.target.value)}
                   />
                   <Input
-                    label={t('checkout.phone')}
+                    label={
+                      fulfillmentType === 'delivery'
+                        ? t('checkout.phone')
+                        : `${t('checkout.phone')} (${t('checkout.optional')})`
+                    }
                     icon={Phone}
                     value={phone}
                     type="tel"
@@ -307,7 +316,7 @@ export function CheckoutPage() {
                   />
                 </div>
                 <Input
-                  label={t('checkout.email')}
+                  label={`${t('checkout.email')} (${t('checkout.optional')})`}
                   icon={Mail}
                   value={email}
                   type="email"
