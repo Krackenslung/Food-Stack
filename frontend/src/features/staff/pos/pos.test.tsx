@@ -1,7 +1,8 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { setupMockApi } from '../../../test/msw'
+import { server, setupMockApi } from '../../../test/msw'
 import { renderApp, signInAs } from '../../../test/render'
 import { amountAtLeast, basketKey, digitsToAmount, usePosStore, widthClassOf } from './posStore'
 import { quickAmounts } from './CashPanel'
@@ -48,6 +49,12 @@ describe('pos helpers', () => {
   it('shows a server QR as an image data URL', () => {
     expect(svgDataUrl('<svg/>')).toMatch(/^data:image\/svg\+xml;utf8,/)
   })
+})
+
+it('uses the upright layout on portrait tablets and monitors', () => {
+  expect(widthClassOf(1080, 1920)).toBe('stack')
+  expect(widthClassOf(1280, 800)).toBe('wide')
+  expect(widthClassOf(390, 844)).toBe('phone')
 })
 
 describe('cashier screen', () => {
@@ -135,5 +142,122 @@ describe('cashier screen', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText('Payment received')).toBeNull()
     window.localStorage.removeItem('foodstack-mock-pey')
+  }, 40_000)
+
+  async function startShift(user: ReturnType<typeof userEvent.setup>) {
+    await user.type(await screen.findByLabelText('Opening cash'), '50')
+    await user.click(screen.getByRole('button', { name: 'Start shift' }))
+  }
+  const firstTile = async () =>
+    (await screen.findAllByRole('button', { name: /\$\d/ })).find((b) =>
+      b.className.includes('tile'),
+    ) as HTMLElement
+
+  it('switches from pey to cash: cancels the unpaid order and keeps the basket', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('foodstack-mock-pey', 'wait')
+    signInAs('staff')
+    renderApp('/staff/pos')
+    await startShift(user)
+    await user.click(await firstTile())
+    await user.click(await screen.findByRole('radio', { name: 'pey CoDi' }))
+    const charge = await screen.findByRole('button', { name: /^Charge \$/ })
+    await waitFor(() => expect(charge).toBeEnabled())
+    await user.click(charge)
+    await screen.findByRole('img', { name: 'pey QR code' })
+    const first = usePosStore.getState().pending
+    expect(first).toMatchObject({ own: true, paymentMethod: 'codi' })
+
+    await user.click(screen.getByRole('button', { name: 'Cancel and pay another way' }))
+    await waitFor(() => expect(usePosStore.getState().pending).toBeNull())
+    expect(usePosStore.getState().items).toHaveLength(1)
+    const { db } = await import('../../../mocks/db')
+    expect(db.orders().find((o) => o.id === first?.orderId)?.status).toBe('cancelled')
+
+    await user.click(await screen.findByRole('radio', { name: 'Cash' }))
+    const again = await screen.findByRole('button', { name: /^Charge \$/ })
+    await waitFor(() => expect(again).toBeEnabled())
+    await user.click(again)
+    expect(await screen.findByTestId('cash-received')).toBeInTheDocument()
+    expect(usePosStore.getState().pending?.orderId).not.toBe(first?.orderId)
+    window.localStorage.removeItem('foodstack-mock-pey')
+  }, 40_000)
+
+  it('collects a waiting order by its own method, names its table and keeps the basket', async () => {
+    const user = userEvent.setup()
+    signInAs('staff')
+    server.use(
+      http.get('*/api/staff/pos/waiting', () =>
+        HttpResponse.json({
+          status: 0,
+          data: {
+            items: [
+              {
+                orderId: 900,
+                orderNumber: 'FS-0900',
+                total: '24.80',
+                customerName: 'Ana',
+                channel: 'table_qr',
+                tableName: 'Table 7',
+                fulfillmentType: 'dine_in',
+                paymentMethod: 'counter',
+                status: 'received',
+                createdAt: '2026-06-01T20:00:00Z',
+                itemCount: 2,
+              },
+            ],
+          },
+        }),
+      ),
+    )
+    renderApp('/staff/pos')
+    await startShift(user)
+    await user.click(await firstTile())
+    await user.click(await screen.findByRole('button', { name: /^1 order waiting for payment/ }))
+    expect(await screen.findByText(/Table 7 · Ana · 2 items/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Collect' }))
+    expect(screen.getByRole('button', { name: /^Cash/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^pey CoDi/ })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    expect(usePosStore.getState().pending).toBeNull()
+    expect(usePosStore.getState().items).toHaveLength(1)
+  }, 40_000)
+
+  it('shows a table move until the cashier confirms it', async () => {
+    const user = userEvent.setup()
+    signInAs('staff')
+    let open = true
+    server.use(
+      http.get('*/api/staff/table-moves', () =>
+        HttpResponse.json({
+          status: 0,
+          data: {
+            items: open
+              ? [{ id: 5, orderId: 9, orderNumber: 'FS-1056', from: 'Table 7', to: 'Table 4' }]
+              : [],
+          },
+        }),
+      ),
+      http.post('*/api/staff/table-moves/5/ack', () => {
+        open = false
+        return HttpResponse.json({ status: 0, data: { ok: true } })
+      }),
+    )
+    renderApp('/staff/pos')
+    await startShift(user)
+    expect(await screen.findByText(/FS-1056.*Table 7.*Table 4/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Got it' }))
+    await waitFor(() => expect(screen.queryByText(/FS-1056/)).toBeNull())
+  }, 40_000)
+
+  it('keeps tap to pay disabled even inside the native app', async () => {
+    const user = userEvent.setup()
+    window.FoodStackNative = { tapToPay: true }
+    signInAs('staff')
+    renderApp('/staff/pos')
+    await startShift(user)
+    expect(await screen.findByRole('button', { name: /NFC/ })).toBeDisabled()
+    delete window.FoodStackNative
   }, 40_000)
 })

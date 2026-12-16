@@ -216,3 +216,14 @@ def test_the_waiting_list_shows_first_names_only(api, register, cashier):
     waiting = client.get("/api/staff/pos/waiting", headers=headers).json["data"]["items"]
     mine = next(w for w in waiting if w["orderId"] == order["orderId"])
     assert mine["customerName"] == "Lupita" and mine["channel"] == "pos"
+    assert mine["tableName"] is None and mine["paymentMethod"] == "counter"
+
+
+def test_the_waiting_list_names_the_table(api, register, cashier):
+    client, _ = api
+    _, headers = cashier
+    order = counter_order(client, headers)
+    with connect() as conn:
+        conn.execute("UPDATE Orders SET Table_Name = 'Table 7' WHERE Id = %s", (order["orderId"],))
+    waiting = client.get("/api/staff/pos/waiting", headers=headers).json["data"]["items"]
+    assert next(w for w in waiting if w["orderId"] == order["orderId"])["tableName"] == "Table 7"

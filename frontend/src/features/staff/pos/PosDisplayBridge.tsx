@@ -1,81 +1,100 @@
-import { useQuery } from '@tanstack/react-query'
-import { api } from '../../../lib/api/endpoints'
+import { useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { PublishedState } from '../../../lib/api/display'
 import { useAuth } from '../../../app/providers/AuthProvider'
-import { toLineInputs } from '../../cart/cartStore'
 import { useDisplayPublisher } from '../../display/useDisplayPublisher'
-import { basketKey, usePosState } from './posStore'
+import { describeChanges } from '../../shared/helpers'
+import { useStoreInfo } from '../../shared/queries'
+import { useOrderSummary, usePosQuote, useReceiptLink } from './posQueries'
+import { usePosState } from './posStore'
+
+type Amounts = Pick<
+  PublishedState,
+  'lines' | 'subtotal' | 'discount' | 'serviceFee' | 'tax' | 'total'
+>
+
+/** The server refuses longer texts (MAX_TEXT in display_state.py). */
+const short = (text: string) => (text.length > 80 ? `${text.slice(0, 79)}…` : text)
 
 /**
  * Mirrors the cashier's state to the customer display (F-02). Every amount is a string from the
- * server quote or the server's payment answer; nothing is computed here. Renders nothing.
+ * server quote, the order or the payment answer; nothing is computed here. Renders nothing.
  */
 export function PosDisplayBridge({ registerId }: { registerId: number | undefined }) {
+  const { t } = useTranslation()
   const state = usePosState()
   const { user } = useAuth()
+  const store = useStoreInfo()
   const { items, pending, done, pey, method } = state
-  // Same key as the order panel, so the quote request is shared, not repeated.
-  const quote = useQuery({
-    queryKey: ['pos-quote', basketKey(state)],
-    queryFn: () =>
-      api.quote({
-        items: toLineInputs(items),
-        fulfillmentType: state.fulfillmentType,
-        promoCode: state.promoCode.trim() || undefined,
-      }),
-    enabled: items.length > 0 && !pending,
-    staleTime: 0,
-    retry: false,
-  })
+  const quote = usePosQuote()
+  const ownBasket = !pending || pending.own
+  const priced = ownBasket && items.length > 0 ? quote.data : undefined
+  // An order from the waiting list (or ours after a reload): the server knows its lines.
+  const openOrder = done?.orderId ?? pending?.orderId
+  const order = useOrderSummary(priced ? undefined : openOrder)
+  const receipt = useReceiptLink(done?.orderId)
 
-  const firstName = state.customerName.trim().split(/\s+/)[0] || undefined
-  const cashierName = user?.name?.split(/\s+/)[0] || undefined
+  let amounts: Amounts | undefined
+  if (priced) {
+    amounts = {
+      lines: items.map((item, index) => ({
+        name: short(item.name),
+        quantity: item.quantity,
+        lineTotal: priced.lines[index]?.lineTotal ?? '0.00',
+        highlight: !pending && index === items.length - 1,
+        // Ingredient changes only: the note for the kitchen never leaves the register.
+        detail: short(describeChanges(item.ingredients, t).join(', ')) || undefined,
+        image: item.image,
+      })),
+      subtotal: priced.subtotal,
+      discount: priced.discount,
+      serviceFee: priced.serviceFee,
+      tax: priced.tax,
+      total: priced.total,
+    }
+  } else if (openOrder !== undefined && order.data) {
+    const { lines, subtotal, discount, serviceFee, tax, total } = order.data
+    amounts = { lines, subtotal, discount, serviceFee, tax, total }
+  }
+
+  const who = {
+    firstName: ownBasket ? state.customerName.trim().split(/\s+/)[0] || undefined : undefined,
+    cashierName: user?.name?.split(/\s+/)[0] || undefined,
+    currency: store.data?.currency,
+  }
   let published: PublishedState | null = null
   if (done) {
     published = {
+      ...amounts,
+      ...who,
       step: 'paid',
       total: done.total,
       orderNumber: done.orderNumber,
-      firstName,
-      cashierName,
+      receiptUrl: receipt.data && `${window.location.origin}${receipt.data.path}`,
       ...(done.method === 'cash' ? { change: done.change, received: done.received } : {}),
     }
-  } else if (pending && method === 'codi' && pey?.state === 'waiting' && pey.qrSvg) {
+  } else if (pending && (amounts || order.isError)) {
+    const scan = method === 'codi' && pey?.state === 'waiting' && pey.qrSvg
     published = {
-      step: 'pey',
+      ...amounts,
+      ...who,
+      step: scan ? 'pey' : 'order',
       total: pending.total,
       orderNumber: pending.orderNumber,
-      firstName,
-      cashierName,
-      qrSvg: pey.qrSvg,
-      expiresAt: pey.expiresAt ? new Date(pey.expiresAt * 1000).toISOString() : undefined,
+      ...(scan
+        ? {
+            qrSvg: pey.qrSvg,
+            expiresAt: pey.expiresAt ? new Date(pey.expiresAt * 1000).toISOString() : undefined,
+          }
+        : {}),
     }
-  } else if (pending) {
-    published = {
-      step: 'order',
-      total: pending.total,
-      orderNumber: pending.orderNumber,
-      firstName,
-      cashierName,
-    }
-  } else if (items.length > 0 && quote.data) {
-    published = {
-      step: 'order',
-      firstName,
-      cashierName,
-      lines: items.map((item, index) => ({
-        name: item.name,
-        quantity: item.quantity,
-        lineTotal: quote.data?.lines[index]?.lineTotal ?? '',
-        highlight: index === items.length - 1,
-      })),
-      subtotal: quote.data.subtotal,
-      discount: quote.data.discount,
-      serviceFee: quote.data.serviceFee,
-      tax: quote.data.tax,
-      total: quote.data.total,
-    }
+  } else if (items.length > 0 && amounts) {
+    published = { ...amounts, ...who, step: 'order' }
   }
-  useDisplayPublisher(registerId, published, true)
+
+  // While a change is being priced the display keeps the last order instead of flashing Welcome.
+  const last = useRef<PublishedState | null>(null)
+  if (published || items.length === 0) last.current = published
+  useDisplayPublisher(registerId, last.current, true)
   return null
 }

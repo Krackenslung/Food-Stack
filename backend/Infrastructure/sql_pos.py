@@ -89,7 +89,7 @@ class SqlPosRepository(SqlOrderRepository):
     def waiting_orders(self) -> list[dict]:
         rows = self._query(
             "SELECT o.Id, o.Order_Number, o.Total, o.Contact_Name, o.Channel, o.Fulfillment_Type, "
-            "o.Payment_Method, o.Status, o.Created_At, "
+            "o.Payment_Method, o.Status, o.Created_At, o.Table_Name, "
             "(SELECT COALESCE(SUM(Quantity), 0) FROM Order_Products "
             "WHERE Order_Id = o.Id) AS Lines "
             "FROM Orders o "
@@ -107,6 +107,7 @@ class SqlPosRepository(SqlOrderRepository):
                 "total": money(r.Total),
                 "customerName": (r.Contact_Name or "").split(" ")[0] or None,  # first name only
                 "channel": r.Channel,
+                "tableName": r.Table_Name,
                 "fulfillmentType": r.Fulfillment_Type,
                 "paymentMethod": r.Payment_Method,
                 "status": r.Status,

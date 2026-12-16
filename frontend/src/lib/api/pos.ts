@@ -47,7 +47,10 @@ export type PosWaitingOrder = {
   orderNumber: string
   total: string
   customerName: string | null
+  /** `Orders.Channel`: web, pos, kiosk or table_qr. */
   channel: string
+  /** The table's name now (it follows a move); null when the order has no table. */
+  tableName: string | null
   fulfillmentType: FulfillmentType
   paymentMethod: string
   status: string

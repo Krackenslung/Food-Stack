@@ -1,5 +1,7 @@
-/* F-01 cashier screen. Phone < 768, stacked 768-1023, two panes >= 1024, sidebar > 1280. */
+/* F-01 cashier screen. `--phone` one step at a time; `--stack` (tablets and monitors held upright)
+   pins the order under the products; `--wide` gives it a column. Sidebar above 1280px. */
 .fs-pos {
+  --pos-top: 68px; /* height of the top bar; 0 when the sidebar replaces it */
   min-height: 100dvh;
   background: var(--color-surface-page);
   color: var(--color-ink-900);
@@ -21,6 +23,9 @@
 }
 
 .fs-pos__top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -49,11 +54,58 @@
   font: 600 14px/20px var(--font-sans);
 }
 
+.fs-pos__account {
+  position: relative;
+}
+
+.fs-pos__account-menu {
+  position: absolute;
+  top: calc(100% + var(--space-8));
+  right: 0;
+  z-index: 4;
+  width: 240px;
+  padding: var(--space-8);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-lg);
+}
+
+.fs-pos__account-menu p {
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+  color: var(--color-ink-500);
+  font: 400 13px/18px var(--font-sans);
+}
+
+.fs-pos__account-menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fs-pos__account-menu button {
+  width: 100%;
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-ink-900);
+  font: 600 14px/20px var(--font-sans);
+  text-align: left;
+}
+
+.fs-pos__account-menu button:hover {
+  background: var(--color-surface-muted);
+}
+
 .fs-pos__avatar {
   display: inline-grid;
   place-items: center;
   width: 44px;
   height: 44px;
+  padding: 0;
+  border: 0;
   border-radius: var(--radius-full);
   background: var(--color-brand-500);
   color: var(--color-on-brand);
@@ -68,8 +120,29 @@
   min-width: 0;
 }
 
+.fs-pos__heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.fs-pos__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
 .fs-pos__title {
   margin: 0;
+}
+
+.fs-pos__status {
+  padding: 2px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  font: 600 12px/16px var(--font-sans);
 }
 
 .fs-pos__sub {
@@ -78,9 +151,13 @@
   font: 400 14px/20px var(--font-sans);
 }
 
-.fs-pos--phone .fs-pos__title,
-.fs-pos--phone .fs-pos__sub {
-  display: none;
+.fs-pos--phone .fs-pos__heading {
+  /* Still read by screen readers: the phone has no room for it. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .fs-pos__panes {
@@ -141,8 +218,33 @@
   list-style: none;
 }
 
+/* Tablets and monitors: the photo sits beside the name so more products fit. */
+.fs-pos--stack .fs-pos__tile,
+.fs-pos--wide .fs-pos__tile {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-8);
+}
+
+.fs-pos--stack .fs-pos__tile img,
+.fs-pos--wide .fs-pos__tile img {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-md);
+}
+
+.fs-pos--stack .fs-pos__tile-text,
+.fs-pos--wide .fs-pos__tile-text {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+.fs-pos--stack .fs-pos__grid,
 .fs-pos--wide .fs-pos__grid {
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
 }
 
 .fs-pos__tile {
@@ -268,7 +370,29 @@
   gap: var(--space-8);
 }
 
+.fs-pos__waiting-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  width: 100%;
+  padding: 0 var(--space-16);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+  font: 600 14px/20px var(--font-sans);
+  text-align: left;
+}
+
+.fs-pos__waiting-bar + * {
+  margin-top: var(--space-12);
+}
+
 .fs-pos__waiting-card p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
   margin: 0;
   color: var(--color-ink-500);
   font: 400 13px/18px var(--font-sans);
@@ -293,6 +417,20 @@
 }
 
 /* ---- order ---- */
+.fs-pos__collect:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fs-pos__order-list,
+.fs-pos__order-foot,
+.fs-pos__cash-amounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
 .fs-pos__order-body,
 .fs-pos__pay,
 .fs-pos__cash,
@@ -450,8 +588,61 @@
   gap: var(--space-8);
 }
 
-.fs-pos__methods--stack {
-  grid-template-columns: minmax(0, 1fr);
+.fs-pos__paylist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fs-pos__paylist button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  padding: var(--space-12);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  color: var(--color-ink-900);
+  text-align: left;
+}
+
+.fs-pos__paylist button:not(:disabled) {
+  border-color: var(--color-brand-500);
+}
+
+.fs-pos__paylist button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.fs-pos__paylist button > span:nth-child(2) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fs-pos__paylist b {
+  font: 600 15px/20px var(--font-sans);
+}
+
+.fs-pos__paylist small {
+  color: var(--color-ink-500);
+  font: 400 13px/18px var(--font-sans);
+}
+
+.fs-pos__paylist-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
 }
 
 .fs-pos__method {
@@ -515,7 +706,14 @@
   font: 500 14px/20px var(--font-sans);
 }
 
+.fs-pos__due-amount {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+
 .fs-pos__due b {
+  color: var(--color-on-dark);
   font: 800 32px/40px var(--font-sans);
 }
 
@@ -623,6 +821,27 @@
   text-align: center;
 }
 
+.fs-pos__pey-mark {
+  padding: var(--space-4) var(--space-16);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-dark);
+  color: var(--color-on-dark);
+  font: 800 20px/28px var(--font-sans);
+}
+
+.fs-pos__pey-title {
+  margin: 0;
+  font: 700 16px/24px var(--font-sans);
+}
+
+.fs-pos__pey-card form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  width: 100%;
+  text-align: left;
+}
+
 .fs-pos__qr {
   padding: var(--space-12);
   background: white; /* the QR needs a white quiet zone in both themes */
@@ -640,6 +859,9 @@
 }
 
 .fs-pos__wait {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
   margin: 0;
   padding: var(--space-8) var(--space-16);
   border-radius: var(--radius-full);
@@ -681,6 +903,42 @@
 
 .fs-pos__paid .fs-pos__change {
   width: 100%;
+}
+
+.fs-pos__facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  width: 100%;
+  margin: 0;
+  padding: var(--space-16);
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  font: 400 14px/20px var(--font-sans);
+}
+
+.fs-pos__facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.fs-pos__facts dt {
+  color: var(--color-ink-500);
+}
+
+.fs-pos__facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.fs-pos__receipt {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-brand-700);
+  font: 600 14px/20px var(--font-sans);
 }
 
 /* ---- gate and dialogs ---- */
@@ -749,6 +1007,18 @@
   border-top: 1px solid var(--color-border-default);
 }
 
+.fs-pos__bar > div {
+  display: flex;
+  flex-direction: column;
+  color: var(--color-ink-500);
+  font: 500 13px/18px var(--font-sans);
+}
+
+.fs-pos__bar b {
+  color: var(--color-ink-900);
+  font: 800 20px/28px var(--font-sans);
+}
+
 .fs-pos__bar-btn {
   flex: 1;
   max-width: 240px;
@@ -761,34 +1031,99 @@
 }
 
 /* ---- widths ---- */
+@media (min-width: 560px) {
+  .fs-pos--phone .fs-pos__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (min-width: 768px) {
   .fs-pos__content {
     padding: var(--space-24);
   }
-
-  .fs-pos--stack .fs-pos__grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
-@media (min-width: 1024px) {
-  .fs-pos__panes {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 380px;
-    align-items: start;
-    gap: var(--space-24);
-  }
+/* Both tablet layouts: the products scroll with the page, the order stays in view and scrolls
+   inside itself, and its Charge button is always on screen. */
+.fs-pos--panes .fs-pos__content {
+  padding: 0;
+}
 
-  .fs-pos__order {
-    position: sticky;
-    top: var(--space-16);
-    max-height: calc(100dvh - 32px);
-    overflow-y: auto;
-  }
+.fs-pos--panes .fs-pos__main {
+  padding: var(--space-24);
+}
+
+.fs-pos--panes .fs-pos__order {
+  position: sticky;
+  z-index: 2;
+  box-sizing: border-box;
+  border-radius: 0;
+}
+
+.fs-pos--wide.fs-pos--panes .fs-pos__panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(360px, 30vw, 440px);
+  align-items: start;
+  gap: 0;
+}
+
+.fs-pos--wide.fs-pos--panes .fs-pos__order {
+  top: var(--pos-top);
+  height: calc(100dvh - var(--pos-top));
+  overflow-y: auto;
+  border-width: 0 0 0 1px;
+}
+
+.fs-pos--wide.fs-pos--panes .fs-pos__order-body {
+  height: 100%;
+}
+
+.fs-pos--wide.fs-pos--panes .fs-pos__order-list {
+  flex: 1 0 200px;
+  min-height: 200px;
+  overflow-y: auto;
+}
+
+.fs-pos--stack.fs-pos--panes .fs-pos__panes {
+  min-height: calc(100dvh - var(--pos-top));
+  gap: 0;
+}
+
+.fs-pos--stack.fs-pos--panes .fs-pos__main {
+  flex: 1;
+}
+
+.fs-pos--stack.fs-pos--panes .fs-pos__order {
+  bottom: 0;
+  max-height: 60dvh;
+  overflow-y: auto;
+  padding: var(--space-16) var(--space-24);
+  border-width: 1px 0 0;
+  box-shadow: var(--shadow-lg);
+}
+
+.fs-pos--stack.fs-pos--panes .fs-pos__order-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-24);
+}
+
+.fs-pos--stack.fs-pos--panes .fs-pos__order-list {
+  align-self: start;
+}
+
+/* Collecting an order from the waiting list: no basket beside it, so the payment uses the width. */
+.fs-pos--stack.fs-pos--panes .fs-pos__order > .fs-pos__pay,
+.fs-pos--stack.fs-pos--panes .fs-pos__order > .fs-pos__paid {
+  max-width: 560px;
+  margin: 0 auto;
 }
 
 @media (min-width: 1281px) {
   .fs-pos {
+    --pos-top: 0px;
+
     grid-template-columns: 240px minmax(0, 1fr);
     grid-template-rows: 1fr;
   }

@@ -40,6 +40,8 @@ export function CashPanel({ pending }: { pending: PosPending }) {
     mutationFn: () => posApi.cash(pending.orderId, { received, registerId }),
     onSuccess: (result) => {
       setDone({
+        orderId: pending.orderId,
+        paidAt: new Date().toISOString(),
         orderNumber: pending.orderNumber,
         total: result.total,
         method: 'cash',
@@ -62,20 +64,22 @@ export function CashPanel({ pending }: { pending: PosPending }) {
 
   return (
     <div className="fs-pos__cash">
-      <div className="fs-pos__received" aria-live="polite">
-        <span>{t('pos.cash.received')}</span>
-        <b data-testid="cash-received">{money(received)}</b>
-      </div>
-      <div className="fs-pos__quick" role="group" aria-label={t('pos.cash.quick')}>
-        {quickAmounts(pending.total).map((amount) => (
-          <button
-            key={amount}
-            type="button"
-            onClick={() => setDigits(amount.replace('.', '').replace(/^0+/, ''))}
-          >
-            {money(amount)}
-          </button>
-        ))}
+      <div className="fs-pos__cash-amounts">
+        <div className="fs-pos__received" aria-live="polite">
+          <span>{t('pos.cash.received')}</span>
+          <b data-testid="cash-received">{money(received)}</b>
+        </div>
+        <div className="fs-pos__quick" role="group" aria-label={t('pos.cash.quick')}>
+          {quickAmounts(pending.total).map((amount) => (
+            <button
+              key={amount}
+              type="button"
+              onClick={() => setDigits(amount.replace('.', '').replace(/^0+/, ''))}
+            >
+              {money(amount)}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="fs-pos__keypad">
         {KEYS.map((key) => (

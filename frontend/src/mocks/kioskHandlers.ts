@@ -4,6 +4,7 @@ import type { MockOrder } from './db'
 import { consumeStock, productOf } from './orders'
 import { MockValidationError, quoteCart } from './pricing'
 import type { KioskCheckoutBody } from '../lib/api/kiosk'
+import { DEMO_QR_SVG } from './demoQr'
 
 const route = (path: string) => `*/api${path}`
 const ok = (data: unknown, status = 200) => HttpResponse.json({ status: 0, data }, { status })
@@ -11,10 +12,6 @@ const fail = (message: string, errorCode: string, status: number) =>
   HttpResponse.json({ status: 1, errorMessage: message, errorCode }, { status })
 
 const PEY_SECONDS = 360
-/** Demo QR: a placeholder, not scannable. */
-const QR_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="#fff"/><path d="M0 0h3v3H0zM5 0h3v3H5zM0 5h3v3H0zM4 4h1v1H4zM6 5h2v1H6zM5 7h3v1H5z"/></svg>'
-
 type PeyAttempt = { startedAt: number }
 const attempts = new Map<number, PeyAttempt>()
 const replays = new Map<string, unknown>()
@@ -91,11 +88,11 @@ export const kioskHandlers = [
         history: [],
         statusSince: Date.now(),
         stockConsumed: false,
-        posWaiting: body.paymentMethod === 'counter' ? 'counter' : undefined,
+        posWaiting: body.paymentMethod === 'card' ? undefined : 'counter',
         request: {
           items: body.items,
           fulfillmentType: body.fulfillmentType,
-          paymentMethod: body.paymentMethod === 'card' ? 'card' : 'counter',
+          paymentMethod: body.paymentMethod,
           contact: { name: 'Kiosk', phone: '', email: '' },
         },
         lines: quote.lines,
@@ -133,8 +130,8 @@ export const kioskHandlers = [
     return ok(
       {
         state: 'waiting',
-        qrSvg: QR_SVG,
-        expiresAt: new Date(Date.now() + PEY_SECONDS * 1000).toISOString(),
+        qrSvg: DEMO_QR_SVG,
+        expiresAt: Math.floor(Date.now() / 1000) + PEY_SECONDS,
       },
       201,
     )
@@ -160,8 +157,8 @@ export const kioskHandlers = [
     }
     return ok({
       state: 'waiting',
-      qrSvg: QR_SVG,
-      expiresAt: new Date(attempt.startedAt + PEY_SECONDS * 1000).toISOString(),
+      qrSvg: DEMO_QR_SVG,
+      expiresAt: Math.floor(attempt.startedAt / 1000) + PEY_SECONDS,
     })
   }),
 

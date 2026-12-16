@@ -11,9 +11,21 @@ export type PosStep = 'products' | 'order' | 'waiting' | 'pay'
 export type PosMethod = 'cash' | 'codi'
 
 /** The order that was created on the server and is waiting for money. */
-export type PosPending = { orderId: number; orderNumber: string; total: string }
+export type PosPending = {
+  orderId: number
+  orderNumber: string
+  total: string
+  /** How the server expects it to be paid. It is fixed when the order is created. */
+  paymentMethod: 'counter' | 'codi'
+  /** True for the basket on this screen; false for an order taken from the waiting list. */
+  own: boolean
+  itemCount: number
+}
 
 export type PosDone = {
+  orderId: number
+  /** ISO time the register showed the payment as received. */
+  paidAt: string
   orderNumber: string
   total: string
   method: PosMethod
@@ -55,6 +67,11 @@ type Actions = {
   setPey: (pey: PeyAttempt | null) => void
   setDone: (done: PosDone | null) => void
   setRegister: (id: number) => void
+  /** Give a waiting order back to the list, or leave a cancelled one: the basket stays. */
+  release: () => void
+  /** After a payment: a fresh register, unless the order came from the waiting list, in which
+   * case the basket that was being rung up is still there. */
+  nextSale: () => void
   /** Back to an empty register for the next customer. */
   reset: () => void
 }
@@ -76,6 +93,17 @@ const INITIAL: PosState = {
   done: null,
   registerId: null,
 }
+
+/** The part of the state that belongs to one charge. */
+const PAYMENT = {
+  method: null,
+  attemptKey: null,
+  attemptFor: null,
+  pending: null,
+  cashDigits: '',
+  pey: null,
+  done: null,
+} satisfies Partial<PosState>
 
 function storage(): StateStorage {
   try {
@@ -157,12 +185,23 @@ export const usePosStore = create<PosState & Actions>()(
       setPey: (pey) => set({ pey }),
       setDone: (done) => set({ done }),
       setRegister: (registerId) => set({ registerId }),
+      release: () =>
+        set((state) => ({
+          ...PAYMENT,
+          step: state.items.length > 0 ? 'order' : 'products',
+        })),
+      nextSale: () =>
+        set((state) =>
+          state.pending && !state.pending.own
+            ? { ...PAYMENT, step: state.items.length > 0 ? 'order' : 'products' }
+            : { ...INITIAL, registerId: state.registerId },
+        ),
       reset: () => set((state) => ({ ...INITIAL, registerId: state.registerId })),
     }),
     {
       name: 'foodstack-pos',
       storage: createJSONStorage(storage),
-      version: 1,
+      version: 2, // 2: PosPending and PosDone carry the order id, its method and its origin
     },
   ),
 )
@@ -198,18 +237,38 @@ export const newAttemptKey = () =>
     64,
   )
 
-export const widthClassOf = (width: number): 'phone' | 'stack' | 'wide' =>
-  width < 768 ? 'phone' : width < 1024 ? 'stack' : 'wide'
+export type WidthClass = 'phone' | 'stack' | 'wide'
 
-/** Layout class from the viewport width; follows rotation and resizing. */
-export function useWidthClass(): 'phone' | 'stack' | 'wide' {
-  const [width, setWidth] = useState(() =>
-    typeof window === 'undefined' ? 1280 : window.innerWidth,
-  )
+/** Phone: one step at a time. Stack (tablets and monitors held upright): the order is pinned under
+ * the products. Wide: the order is a column on the right. */
+export const widthClassOf = (width: number, height = 0): WidthClass =>
+  width < 768 ? 'phone' : width < 1024 || height > width ? 'stack' : 'wide'
+
+export type Viewport = {
+  layout: WidthClass
+  /** Tablets: the waiting list folds into one line so the products keep the space. */
+  compact: boolean
+}
+
+const readViewport = (): Viewport => {
+  const { innerWidth: width, innerHeight: height } = window
+  return {
+    layout: widthClassOf(width, height),
+    compact: width >= 768 && Math.max(width, height) <= 1366,
+  }
+}
+
+/** Layout from the viewport; follows rotation and resizing. */
+export function useViewport(): Viewport {
+  const [viewport, setViewport] = useState(readViewport)
   useEffect(() => {
-    const onResize = () => setWidth(window.innerWidth)
+    const onResize = () =>
+      setViewport((old) => {
+        const next = readViewport()
+        return old.layout === next.layout && old.compact === next.compact ? old : next
+      })
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-  return widthClassOf(width)
+  return viewport
 }

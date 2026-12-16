@@ -12,6 +12,7 @@ import { consumeStock } from './orders'
 import { fromCents, MockValidationError, quoteCart, toCents } from './pricing'
 import { currentUser, fail, guard, ok, route } from './adminHandlers'
 import { ensureStaff } from './staffState'
+import { DEMO_QR_SVG } from './demoQr'
 
 const ROLES = ['cashier', 'staff', 'admin']
 const REGISTERS = [{ id: 1, name: 'Register 1', location: 'Front counter' }]
@@ -82,6 +83,17 @@ function peyMode() {
   }
 }
 
+/** `Orders.Channel`, as Flask derives it from who placed the order. */
+function channelOf(order: MockOrder): PosWaitingOrder['channel'] {
+  const role = db.users().find((u) => u.id === order.userId)?.role
+  if (role === 'kiosk') return 'kiosk'
+  if (order.demo && role && ROLES.includes(role)) return 'pos'
+  return tableNameOf(order) ? 'table_qr' : 'web'
+}
+
+const tableNameOf = (order: MockOrder & { tableName?: string }) =>
+  order.tableName ?? (order.table === undefined ? null : `Table ${order.table}`)
+
 /** Mark an order as paid and send it to the kitchen. */
 function settle(order: MockOrder) {
   const now = Date.now()
@@ -100,9 +112,6 @@ function settle(order: MockOrder) {
     consumeStock(order, 1)
   }
 }
-
-const QR_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21"><rect width="21" height="21" fill="#fff"/><path d="M1 1h7v7H1zM13 1h7v7h-7zM1 13h7v7H1zM10 10h3v3h-3zM15 15h5v5h-5z" fill="#000"/></svg>'
 
 export const posHandlers = [
   // Staff/admin/cashier counter orders. Other roles (guests, customers) fall through to the web checkout.
@@ -158,7 +167,7 @@ export const posHandlers = [
         request: {
           items: body.items,
           fulfillmentType: body.fulfillmentType,
-          paymentMethod: 'counter',
+          paymentMethod: body.paymentMethod,
           contact: { name: '', phone: '', email: '', ...body.contact },
         },
         lines: quote.lines,
@@ -257,13 +266,14 @@ export const posHandlers = [
     ensureStaff()
     const items: PosWaitingOrder[] = db
       .orders()
-      .filter((o) => o.posWaiting && o.status !== 'cancelled')
+      .filter((o) => o.posWaiting && o.paidAt === null && o.status !== 'cancelled')
       .map((o) => ({
         orderId: o.id,
         orderNumber: `FS-${1000 + o.id}`,
         total: o.quote.total,
         customerName: o.request.contact?.name?.split(' ')[0] || null,
-        channel: o.table ? 'table' : o.userId === access.user.id ? 'register' : 'web',
+        channel: channelOf(o),
+        tableName: tableNameOf(o),
         fulfillmentType: o.request.fulfillmentType,
         paymentMethod: o.request.paymentMethod,
         status: o.status,
@@ -291,6 +301,12 @@ export const posHandlers = [
     const shift = store.shifts.find((s) => s.registerId === registerId && !s.closed)
     if (!shift) return fail('Open a shift first.', 'NO_OPEN_SHIFT', 409)
     const done = store.cash.some((c) => c.orderId === order.id)
+    if (!done && order.status === 'cancelled') {
+      return fail('This order was cancelled.', 'ORDER_CANCELLED', 409)
+    }
+    if (!done && order.request.paymentMethod !== 'counter') {
+      return fail('This order is not paid at the counter.', 'ORDER_NOT_CASH', 409)
+    }
     if (!done) {
       if (received < total) return fail('The cash does not cover the total.', 'CASH_SHORT', 422)
       store.cash.push({ orderId: order.id, shiftId: shift.id, cents: total })
@@ -315,6 +331,9 @@ export const posHandlers = [
     const body = (await request.json().catch(() => ({}))) as { kind?: PeyKind; phone?: string }
     const order = db.orders().find((o) => o.id === Number(params.id))
     if (!order) return fail('Order not found.', 'ORDER_NOT_FOUND', 404)
+    if (order.request.paymentMethod !== 'codi' || order.status !== 'pending_payment') {
+      return fail('This order is not waiting for pey.', 'PEY_ORDER_INVALID', 422)
+    }
     const kind = body.kind
     if (kind !== 'qr' && kind !== 'pn' && kind !== 'link') {
       return fail('Invalid kind.', 'VALIDATION_ERROR', 422)
@@ -336,7 +355,7 @@ export const posHandlers = [
         attemptId: `att-${order.id}-${now}`,
         expiresAt: Math.floor(now / 1000) + 300,
         amount: order.quote.total,
-        ...(kind === 'qr' ? { qrSvg: QR_SVG } : {}),
+        ...(kind === 'qr' ? { qrSvg: DEMO_QR_SVG } : {}),
         ...(kind === 'link' ? { linkUrl: `https://pay.example.test/${order.id}` } : {}),
         ...(kind === 'pn' ? { phoneLast4: body.phone?.slice(-4) } : {}),
       } satisfies PeyAttempt,
@@ -371,6 +390,10 @@ export const posHandlers = [
       db.saveOrders(orders)
       return ok({ state: 'paid', ...common })
     }
-    return ok({ state: 'waiting', ...common, ...(attempt.kind === 'qr' ? { qrSvg: QR_SVG } : {}) })
+    return ok({
+      state: 'waiting',
+      ...common,
+      ...(attempt.kind === 'qr' ? { qrSvg: DEMO_QR_SVG } : {}),
+    })
   }),
 ]

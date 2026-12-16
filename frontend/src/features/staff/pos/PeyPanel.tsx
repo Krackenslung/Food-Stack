@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Mail, Phone } from 'lucide-react'
-import { Button, ErrorBanner, Input, Skeleton } from '../../../design-system'
+import { Button, Clock, ErrorBanner, Input, Skeleton } from '../../../design-system'
 import { ApiError } from '../../../lib/api-client'
 import { posApi } from '../../../lib/api/pos'
 import type { PeyAttempt, PeyKind } from '../../../lib/api/pos'
@@ -27,7 +27,14 @@ function useCountdown(expiresAt: number | undefined) {
 }
 
 /** pey CoDi: QR, request to the customer's phone, or a payment link. Paid only when the server says so. */
-export function PeyPanel({ pending, onOtherWay }: { pending: PosPending; onOtherWay: () => void }) {
+export function PeyPanel({
+  pending,
+  onOtherWay,
+}: {
+  pending: PosPending
+  /** Absent when this order can only be paid with pey. */
+  onOtherWay?: () => void
+}) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const pey = usePosStore((s) => s.pey)
@@ -69,10 +76,21 @@ export function PeyPanel({ pending, onOtherWay }: { pending: PosPending; onOther
 
   useEffect(() => {
     if (state === 'paid') {
-      setDone({ orderNumber: pending.orderNumber, total: pending.total, method: 'codi' })
+      setDone({
+        orderId: pending.orderId,
+        paidAt: new Date().toISOString(),
+        orderNumber: pending.orderNumber,
+        total: pending.total,
+        method: 'codi',
+      })
       void queryClient.invalidateQueries({ queryKey: ['pos-waiting'] })
     }
   }, [state, pending, setDone, queryClient])
+
+  // Keep the shared state true: the customer display must drop a QR that no longer works.
+  useEffect(() => {
+    if (pey && state && state !== 'none' && state !== pey.state) setPey({ ...pey, state })
+  }, [pey, state, setPey])
 
   const retry = () => {
     setPey(null)
@@ -105,6 +123,7 @@ export function PeyPanel({ pending, onOtherWay }: { pending: PosPending; onOther
       </div>
 
       <div className="fs-pos__pey-card">
+        <span className="fs-pos__pey-mark">pey</span>
         {kind === 'pn' && !pey && (
           <form
             onSubmit={(event) => {
@@ -153,8 +172,15 @@ export function PeyPanel({ pending, onOtherWay }: { pending: PosPending; onOther
           </p>
         )}
 
+        {pey?.kind === 'qr' && !dead && (
+          <div>
+            <p className="fs-pos__pey-title">{t('pos.pey.show')}</p>
+            <p className="fs-pos__none">{t('pos.pey.scan')}</p>
+          </div>
+        )}
         {pey && !dead && (
           <p className="fs-pos__wait" role="status">
+            <Clock size={16} aria-hidden="true" />
             {t('pos.pey.waiting', { left: left ?? '' })}
           </p>
         )}
@@ -163,9 +189,11 @@ export function PeyPanel({ pending, onOtherWay }: { pending: PosPending; onOther
           <div role="alert" className="fs-pos__expired">
             <p>{state === 'expired' ? t('pos.pey.expired') : t('pos.pey.failed')}</p>
             <Button onClick={retry}>{t('pos.pey.tryAgain')}</Button>
-            <Button variant="secondary" onClick={onOtherWay}>
-              {t('pos.pey.otherWay')}
-            </Button>
+            {onOtherWay && (
+              <Button variant="secondary" onClick={onOtherWay}>
+                {t('pos.pey.otherWay')}
+              </Button>
+            )}
           </div>
         )}
       </div>
