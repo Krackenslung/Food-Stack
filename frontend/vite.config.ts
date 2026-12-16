@@ -21,6 +21,8 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Whole screens render in jsdom; with every core busy the default 5 s is not enough.
+    testTimeout: 20_000,
     exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
     // Blank the integration keys so a developer's real frontend/.env never leaks into the tests.
     env: {

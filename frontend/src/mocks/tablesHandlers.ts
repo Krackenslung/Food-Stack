@@ -1,9 +1,10 @@
 /** Mock of the table QR endpoints (F-06). Same rules as backend/Services/table_service.py. */
-import { http } from 'msw'
+import { http, HttpResponse } from 'msw'
 import type { AdminTable, TableMove } from '../lib/api/tables'
 import { db } from './db'
 import type { MockOrder } from './db'
 import { fail, ok, route } from './adminHandlers'
+import { DEMO_QR_PNG } from './demoQr'
 
 const OPEN = ['pending_payment', 'received', 'preparing', 'ready']
 const BASE = 'https://menu.example.test'
@@ -117,6 +118,16 @@ export const tablesHandlers = [
   }),
 
   // Declared before `/admin/tables/:id` so the literal path wins.
+  http.get(route('/admin/tables/:id/qr.png'), ({ params }) => {
+    const denied = guard('admin')
+    if (denied) return denied
+    if (!live().some((table) => table.id === Number(params.id))) {
+      return fail('Table not found.', 'RECORD_NOT_FOUND', 404)
+    }
+    const bytes = Uint8Array.from(atob(DEMO_QR_PNG), (char) => char.charCodeAt(0))
+    return new HttpResponse(bytes, { headers: { 'Content-Type': 'image/png' } })
+  }),
+
   http.get(route('/admin/tables/qr.zip'), () => {
     const denied = guard('admin')
     return denied ?? new Response('PK', { headers: { 'Content-Type': 'application/zip' } })

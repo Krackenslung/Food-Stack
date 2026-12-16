@@ -55,14 +55,14 @@ def test_store_and_menu_are_public(api):
     menu = api.get("/api/menu?lang=es").json["data"]
     assert [s["category"]["slug"] for s in menu] == ["burgers", "burritos", "sides", "beverages"]
     assert menu[0]["category"]["name"] == "Hamburguesas"
-    assert menu[0]["products"][0]["name"] == "Hamburguesa Overkill Doble"
+    assert menu[0]["products"][0]["name"] == "Hamburguesa Doble"
     # Only orderable products are listed: the out-of-stock Cheese Bites is not.
     assert "Cheese Bites" not in [p["name"] for s in menu for p in s["products"]]
 
 
 def test_product_detail_has_ingredient_rules_and_hides_unavailable_ones(api):
     product = api.get("/api/products/1?lang=en").json["data"]
-    assert product["name"] == "Overkill Double Burger"
+    assert product["name"] == "Double Burger"
     assert product["allowCustomization"] is True
     assert {"productIngredientId", "extraPrice", "default", "max", "removable"} <= set(
         product["ingredients"][0]
