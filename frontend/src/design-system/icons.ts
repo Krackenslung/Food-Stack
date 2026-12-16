@@ -26,6 +26,7 @@ export {
   Menu,
   MessageCircle,
   Minus,
+  Monitor,
   Ellipsis as More,
   Package,
   Phone,

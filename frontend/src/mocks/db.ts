@@ -287,6 +287,15 @@ const SEED_USERS: MockUser[] = [
     password: 'Driver123!',
     role: 'driver',
   },
+  {
+    id: 5,
+    name: 'Menu board',
+    lastname: 'Device',
+    email: 'menuboard-01@foodstack.local',
+    phoneNumber: '',
+    password: 'Board123!',
+    role: 'menu_board',
+  },
 ]
 
 const memory = new Map<string, string>()
