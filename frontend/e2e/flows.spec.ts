@@ -72,10 +72,13 @@ test('admin edits a product and the change shows in the list', async ({ page }) 
     .click()
 
   const price = page.getByLabel('Price', { exact: true })
-  await price.fill('13.40')
+  // A real database remembers the last run: always change to another price.
+  await expect(price).not.toHaveValue('')
+  const next = (await price.inputValue()) === '13.40' ? '13.50' : '13.40'
+  await price.fill(next)
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('Product saved')).toBeVisible()
 
   await page.goto('/admin/products')
-  await expect(page.getByText('$13.40').first()).toBeVisible()
+  await expect(page.getByText('$' + next).first()).toBeVisible()
 })

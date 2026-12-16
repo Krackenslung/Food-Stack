@@ -2,7 +2,9 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { resetMockDb, signIn } from './helpers'
+import { openShift, REAL_STACK, resetMockDb, signIn } from './helpers'
+
+const DEMO_ONLY = 'uses demo devices; real-stack.spec.ts covers the real ones'
 
 /** Nothing may stick out of the page sideways. */
 async function expectFits(page: Page) {
@@ -34,6 +36,7 @@ for (const [width, height] of [
   [1920, 1080],
 ]) {
   test(`kiosk ${width}x${height}: orders, pays by card and gets a receipt QR`, async ({ page }) => {
+    test.skip(REAL_STACK, DEMO_ONLY)
     await resetMockDb(page)
     await page.setViewportSize({ width, height })
     await signInDevice(page, 'kiosk-01@foodstack.local', 'Kiosk123!')
@@ -60,12 +63,11 @@ for (const [width, height] of [
 test('customer display: pairs with the register, follows the order and disconnects', async ({
   context,
 }) => {
+  test.skip(REAL_STACK, DEMO_ONLY)
   const register = await context.newPage()
   await register.setViewportSize({ width: 1440, height: 900 })
   await signIn(register, 'staff')
-  await register.goto('/staff/pos')
-  await register.getByLabel('Opening cash').fill('100')
-  await register.getByRole('button', { name: 'Start shift' }).click()
+  await openShift(register)
 
   const display = await context.newPage()
   await display.setViewportSize({ width: 1280, height: 800 })
@@ -105,6 +107,7 @@ for (const [width, height] of [
   test(`menu board ${width}x${height}: set up once, shows the menu and survives a restart`, async ({
     page,
   }) => {
+    test.skip(REAL_STACK, DEMO_ONLY)
     await resetMockDb(page)
     // The admin chooses one TV and publishes; until then a TV only waits.
     await signIn(page, 'admin')

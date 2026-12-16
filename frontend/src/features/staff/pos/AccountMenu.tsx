@@ -42,7 +42,7 @@ export function AccountMenu({
         ref={trigger}
         type="button"
         className="fs-pos__avatar"
-        aria-label={t('pos.account')}
+        aria-label={`${t('pos.account')} ${initials}`}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >

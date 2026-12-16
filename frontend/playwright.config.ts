@@ -3,9 +3,9 @@ import { defineConfig } from '@playwright/test'
 /**
  * Two targets:
  *  - default: Vite dev server with the MSW mock API on (fast, no database).
- *  - E2E_TARGET=real: Flask serving the built SPA (`npm run build` first) over a SQL Server
- *    scratch database with the SQL services on. Needs DATABASE=<scratch db>, the SQL_* env vars,
- *    USE_SQL_SERVICES=1 and the seeded test users (scripts/seed_users.py).
+ *  - E2E_TARGET=real: Flask serving the built SPA (`npm run build` first) over a
+ *    PostgreSQL scratch database. Needs DATABASE_URL, migrate.py --seed, scripts/seed_users.py and
+ *    the venv's python on PATH. Use RATE_LIMIT_ENABLED=0 and STORE_HOURS="mon-sun 00:00-23:59".
  * Locally it uses the installed Chrome; CI installs Chromium and sets E2E_CHANNEL=''.
  */
 const real = process.env.E2E_TARGET === 'real'
@@ -13,8 +13,11 @@ const channel = process.env.E2E_CHANNEL ?? 'chrome'
 
 export default defineConfig({
   testDir: './e2e',
-  // Accessibility sweeps run on the mock target only (they do not need real data).
-  testIgnore: real ? ['**/a11y.spec.ts'] : [],
+  // On the mock target only: the accessibility sweep (it needs no real data) and the screens whose
+  // data exists only in MSW (WhatsApp, the demo driver, the sample tables).
+  testIgnore: real
+    ? ['**/a11y.spec.ts', '**/driver.spec.ts', '**/whatsapp.spec.ts', '**/tableqr-print.spec.ts']
+    : ['**/real-stack.spec.ts'],
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

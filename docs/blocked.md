@@ -29,7 +29,7 @@ These entries record unresolved decisions and verification limits. [Round 3](aud
 | Cash tender chips and change amount in the POS (S2) | Computing change in the UI breaks "the UI never computes money"; needs a server/mock field | Contract decision (e.g. `change` in the charge response) |
 | Figma copy on page 07 (A10 drawer, W5) still says "Open Payments" and shows `$ilp…` wallet addresses from the earlier Interledger work, while the hackathon provider is Pey CoDi | Payment provider wording is a product decision; the UI renders the label from the payload instead | Martín updates the Figma copy (or confirms the label) |
 | Mobile admin layout (390px). Today every admin page fits the width (no sideways scroll) but: Dashboard chart and bars cramped, recent orders scroll; Products (~780px table) and Ingredients (~1100px table) scroll inside the card, stock bar and actions off-screen; Orders status chips and table scroll; Customers table scrolls; Reports charts cramped; Categories, product form, Shift, WhatsApp and Table QR dense, not verified visually; navigation is a long scrolling strip of ~12 items with no section titles | Figma has no mobile admin frame (update.md: do not invent one) | Design decision: cards instead of wide tables, drawer or tab navigation |
-| Customer mobile redesigns seen in Figma but not built: M1 mobile home, M3 tracking full-bleed header, login/signup photo hero, sticky cart and checkout bars, two-column fulfilment cards, my-orders avatar and search | Need new layout and DOM, beyond a fidelity pass | Confirm these frames are the target, then schedule as screen work |
+| Customer mobile redesigns seen in Figma but not built: M1 mobile home, ~~M3 tracking full-bleed header~~ (done 2026-12-15 with W6), login/signup photo hero, sticky cart and checkout bars, two-column fulfilment cards, my-orders avatar and search | Need new layout and DOM, beyond a fidelity pass | Confirm these frames are the target, then schedule as screen work |
 | Rate limiter behind Azure: all clients share one bucket without a proxy setting | **Implemented 2026-12-14, off by default**: `TRUSTED_PROXY_HOPS` (`Security/proxy.py`, strips the `:port` App Service appends). The value for Azure was not verified live | Jesús: on the deployed site check the real `X-Forwarded-For`, then set `TRUSTED_PROXY_HOPS=1` in App Service, or set `RATE_LIMIT_ENABLED=0`. **Before merging to `main`** |
 | ~~Validation that rejected input accepted before~~ **Done 2026-12-14**: quantity 1-99 (`QUANTITY_INVALID`, also fixes a string quantity that crashed `_check_stock`), NUL characters 400 `INVALID_CHARACTERS`, JSON numbers beyond 32 bits 422 `NUMBER_OUT_OF_RANGE`, path ids above 2^31-1 plain 404; an unknown product ingredient was already 422 `INGREDIENT_NOT_FOUND` | — | Nothing |
 | ~~Deleted promo codes cannot be reused~~ **Done 2026-12-14**: migration 014 (`UX_Promo_Codes_Code_Live`, unique among live rows). Applied to the scratch database only | — | Jesús applies 014 to `production` with the cutover (`migrate.py` applies 000, 013 and 014 together) |
@@ -112,27 +112,63 @@ database only.
 - **Tap to Pay (F-09):** the NFC panel, the bridge and the backend exist and pass on fakes, but the
   POS does not offer NFC: a held cashier order is a counter order, and Tap to Pay needs a card order
   in `pending_payment` in MXN (Q8). Wire `features/staff/tap/TapToPayPanel` into `PayPanel` once Q4
-  and Q8 are answered. The Expo app in `mobile/` was never installed, built or run.
+  and Q8 are answered. The Expo app in `mobile/` installs, type checks, prebuilds and bundles since
+  2026-12-15; the native Android build stops at a missing NDK (see `FINAL-INTEGRATION-REPORT.md`).
 - **Table QR PNG:** pure Python, no Pillow: the card uses a built-in capital-letter pixel font, no
   logo and no Plus Jakarta Sans. The QR itself is verified module by module; scanning a printed card
   with a phone was not tested.
-- **Cashier waiting list** does not show the table name or the moved-table alert yet (the data is
-  exposed: `features/tables/TableMovesAlert.tsx` can be reused).
 - **Customer display:** Welcome after a disconnect is client side (the server keeps the last state);
   the display token is delivered once (re-pair if lost); the receipt page has no per-IP rate limit.
-- **Kiosk:** receipt QR and "Print receipt" not built; landscape layout not compared to Figma.
-- **Menu board:** only the `full` board and the walls' default layout were compared with Figma.
-- **F-07:** W6 (tracking) and W7 (my orders) were only overflow-checked; M3 tracking re-layout,
-  my-orders avatar/search and the mobile admin remain open. The phone bottom tab bar was removed
-  (page 12 has none); `CLAUDE.md` says so.
-- "Pay another way" after a CoDi phone request leaves an unpaid `pending_payment` order if the
-  customer then changes method (no cancel is sent).
-- A declined kiosk card order (demo only) is left unpaid when the customer then picks cash.
-- Nothing was run in a real browser or on a real device: no Playwright run (browsers are not
-  installed here), no phone, no TV, no printed QR, no real pey/Stripe/Google call.
+- **Kiosk receipt:** the QR and the print button appear only for a paid order. A kiosk order paid at the
+  counter gets its receipt at the register. Printing uses the browser's dialog: silent printing needs
+  Chrome started with `--kiosk-printing` and a default printer, which was not tested.
+- **Burger logo and button text:** Figma now shows a red and yellow logo and dark text on orange. The
+  app keeps its current logo and the `--color-on-brand` token: a design decision.
+- **F-07:** W6, W7 and M3 were compared with Figma at 390 px on 2026-12-15 (M3 without its bottom bar,
+  which page 12 removed). W6's "Call" button is not built: no public field has the store's phone. My-orders
+  avatar/search and the mobile admin remain open.
+- Abandoned unpaid orders: see the next section.
+- Screens were run in Playwright Chromium, on MSW and on Flask with a local PostgreSQL. No phone, TV,
+  kiosk, printer, printed QR or real pey/Stripe/Google call was used.
+
+### New on 2026-12-15 (final integration), also needs Jesús's approval
+
+| Item | What Jesús decides |
+|---|---|
+| `POST /kiosk/orders/:id/receipt` (role `kiosk`, only orders that kiosk created, `no-store`): returns `{token, path, qrSvg}` for the receipt QR. Uses the `Receipt_Token` of migration 018; no new column | Additive API contract |
+| `tableName` in the items of `GET /staff/pos/waiting` | Additive API contract |
+| Token `--color-success-solid` for the "Ready" column of the order board | Design token not in Figma's library |
+
+### Abandoned unpaid orders (documented, not changed)
+
+The payment method of an order is fixed when it is created. When a customer starts paying with pey or
+card and then picks another method, the app creates a second order and the first one stays in
+`pending_payment`:
+
+| Where | Today |
+|---|---|
+| POS | Solved within today's rules: the cashier cancels the held order and charges again. If the old QR is paid later, reconciliation flags it |
+| Kiosk, "Pay another way" after pey or a declined card | The first order stays unpaid. A kiosk may not cancel |
+| Website and table QR, "Pay another way" after pey | The first order stays unpaid. A customer may cancel only a `received` order |
+
+Effect: no stock or promo is taken and the kitchen never sees these orders, but they stay in the
+cashier's waiting list for up to a day, and a table's unpaid orders count toward
+`TABLE_MAX_UNPAID_PER_TABLE`, so a few changes of mind can block that table for a while.
+
+Options, each a change to order or payment transitions (ask-first):
+
+1. **Recommended: let the creator cancel its own unpaid order when it changes method.** A kiosk, a guest
+   token or a customer may move its order from `pending_payment` to `cancelled`, only after the provider
+   confirms the open attempt is closed. A pey attempt that cannot be confirmed stays for reconciliation.
+2. **Expire unpaid orders** (system moves `pending_payment` to `cancelled` after N minutes with no open
+   attempt). Also covers a customer who walks away. Needs a scheduled job and the value of N.
+3. **Change the method on the same order.** Cleanest for the customer, but `Payment_Method` stops being
+   fixed and every provider flow has to accept it.
+
+Never cancel on the browser's word alone: a late pey payment would reach a cancelled order.
 
 ### Not tested here (only Jesús can)
 
 Real pey payment (0.01 MXN, `scripts/pey_smoke.py`), Stripe test cards and webhook, Tap to Pay on an
-Android phone, a printed table QR scanned from an iPhone and an Android, the kiosk and menu board on
+Android phone (first install the Android NDK and build the app), a printed table QR scanned from an iPhone and an Android, the kiosk and menu board on
 real screens, the cashier and customer display on real Wi-Fi (latency), Cloudflare/Oracle deploy.

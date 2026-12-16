@@ -8,6 +8,9 @@ export const ACCOUNTS = {
   driver: ['driver@foodstack.local', 'Driver123!'],
 } as const
 
+/** True when the suite runs against Flask and a scratch database (E2E_TARGET=real). */
+export const REAL_STACK = process.env.E2E_TARGET === 'real'
+
 export type Role = keyof typeof ACCOUNTS
 
 /** Fresh mock database per test: wipe localStorage once per browser session. */
@@ -40,4 +43,14 @@ export function watchProblems(page: Page) {
     if (response.status() >= 400) problems.push(`${response.status()} ${response.url()}`)
   })
   return problems
+}
+
+/** Opens the cashier's shift, unless an earlier test left it open (the real database remembers). */
+export async function openShift(page: Page, cash = '100') {
+  await page.goto('/staff/pos')
+  const opening = page.getByLabel('Opening cash')
+  await opening.or(page.locator('.fs-pos__tile').first()).first().waitFor()
+  if (!(await opening.isVisible())) return
+  await opening.fill(cash)
+  await page.getByRole('button', { name: 'Start shift' }).click()
 }
