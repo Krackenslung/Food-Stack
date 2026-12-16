@@ -20,3 +20,9 @@ frontend/playwright-report/
 pey-smoke*.sqlite3*
 pey-smoke*.png
 pey-smoke*.qr.txt
+
+# Cashier app (Expo)
+mobile/node_modules/
+mobile/.expo/
+mobile/android/
+mobile/ios/

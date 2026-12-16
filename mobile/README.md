@@ -4,9 +4,17 @@ A small Expo (React Native) shell that opens the existing `/staff/pos` page in a
 one thing a website cannot do: read a contactless card with the phone's NFC through Stripe Terminal
 (Tap to Pay). The cashier screen itself is not rebuilt here.
 
-**This app could not be built or run in the environment where it was written.** No `npm install`,
-no phone and no Stripe account were available. Treat it as an untested skeleton: it is typed and
-follows the bridge protocol, but the first real build will need fixes (SDK version, config plugin).
+**State (2026-12-15):** dependencies install, `npm run typecheck` passes, `expo-doctor` passes 18 of 18,
+`expo prebuild` generates the Android project and `expo export` bundles the JavaScript. The native
+build (`assembleDebug`) was tried on Windows and stops because **Android NDK 26.1.10909125 is not
+installed**. No APK exists, and nothing ran on a phone or against Stripe.
+
+- The Stripe SDK is pinned to the exact version `0.0.1-beta.26`. Beta.34 and later need React 19.2 and
+  React Native 0.83 (Expo 55 or newer), so a range breaks `npm install`. Check with Stripe whether Tap
+  to Pay in Mexico needs a newer SDK; if so, upgrade Expo first.
+- `plugins/withTapToPayProcess.js` edits `MainApplication` on prebuild: Android starts the app a second
+  time in the Tap to Pay process, where it must do nothing. `android/` and `ios/` are generated and
+  not committed.
 
 ## How it works
 
@@ -24,9 +32,13 @@ follows the bridge protocol, but the first real build will need fixes (SDK versi
 
 Expo Go cannot load the Stripe Terminal native module. You need a development build.
 
+Needs JDK 17 or newer and an Android SDK with platform 35, build-tools 35.0.0 and NDK 26.1.10909125
+(Android Studio: SDK Manager, SDK Tools, NDK side by side), with `ANDROID_HOME` pointing to it.
+
 ```
 cd mobile
-npm install
+npm ci
+npm run typecheck && npx expo-doctor
 EXPO_PUBLIC_FOODSTACK_URL=https://<your-foodstack-host>/staff/pos npx expo run:android
 ```
 
