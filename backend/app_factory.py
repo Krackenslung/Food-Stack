@@ -44,6 +44,7 @@ def register_blueprints(app, config=None):
     from backend.Controllers.auth_controller import auth_bp
     from backend.Controllers.business_controller import business_bp
     from backend.Controllers.kiosk_controller import kiosk_bp
+    from backend.Controllers.display_controller import display_bp
     from backend.Controllers.payment_controller import payment_bp
     from backend.Controllers.pey_controller import pey_bp
     from backend.Controllers.pos_controller import pos_bp
@@ -60,6 +61,7 @@ def register_blueprints(app, config=None):
         pos_bp,
         tap_bp,
         kiosk_bp,
+        display_bp,
     ):
         app.register_blueprint(blueprint, url_prefix="/api")
 
@@ -84,7 +86,8 @@ def register_cors(app, config):
             response.headers["Access-Control-Allow-Origin"] = config.frontend_origin
             response.headers["Access-Control-Allow-Credentials"] = "true"
             response.headers["Access-Control-Allow-Headers"] = (
-                "Content-Type, Authorization, X-CSRF-Token, X-Order-Token, Idempotency-Key"
+                "Content-Type, Authorization, X-CSRF-Token, X-Order-Token, Idempotency-Key, "
+                "X-Display-Token"
             )
             response.headers["Access-Control-Allow-Methods"] = (
                 "GET, POST, PUT, PATCH, DELETE, OPTIONS"

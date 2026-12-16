@@ -27,6 +27,8 @@ import { CollectPage, PaidPage } from '../features/driver/DriverPayPages'
 import { DeliveriesPage, DriverShiftPage, ProfilePage } from '../features/driver/DriverTabPages'
 import { AssignmentPage, DeliverPage, PickupPage } from '../features/driver/DriverTripPages'
 import { KioskGate } from '../features/kiosk/KioskGate'
+import { CustomerDisplayPage } from '../features/display/CustomerDisplayPage'
+import { ReceiptPage } from '../features/display/ReceiptPage'
 import { KitchenDisplayPage } from '../features/kitchen/KitchenDisplayPage'
 import { KitchenPage } from '../features/kitchen/KitchenPage'
 import { FloorPage } from '../features/staff/FloorPage'
@@ -69,6 +71,9 @@ const pages: RouteObject[] = [
   { path: '/signup', element: <SignupPage /> },
   // F-03: the kiosk signs in on its own screen (K1) and has no header or admin layout.
   { path: '/kiosk', element: <KioskGate /> },
+  // F-02: the customer-facing display (token-paired, no session) and the public receipt.
+  { path: '/customer-display', element: <CustomerDisplayPage /> },
+  { path: '/r/:token', element: <ReceiptPage /> },
   // Checkout is open to guests: only payment and, for delivery, an address are needed.
   { path: '/checkout', element: <CheckoutPage /> },
   {

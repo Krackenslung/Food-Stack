@@ -60,6 +60,8 @@ def route_group(path: str) -> str | None:
         return "checkout"
     if path.startswith("/api/terminal/") or path.startswith("/api/staff/pos/tap-to-pay"):
         return "tap"
+    if path == "/api/display/pair/start":
+        return "display_pair"
     return None
 
 
@@ -70,6 +72,7 @@ def register_rate_limits(app, config, limiter: SlidingWindowLimiter | None = Non
         "auth": config.rate_limit_auth_per_minute,
         "checkout": config.rate_limit_checkout_per_minute,
         "tap": config.rate_limit_tap_per_minute,
+        "display_pair": config.rate_limit_display_pair_per_minute,
     }
 
     @app.before_request

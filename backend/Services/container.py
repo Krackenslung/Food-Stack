@@ -11,6 +11,7 @@ from backend.Services.checkout_service import CheckoutService
 from backend.Services.delivery_service import DeliveryService
 from backend.Services.device_service import DeviceService
 from backend.Services.kiosk_service import KioskService
+from backend.Services.display_service import DisplayService
 from backend.Services.payment_service import PaymentService
 from backend.Services.pey_payment_service import PeyPaymentService
 from backend.Services.ports import (
@@ -48,6 +49,7 @@ class Services:
     pos: PosService | None = None  # cashier: shifts and cash (F-01)
     tap_to_pay: TapToPayService | None = None  # Tap to Pay (F-09); refuses unless enabled
     kiosk: KioskService | None = None  # leaving kiosk mode (F-03)
+    display: DisplayService | None = None  # customer-facing display (F-02)
 
 
 def _wire_core(
@@ -94,6 +96,7 @@ def build_sql_services(config: Config) -> Services:
     from backend.Infrastructure.blob_storage import BlobStorage
     from backend.Infrastructure.sql_business import SqlBusinessRepository
     from backend.Infrastructure.sql_devices import SqlDeviceRepository
+    from backend.Infrastructure.sql_display import SqlDisplayRepository
     from backend.Infrastructure.sql_pos import SqlPosRepository
     from backend.Infrastructure.sql_promos import SqlPromoRepository
     from backend.Infrastructure.sql_public import SqlPublicRepository
@@ -120,6 +123,7 @@ def build_sql_services(config: Config) -> Services:
         pos=PosService(SqlPosRepository()),
         tap_to_pay=TapToPayService(payments, orders, config),
         kiosk=KioskService(config.kiosk_exit_pin),
+        display=DisplayService(SqlDisplayRepository()),
         delivery=_build_delivery(config),
         admin=AdminService(public_repo, orders, cancellations, BlobStorage.from_env()),
         business=BusinessService(SqlBusinessRepository(), config),
