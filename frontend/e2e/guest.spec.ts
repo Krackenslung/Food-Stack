@@ -6,6 +6,9 @@ test.beforeEach(({ page }) => resetMockDb(page))
 
 /** Nothing may stick out of the page sideways. */
 async function expectNoSidewaysScroll(page: Page) {
+  // Measure the drawn page. Before React renders, the page is empty and MSW may still reload it
+  // once (it does when the browser opened the page without its service worker).
+  await page.locator('header').first().waitFor()
   const extra = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )
