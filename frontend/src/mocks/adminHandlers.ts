@@ -39,7 +39,7 @@ export const fail = (message: string, errorCode: string, status: number) =>
 export const langOf = (url: URL): Language =>
   normalizeLanguage(url.searchParams.get('lang')) ?? 'en'
 
-function currentUser() {
+export function currentUser() {
   const id = db.sessionUserId()
   return db.users().find((user) => user.id === id) ?? null
 }

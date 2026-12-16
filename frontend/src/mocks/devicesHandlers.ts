@@ -44,7 +44,7 @@ const state = {
   devices: [
     {
       id: 1,
-      userId: 5,
+      userId: 6,
       type: 'menu_board',
       name: 'Menu board',
       location: 'Counter',

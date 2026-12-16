@@ -10,7 +10,7 @@ import { db } from './db'
 import type { MockOrder } from './db'
 import { consumeStock } from './orders'
 import { fromCents, MockValidationError, quoteCart, toCents } from './pricing'
-import { fail, guard, ok, route } from './adminHandlers'
+import { currentUser, fail, guard, ok, route } from './adminHandlers'
 import { ensureStaff } from './staffState'
 
 const ROLES = ['cashier', 'staff', 'admin']
@@ -308,6 +308,8 @@ export const posHandlers = [
   }),
 
   http.post(route('/orders/:id/pey'), async ({ params, request }) => {
+    // Other sessions (guest, customer, kiosk) belong to the other pey mocks.
+    if (!ROLES.includes(currentUser()?.role ?? '')) return
     const access = guard(ROLES)
     if (access.error) return access.error
     const body = (await request.json().catch(() => ({}))) as { kind?: PeyKind; phone?: string }
@@ -343,6 +345,8 @@ export const posHandlers = [
   }),
 
   http.get(route('/orders/:id/pey'), ({ params }) => {
+    // Other sessions (guest, customer, kiosk) belong to the other pey mocks.
+    if (!ROLES.includes(currentUser()?.role ?? '')) return
     const access = guard(ROLES)
     if (access.error) return access.error
     const orders = db.orders()

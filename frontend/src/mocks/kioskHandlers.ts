@@ -125,7 +125,7 @@ export const kioskHandlers = [
 
   http.post(route('/orders/:id/pey'), ({ params }) => {
     const user = kioskUser()
-    if (!user) return fail('Not authenticated', 'UNAUTHENTICATED', 401)
+    if (!user) return // not a kiosk: the other pey mocks answer
     const id = Number(params.id)
     const order = db.orders().find((o) => o.id === id && o.userId === user.id)
     if (!order) return fail('Order not found.', 'PEY_ORDER_NOT_FOUND', 404)
@@ -142,7 +142,7 @@ export const kioskHandlers = [
 
   http.get(route('/orders/:id/pey'), ({ params }) => {
     const user = kioskUser()
-    if (!user) return fail('Not authenticated', 'UNAUTHENTICATED', 401)
+    if (!user) return // not a kiosk: the other pey mocks answer
     const id = Number(params.id)
     const orders = db.orders()
     const order = orders.find((o) => o.id === id && o.userId === user.id)

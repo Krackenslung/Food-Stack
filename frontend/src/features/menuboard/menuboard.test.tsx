@@ -149,8 +149,8 @@ describe('menu board TV', () => {
 
   async function publish(count: number) {
     signInAs('admin')
-    await devicesApi.saveBoard(5, { screenCount: count, useDefaults: true })
-    await devicesApi.publish(5)
+    await devicesApi.saveBoard(6, { screenCount: count, useDefaults: true })
+    await devicesApi.publish(6)
     signInAs(null)
   }
 
@@ -183,7 +183,7 @@ describe('menu board TV', () => {
 
   it('answers 403 on writes and order details, and shows order numbers only', async () => {
     signInAs('menuBoard')
-    expect((await fetch('/api/admin/boards/5/publish', { method: 'POST' })).status).toBe(403)
+    expect((await fetch('/api/admin/boards/6/publish', { method: 'POST' })).status).toBe(403)
     const orders = await (await fetch('/api/board/orders')).json()
     expect(Object.keys(orders.data).sort()).toEqual(['preparing', 'ready'])
   })
