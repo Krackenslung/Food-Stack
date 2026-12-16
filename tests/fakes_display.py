@@ -97,9 +97,9 @@ class MemoryDisplay:
     def read_state(self, register_id):
         return self.states.get(register_id, (0, None))
 
-    def receipt_token(self, order_id, candidate):
+    def receipt_token(self, order_id, candidate, created_by=None):
         order = self.orders.get(order_id)
-        if order is None:
+        if order is None or (created_by is not None and order.get("by") != created_by):
             return None
         order["token"] = order["token"] or candidate
         return order["token"]

@@ -340,6 +340,27 @@ def test_a_display_token_does_not_open_staff_endpoints(client):
         )
 
 
+def test_a_kiosk_gets_the_receipt_qr_of_its_own_orders_only(client):
+    display = client.application.extensions["foodstack_services"].display
+    display._repo.orders[7]["by"] = 21
+    url = "/api/kiosk/orders/7/receipt"
+
+    def kiosk(user_id):
+        return {"Authorization": f"Bearer {generate_token(user_id, 'kiosk')}"}
+
+    mine = client.post(url, headers=kiosk(21))
+    assert mine.status_code == 200
+    assert mine.headers["Cache-Control"] == "no-store"
+    data = mine.get_json()["data"]
+    assert data["path"] == f"/r/{data['token']}" and data["qrSvg"].startswith("<svg")
+    assert client.get(f"/api/receipts/{data['token']}").status_code == 200
+    assert client.post(url, headers=kiosk(22)).status_code == 404
+    assert client.post("/api/kiosk/orders/99/receipt", headers=kiosk(21)).status_code == 404
+    assert client.post(url).status_code == 401
+    for role in ("customer", "cashier", "staff", "admin", "menu_board"):
+        assert client.post(url, headers=staff(role)).status_code == 403
+
+
 def test_the_receipt_page_is_public_and_a_guess_is_404(client):
     token = client.post("/api/staff/orders/7/receipt", headers=staff()).get_json()["data"]["token"]
     assert client.get(f"/api/receipts/{token}").status_code == 200

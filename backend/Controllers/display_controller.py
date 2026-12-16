@@ -2,17 +2,22 @@
 sends ``X-Display-Token``) and the register (cashier, staff, admin). The receipt page is public and
 opened by an unguessable token."""
 
-from flask import Blueprint, request
+from flask import Blueprint, current_app, request
 
 from backend.Controllers._http import json_body, ok, request_lang, require_service
 from backend.Security.Auth import require_auth, require_roles
-from backend.Security.roles import POS_ROLES
+from backend.Security.roles import KIOSK, POS_ROLES
 
 display_bp = Blueprint("display_bp", __name__)
 
 
 def _display():
     return require_service("display", message="The customer display is not available yet.")
+
+
+def _site_url() -> str:
+    """Where the SPA lives: its own origin when split from the API, else this host."""
+    return current_app.config["FOODSTACK"].frontend_origin or request.host_url
 
 
 def _private(data, status: int = 200):
@@ -74,7 +79,7 @@ def unpair(device_id):
 @require_auth
 @require_roles(*POS_ROLES)
 def publish():
-    return ok(_display().publish(json_body(), request.host_url))
+    return ok(_display().publish(json_body(), _site_url()))
 
 
 @display_bp.post("/staff/orders/<int:order_id>/receipt")
@@ -82,6 +87,13 @@ def publish():
 @require_roles(*POS_ROLES)
 def receipt_link(order_id):
     return ok(_display().receipt_link(order_id))
+
+
+@display_bp.post("/kiosk/orders/<int:order_id>/receipt")
+@require_auth
+@require_roles(KIOSK)
+def kiosk_receipt(order_id):
+    return _private(_display().kiosk_receipt(order_id, int(request.user_id), _site_url()))
 
 
 # ---- the public receipt ---------------------------------------------------------------------

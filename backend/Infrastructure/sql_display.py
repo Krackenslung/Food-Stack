@@ -172,15 +172,18 @@ class SqlDisplayRepository(SqlBase):
 
     # ---- receipt -----------------------------------------------------------------------------
 
-    def receipt_token(self, order_id, candidate) -> str | None:
+    def receipt_token(self, order_id, candidate, created_by=None) -> str | None:
         with self._tx() as cur:
-            cur.execute(
-                "UPDATE Orders SET Receipt_Token = ? WHERE Id = ? AND Receipt_Token IS NULL",
-                candidate,
+            row = cur.execute(
+                "SELECT Receipt_Token, Created_By_User_Id FROM Orders WHERE Id = ? FOR UPDATE",
                 order_id,
-            )
-            row = cur.execute("SELECT Receipt_Token FROM Orders WHERE Id = ?", order_id).fetchone()
-        return row.Receipt_Token if row else None
+            ).fetchone()
+            if row is None or (created_by is not None and row.Created_By_User_Id != created_by):
+                return None
+            if row.Receipt_Token:
+                return row.Receipt_Token
+            cur.execute("UPDATE Orders SET Receipt_Token = ? WHERE Id = ?", candidate, order_id)
+        return candidate
 
     def receipt(self, token, lang) -> dict | None:
         rows = self._query(

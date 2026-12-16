@@ -141,6 +141,15 @@ class DisplayService:
             raise RecordNotFoundException("Unknown order.")
         return {"token": token, "path": f"/r/{token}"}
 
+    def kiosk_receipt(self, order_id: int, user_id: int, base_url: str) -> dict:
+        """The link and its QR for the kiosk's "Scan for your receipt". A kiosk only gets the orders
+        it placed itself; any other one is a plain 404."""
+        token = self._repo.receipt_token(order_id, secrets.token_urlsafe(24), user_id)
+        if token is None:
+            raise RecordNotFoundException("Unknown order.")
+        path = f"/r/{token}"
+        return {"token": token, "path": path, "qrSvg": qr_svg(base_url.rstrip("/") + path)}
+
     def receipt(self, token: str, lang: str) -> dict:
         found = self._repo.receipt(token, lang) if 16 <= len(token) <= 64 else None
         if found is None:

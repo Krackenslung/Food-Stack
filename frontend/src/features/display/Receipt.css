@@ -1,0 +1,77 @@
+/* ---- receipt page (/r/:token) ---- */
+.receipt-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: start center;
+  padding: var(--space-32) var(--space-16);
+  background: var(--color-surface-page);
+  color: var(--color-ink-900);
+  font-family: var(--font-sans);
+}
+
+.receipt {
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  padding: var(--space-24);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.receipt h1,
+.receipt p {
+  margin: 0;
+}
+
+.receipt__lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.receipt__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.receipt__total {
+  font-weight: 800;
+  font-size: 1.25rem;
+}
+
+.receipt__meta {
+  color: var(--color-ink-500);
+}
+
+.receipt__row span:last-child {
+  white-space: nowrap;
+}
+
+/* Paper (a receipt printer or a sheet): black on white, no chrome. */
+@media print {
+  .receipt-page {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .receipt {
+    max-width: 80mm;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .receipt__actions {
+    display: none;
+  }
+}

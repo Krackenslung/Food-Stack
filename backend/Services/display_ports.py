@@ -53,9 +53,11 @@ class DisplayRepository(Protocol):
         """``(version, state)``; ``(0, None)`` while the register never published."""
         ...
 
-    def receipt_token(self, order_id: int, candidate: str) -> str | None:
+    def receipt_token(
+        self, order_id: int, candidate: str, created_by: int | None = None
+    ) -> str | None:
         """The order's receipt token, stored from ``candidate`` when it had none. None when the
-        order does not exist."""
+        order does not exist or, with ``created_by``, when another user placed it."""
         ...
 
     def receipt(self, token: str, lang: str) -> dict | None:

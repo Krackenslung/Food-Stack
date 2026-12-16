@@ -172,3 +172,13 @@ def test_the_receipt_token_is_random_stable_and_sanitized(svc):
         svc.receipt("z" * 32, "en")
     with pytest.raises(RecordNotFoundException):
         svc.receipt_link(2_000_000_000)
+
+    # A kiosk gets the same receipt, only for an order it placed itself.
+    with pytest.raises(RecordNotFoundException):
+        svc.kiosk_receipt(order_id, user, "http://shop.test")
+    with connect() as conn:
+        conn.execute("UPDATE Orders SET Created_By_User_Id = %s WHERE Id = %s", (user, order_id))
+    mine = svc.kiosk_receipt(order_id, user, "http://shop.test")
+    assert mine["token"] == link["token"] and mine["qrSvg"].startswith("<svg")
+    with pytest.raises(RecordNotFoundException):
+        svc.kiosk_receipt(order_id, user + 1, "http://shop.test")

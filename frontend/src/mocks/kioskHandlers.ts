@@ -5,6 +5,7 @@ import { consumeStock, productOf } from './orders'
 import { MockValidationError, quoteCart } from './pricing'
 import type { KioskCheckoutBody } from '../lib/api/kiosk'
 import { DEMO_QR_SVG } from './demoQr'
+import { mockReceiptToken } from './displayHandlers'
 
 const route = (path: string) => `*/api${path}`
 const ok = (data: unknown, status = 200) => HttpResponse.json({ status: 0, data }, { status })
@@ -160,6 +161,17 @@ export const kioskHandlers = [
       qrSvg: DEMO_QR_SVG,
       expiresAt: Math.floor(attempt.startedAt / 1000) + PEY_SECONDS,
     })
+  }),
+
+  http.post(route('/kiosk/orders/:id/receipt'), ({ params }) => {
+    const user = kioskUser()
+    if (!user) return fail('Forbidden', 'FORBIDDEN', 403)
+    const id = Number(params.id)
+    if (!db.orders().some((o) => o.id === id && o.userId === user.id)) {
+      return fail('Order not found.', 'RECORD_NOT_FOUND', 404)
+    }
+    const token = mockReceiptToken(id)
+    return ok({ token, path: `/r/${token}`, qrSvg: DEMO_QR_SVG })
   }),
 
   // Stand-in for the simulated card reader.

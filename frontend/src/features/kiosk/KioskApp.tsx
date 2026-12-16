@@ -15,7 +15,6 @@ import {
   Skeleton,
   Utensils,
   X,
-  Logo,
 } from '../../design-system'
 import { ApiError } from '../../lib/api-client'
 import { api } from '../../lib/api/endpoints'
@@ -27,7 +26,16 @@ import { newIdempotencyKey } from '../../lib/idempotency'
 import { useMenu, useMoney, useStoreInfo } from '../shared/queries'
 import { getCardReader } from './cardReader'
 import { CustomizeScreen } from './CustomizeScreen'
-import { Dialog, ExitDialog, HoldLogo, PeyScreen, QtyStepper, useKioskLock } from './KioskParts'
+import { DoneScreen } from './DoneScreen'
+import {
+  Dialog,
+  ExitDialog,
+  HoldLogo,
+  PeyScreen,
+  QtyStepper,
+  useKioskLock,
+  useLandscape,
+} from './KioskParts'
 import {
   addLine,
   basketKey,
@@ -102,6 +110,7 @@ export function KioskApp() {
     queryClient.removeQueries({ queryKey: ['kiosk-quote'] })
   }, [queryClient, setLanguage])
 
+  const landscape = useLandscape()
   const idle = useIdle(step !== 'start', reset)
 
   const sections = menu.data
@@ -273,6 +282,29 @@ export function KioskApp() {
     </header>
   )
 
+  const totals = quote.data && (
+    <dl className="kiosk-totals">
+      <div>
+        <dt>{t('kiosk.review.subtotal')}</dt>
+        <dd>{money(quote.data.subtotal)}</dd>
+      </div>
+      {Number(quote.data.serviceFee) > 0 && (
+        <div>
+          <dt>{t('kiosk.review.serviceFee')}</dt>
+          <dd>{money(quote.data.serviceFee)}</dd>
+        </div>
+      )}
+      <div>
+        <dt>{t('kiosk.review.tax')}</dt>
+        <dd>{money(quote.data.tax)}</dd>
+      </div>
+      <div className="kiosk-totals__total">
+        <dt>{t('kiosk.review.total')}</dt>
+        <dd data-testid="kiosk-total">{money(quote.data.total)}</dd>
+      </div>
+    </dl>
+  )
+
   let body: ReactNode = null
   if (step === 'start') {
     const pictures = (sections ?? []).map((s) => s.products[0]?.image).filter(Boolean)
@@ -284,7 +316,10 @@ export function KioskApp() {
           ))}
         </div>
         <div className="kiosk-start__panel">
-          <HoldLogo onDark onHold={() => setExitOpen(true)} />
+          <div className="kiosk-start__head">
+            <HoldLogo onDark onHold={() => setExitOpen(true)} />
+            <span>{user?.role === 'kiosk' ? user.name : ''}</span>
+          </div>
           <h1>{t('kiosk.start.tagline')}</h1>
           <button
             type="button"
@@ -293,18 +328,27 @@ export function KioskApp() {
           >
             {t('kiosk.start.tap')}
           </button>
-          <button
-            type="button"
-            className="kiosk-btn kiosk-btn--light"
-            lang={language === 'en' ? 'es' : 'en'}
-            onClick={switchLanguage}
-          >
-            {t('kiosk.common.switchLanguage')}
-          </button>
+          <div className="kiosk-langs" role="group" aria-label={t('kiosk.common.language')}>
+            {(['en', 'es'] as const).map((code) => (
+              <button
+                key={code}
+                type="button"
+                className="kiosk-btn kiosk-btn--light"
+                lang={code}
+                aria-pressed={language === code}
+                onClick={() => setLanguage(code)}
+              >
+                {t(code === 'en' ? 'kiosk.common.english' : 'kiosk.common.spanish')}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
     )
   } else if (step === 'where') {
+    const pictures = productsOf(
+      sections?.slice(0, 2).map((s) => ({ ...s, products: s.products.slice(0, 1) })),
+    )
     body = (
       <>
         {bar()}
@@ -316,7 +360,7 @@ export function KioskApp() {
                 ['dine_in', Utensils, 'eatHere'],
                 ['pickup', Package, 'takeAway'],
               ] as const
-            ).map(([value, Icon, key]) => (
+            ).map(([value, Icon, key], index) => (
               <button
                 key={value}
                 type="button"
@@ -326,9 +370,20 @@ export function KioskApp() {
                   setStep('menu')
                 }}
               >
-                <Icon size={36} aria-hidden="true" />
-                <strong>{t(`kiosk.where.${key}`)}</strong>
-                <span>{t(`kiosk.where.${key}Hint`)}</span>
+                {pictures[index] ? (
+                  <img src={pictures[index].image} alt="" />
+                ) : (
+                  <span className="kiosk-where__blank" />
+                )}
+                <span className="kiosk-where__text">
+                  <span className="kiosk-where__icon">
+                    <Icon aria-hidden="true" />
+                  </span>
+                  <span>
+                    <strong>{t(`kiosk.where.${key}`)}</strong>
+                    <small>{t(`kiosk.where.${key}Hint`)}</small>
+                  </span>
+                </span>
               </button>
             ))}
           </div>
@@ -410,8 +465,43 @@ export function KioskApp() {
               </>
             )}
           </section>
+          {landscape && (
+            <aside className="kiosk-order" aria-label={t('kiosk.menu.yourOrder')}>
+              <h2>{t('kiosk.menu.yourOrder')}</h2>
+              {lines.length === 0 ? (
+                <p className="kiosk-hint">{t('kiosk.menu.emptyOrder')}</p>
+              ) : (
+                <ul>
+                  {lines.map((line, index) => {
+                    const priced = quote.data?.lines[index]
+                    return (
+                      <li key={line.key}>
+                        <img src={line.image} alt="" />
+                        <span>
+                          <strong>
+                            {line.quantity > 1 ? `${line.quantity} × ` : ''}
+                            {line.name}
+                          </strong>
+                          <small>{priced ? money(priced.lineTotal) : ' '}</small>
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+              {lines.length > 0 && totals}
+              <button
+                type="button"
+                className="kiosk-btn kiosk-btn--primary"
+                disabled={lines.length === 0}
+                onClick={() => setStep('review')}
+              >
+                {t('kiosk.menu.reviewOrder')}
+              </button>
+            </aside>
+          )}
         </div>
-        {lines.length > 0 && (
+        {!landscape && lines.length > 0 && (
           <footer className="kiosk-cartbar">
             <div>
               <span>{t('kiosk.menu.items', { count: lineCount(lines) })}</span>
@@ -447,130 +537,113 @@ export function KioskApp() {
       .slice(0, 2)
     body = (
       <>
-        {bar({ label: t('kiosk.review.addMore'), to: () => setStep('menu') })}
-        <section className="kiosk-screen kiosk-review">
-          <h1>{t('kiosk.review.title')}</h1>
-          {notice && (
-            <p className="kiosk-notice" role="status">
-              {notice}
-            </p>
-          )}
-          {lines.length === 0 && <p>{t('kiosk.review.empty')}</p>}
-          <ul className="kiosk-lines">
-            {lines.map((line, index) => {
-              const priced = quote.data?.lines[index]
-              return (
-                <li key={line.key}>
-                  <img src={line.image} alt="" />
-                  <div className="kiosk-lines__text">
-                    <strong>{line.name}</strong>
-                    <span>
-                      {[line.summary, priced && money(priced.unitPrice)]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  </div>
-                  <QtyStepper
-                    value={line.quantity}
-                    less={t('kiosk.review.less', { name: line.name })}
-                    more={t('kiosk.review.more', { name: line.name })}
-                    onChange={(delta) =>
-                      setLines((current) => changeLine(current, line.key, delta))
-                    }
-                  />
-                </li>
-              )
-            })}
-          </ul>
-          {upsell.length > 0 && (
-            <div className="kiosk-upsell">
-              <h2>{t('kiosk.review.upsell')}</h2>
-              <ul>
-                {upsell.map((p) => (
-                  <li key={p.id}>
-                    <img src={p.image} alt="" />
-                    <span>
-                      {p.name}
-                      <small>{money(p.price)}</small>
-                    </span>
-                    <button
-                      type="button"
-                      className="kiosk-plus"
-                      aria-label={t('kiosk.menu.add', { name: p.name })}
-                      onClick={() =>
-                        setLines((current) =>
-                          addLine(current, {
-                            productId: p.id,
-                            name: p.name,
-                            image: p.image,
-                            quantity: 1,
-                            ingredients: [],
-                            summary: '',
-                          }),
-                        )
-                      }
-                    >
-                      <Plus size={24} aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-        <footer className="kiosk-summary">
-          <div className="kiosk-summary__where">
-            <span>
-              {fulfillment === 'dine_in' ? t('kiosk.where.eatHere') : t('kiosk.where.takeAway')}
-            </span>
-            <button type="button" onClick={() => setStep('where')}>
-              {t('kiosk.review.change')}
-            </button>
-          </div>
-          {quote.isError && !isSoldOutError(quote.error) && (
-            <ErrorBanner
-              message={t('kiosk.review.error')}
-              retryLabel={t('kiosk.common.retry')}
-              onRetry={() => void quote.refetch()}
-            />
-          )}
-          {quote.data && lines.length > 0 && (
-            <dl>
-              <div>
-                <dt>{t('kiosk.review.subtotal')}</dt>
-                <dd>{money(quote.data.subtotal)}</dd>
-              </div>
-              {Number(quote.data.serviceFee) > 0 && (
-                <div>
-                  <dt>{t('kiosk.review.serviceFee')}</dt>
-                  <dd>{money(quote.data.serviceFee)}</dd>
-                </div>
+        <div className="kiosk-review">
+          <div className="kiosk-review__main">
+            {bar({ label: t('kiosk.review.addMore'), to: () => setStep('menu') })}
+            <section className="kiosk-screen">
+              <h1>{t('kiosk.review.title')}</h1>
+              {notice && (
+                <p className="kiosk-notice" role="status">
+                  {notice}
+                </p>
               )}
-              <div>
-                <dt>{t('kiosk.review.tax')}</dt>
-                <dd>{money(quote.data.tax)}</dd>
+              {lines.length === 0 && <p>{t('kiosk.review.empty')}</p>}
+              <ul className="kiosk-lines">
+                {lines.map((line, index) => {
+                  const priced = quote.data?.lines[index]
+                  return (
+                    <li key={line.key}>
+                      <img src={line.image} alt="" />
+                      <div className="kiosk-lines__text">
+                        <strong>{line.name}</strong>
+                        <span>
+                          {[line.summary, priced && money(priced.unitPrice)]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </div>
+                      <QtyStepper
+                        value={line.quantity}
+                        less={t('kiosk.review.less', { name: line.name })}
+                        more={t('kiosk.review.more', { name: line.name })}
+                        onChange={(delta) =>
+                          setLines((current) => changeLine(current, line.key, delta))
+                        }
+                      />
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          </div>
+          <footer className="kiosk-summary">
+            {upsell.length > 0 && (
+              <div className="kiosk-upsell">
+                <h2>{t('kiosk.review.upsell')}</h2>
+                <ul>
+                  {upsell.map((p) => (
+                    <li key={p.id}>
+                      <img src={p.image} alt="" />
+                      <span>
+                        {p.name}
+                        <small>{money(p.price)}</small>
+                      </span>
+                      <button
+                        type="button"
+                        className="kiosk-plus"
+                        aria-label={t('kiosk.menu.add', { name: p.name })}
+                        onClick={() =>
+                          setLines((current) =>
+                            addLine(current, {
+                              productId: p.id,
+                              name: p.name,
+                              image: p.image,
+                              quantity: 1,
+                              ingredients: [],
+                              summary: '',
+                            }),
+                          )
+                        }
+                      >
+                        <Plus size={24} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div className="kiosk-summary__total">
-                <dt>{t('kiosk.review.total')}</dt>
-                <dd data-testid="kiosk-total">{money(quote.data.total)}</dd>
-              </div>
-            </dl>
-          )}
-          <button
-            type="button"
-            className="kiosk-btn kiosk-btn--primary kiosk-btn--xl"
-            disabled={!quote.data || lines.length === 0}
-            onClick={() => {
-              setNotice(null)
-              setPayError(null)
-              setStep('pay')
-            }}
-          >
-            {quote.data
-              ? t('kiosk.review.pay', { total: money(quote.data.total) })
-              : t('kiosk.common.loading')}
-          </button>
-        </footer>
+            )}
+            <div className="kiosk-summary__where">
+              <span>
+                {fulfillment === 'dine_in' ? t('kiosk.where.eatHere') : t('kiosk.where.takeAway')}
+              </span>
+              <button type="button" onClick={() => setStep('where')}>
+                {t('kiosk.review.change')}
+              </button>
+            </div>
+            {quote.isError && !isSoldOutError(quote.error) && (
+              <ErrorBanner
+                message={t('kiosk.review.error')}
+                retryLabel={t('kiosk.common.retry')}
+                onRetry={() => void quote.refetch()}
+              />
+            )}
+            {lines.length > 0 && totals}
+            <button
+              type="button"
+              className="kiosk-btn kiosk-btn--primary kiosk-btn--xl"
+              disabled={!quote.data || lines.length === 0}
+              onClick={() => {
+                setNotice(null)
+                setPayError(null)
+                setStep('pay')
+              }}
+            >
+              {quote.data
+                ? t('kiosk.review.pay', { total: money(quote.data.total) })
+                : t('kiosk.common.loading')}
+            </button>
+          </footer>
+        </div>
       </>
     )
   } else if (step === 'pay') {
@@ -578,73 +651,77 @@ export function KioskApp() {
       <>
         {bar({ label: t('kiosk.pay.back'), to: () => setStep('review') })}
         <section className="kiosk-screen kiosk-pay">
-          <h1>{t('kiosk.pay.title')}</h1>
-          <p className="kiosk-sub">
-            {quote.data ? t('kiosk.pay.total', { total: money(quote.data.total) }) : ''}
-          </p>
+          <div>
+            <h1>{t('kiosk.pay.title')}</h1>
+            <p className="kiosk-sub">
+              {quote.data ? t('kiosk.pay.total', { total: money(quote.data.total) }) : ''}
+            </p>
+          </div>
           {payError && (
             <p className="kiosk-error" role="alert">
               {payError}
             </p>
           )}
-          {peyAvailable && (
-            <button
-              type="button"
-              className="kiosk-method kiosk-method--pey"
-              disabled={busy || !quote.data}
-              onClick={() => void payPey()}
-            >
-              <span className="kiosk-pey-mark">pey</span>
-              <strong>{t('kiosk.pay.pey')}</strong>
-              <span>{t('kiosk.pay.peyHint')}</span>
-            </button>
-          )}
-          <div className="kiosk-method-group" aria-live="polite">
+          <div className="kiosk-methods">
+            {peyAvailable && (
+              <button
+                type="button"
+                className="kiosk-method kiosk-method--pey"
+                disabled={busy || !quote.data}
+                onClick={() => void payPey()}
+              >
+                <span className="kiosk-pey-mark">pey</span>
+                <strong>{t('kiosk.pay.pey')}</strong>
+                <span>{t('kiosk.pay.peyHint')}</span>
+              </button>
+            )}
+            <div className="kiosk-method-group" aria-live="polite">
+              <button
+                type="button"
+                className="kiosk-method"
+                disabled={!reader || busy || !quote.data}
+                onClick={() => void payCard()}
+              >
+                <span className="kiosk-icon-tile">
+                  <CreditCard size={32} aria-hidden="true" />
+                </span>
+                <strong>{t('kiosk.pay.card')}</strong>
+                <span>{t('kiosk.pay.cardHint')}</span>
+              </button>
+              {!reader && <p className="kiosk-hint">{t('kiosk.pay.cardUnavailable')}</p>}
+              {reader && !cardWaiting && !cardFailed && (
+                <span className="kiosk-pill">{t('kiosk.pay.cardReady')}</span>
+              )}
+              {cardWaiting && <p className="kiosk-pill">{t('kiosk.pay.cardWaiting')}</p>}
+              {cardFailed && (
+                <>
+                  <p className="kiosk-error" role="alert">
+                    {t('kiosk.pay.cardFailed')}
+                  </p>
+                  <button
+                    type="button"
+                    className="kiosk-btn kiosk-btn--ghost"
+                    disabled={busy}
+                    onClick={() => void payCard()}
+                  >
+                    {t('kiosk.pay.cardRetry')}
+                  </button>
+                </>
+              )}
+            </div>
             <button
               type="button"
               className="kiosk-method"
-              disabled={!reader || busy || !quote.data}
-              onClick={() => void payCard()}
+              disabled={busy || !quote.data}
+              onClick={() => void payCash()}
             >
               <span className="kiosk-icon-tile">
-                <CreditCard size={32} aria-hidden="true" />
+                <Receipt size={32} aria-hidden="true" />
               </span>
-              <strong>{t('kiosk.pay.card')}</strong>
-              <span>{t('kiosk.pay.cardHint')}</span>
+              <strong>{t('kiosk.pay.cash')}</strong>
+              <span>{t('kiosk.pay.cashHint')}</span>
             </button>
-            {!reader && <p className="kiosk-hint">{t('kiosk.pay.cardUnavailable')}</p>}
-            {reader && !cardWaiting && !cardFailed && (
-              <span className="kiosk-pill">{t('kiosk.pay.cardReady')}</span>
-            )}
-            {cardWaiting && <p className="kiosk-pill">{t('kiosk.pay.cardWaiting')}</p>}
-            {cardFailed && (
-              <>
-                <p className="kiosk-error" role="alert">
-                  {t('kiosk.pay.cardFailed')}
-                </p>
-                <button
-                  type="button"
-                  className="kiosk-btn kiosk-btn--ghost"
-                  disabled={busy}
-                  onClick={() => void payCard()}
-                >
-                  {t('kiosk.pay.cardRetry')}
-                </button>
-              </>
-            )}
           </div>
-          <button
-            type="button"
-            className="kiosk-method"
-            disabled={busy || !quote.data}
-            onClick={() => void payCash()}
-          >
-            <span className="kiosk-icon-tile">
-              <Receipt size={32} aria-hidden="true" />
-            </span>
-            <strong>{t('kiosk.pay.cash')}</strong>
-            <span>{t('kiosk.pay.cashHint')}</span>
-          </button>
         </section>
       </>
     )
@@ -665,23 +742,12 @@ export function KioskApp() {
     )
   } else if (step === 'done' && order) {
     body = (
-      <section className="kiosk-done">
-        <div className="kiosk-done__top">
-          <Logo onDark />
-          <p>{t('kiosk.done.number')}</p>
-          <strong data-testid="kiosk-order-number">{order.number.replace(/^FS-0*/, '')}</strong>
-          <h1>{order.paid ? t('kiosk.done.paid') : t('kiosk.done.counter')}</h1>
-          <p>{t('kiosk.done.watch')}</p>
-        </div>
-        <div className="kiosk-done__bottom">
-          <button type="button" className="kiosk-btn kiosk-btn--dark" onClick={reset}>
-            {t('kiosk.done.done')}
-          </button>
-          <p className="kiosk-hint">
-            {t('kiosk.done.resetting', { seconds: Math.max(0, doneLeft) })}
-          </p>
-        </div>
-      </section>
+      <DoneScreen
+        order={order}
+        secondsLeft={doneLeft}
+        onPrint={() => setDoneLeft(DONE_RESET_S)}
+        onDone={reset}
+      />
     )
   }
 

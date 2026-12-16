@@ -1,6 +1,7 @@
 import { render, renderHook, screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppProviders } from '../../app/providers/AppProviders'
 import { displayApi } from '../../lib/api/display'
 import type { DisplayState } from '../../lib/api/display'
@@ -145,9 +146,21 @@ describe('publisher hook', () => {
 
 describe('receipt page', () => {
   it('shows a sanitized receipt for a token and a not-found message for a guess', async () => {
-    renderApp('/r/mock-receipt-token-0123456789')
-    expect(await screen.findByText('Receipt FS-1053')).toBeInTheDocument()
-    expect(screen.getByText('$25.36')).toBeInTheDocument()
+    const { api } = await import('../../lib/api/endpoints')
+    const placed = await api.checkout({
+      items: [{ productId: 1, quantity: 2, ingredients: [] }],
+      fulfillmentType: 'pickup',
+      paymentMethod: 'counter',
+      contact: { name: 'Ana Ruiz', phone: '6641234567', email: 'ana@example.com' },
+    })
+    renderApp(`/r/mock-receipt-token-${placed.orderId}`)
+    expect(await screen.findByText(`Receipt ${placed.orderNumber}`)).toBeInTheDocument()
+    expect(screen.getByText(/^2 × /)).toBeInTheDocument()
+    expect(screen.queryByText(/Ana|664/)).toBeNull()
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
+    await userEvent.click(screen.getByRole('button', { name: 'Print' }))
+    expect(print).toHaveBeenCalledOnce()
+    print.mockRestore()
   })
 
   it('does not reveal anything for an unknown token', async () => {

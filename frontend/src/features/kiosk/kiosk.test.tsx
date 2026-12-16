@@ -126,6 +126,9 @@ describe('kiosk flow', () => {
       ).total,
     )
     expect(screen.getByText(/pay there/)).toBeInTheDocument()
+    // Not paid yet: no receipt to offer.
+    expect(screen.queryByRole('img', { name: 'Receipt QR code' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Print receipt' })).toBeNull()
   })
 
   it('renders the whole flow in Spanish', async () => {
@@ -228,6 +231,13 @@ describe('kiosk flow', () => {
       await screen.findByText(/Payment received/, undefined, { timeout: 4000 }),
     ).toBeInTheDocument()
     expect(db.orders().find((o) => o.userId === KIOSK_USER)?.status).toBe('received')
+
+    // A paid order offers its receipt, by QR and on paper.
+    expect(await screen.findByRole('img', { name: 'Receipt QR code' })).toBeInTheDocument()
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
+    await user.click(await screen.findByRole('button', { name: 'Print receipt' }))
+    expect(print).toHaveBeenCalledOnce()
+    print.mockRestore()
   })
 
   it('shows the pey QR and moves on only when the server says paid', async () => {
@@ -237,6 +247,7 @@ describe('kiosk flow', () => {
     await user.click(await screen.findByRole('button', { name: /Your bank app/ }))
     expect(await screen.findByText('Scan to pay')).toBeInTheDocument()
     expect(await screen.findByAltText('Scan to pay')).toBeInTheDocument()
+    expect(screen.getByText(/Waiting for payment · [56]:\d\d left/)).toBeInTheDocument()
     expect(screen.queryByTestId('kiosk-order-number')).not.toBeInTheDocument()
     const orders = db.orders()
     orders[orders.length - 1].paidAt = Date.now()

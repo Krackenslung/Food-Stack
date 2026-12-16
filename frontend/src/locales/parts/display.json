@@ -60,7 +60,8 @@
         "title": "Receipt {{number}}",
         "notFound": "We couldn't find this receipt.",
         "error": "We couldn't load the receipt. Try again later.",
-        "deliveryFee": "Delivery fee"
+        "deliveryFee": "Delivery fee",
+        "print": "Print"
       },
       "pair": {
         "title": "Customer display",
@@ -141,7 +142,8 @@
         "title": "Recibo {{number}}",
         "notFound": "No encontramos este recibo.",
         "error": "No pudimos cargar el recibo. Inténtalo más tarde.",
-        "deliveryFee": "Costo de envío"
+        "deliveryFee": "Costo de envío",
+        "print": "Imprimir"
       },
       "pair": {
         "title": "Pantalla del cliente",

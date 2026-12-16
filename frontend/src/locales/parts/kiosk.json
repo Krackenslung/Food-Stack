@@ -27,7 +27,10 @@
         "startOver": "Start over",
         "back": "Back",
         "loading": "Loading",
-        "retry": "Try again"
+        "retry": "Try again",
+        "english": "English",
+        "spanish": "Español",
+        "language": "Language"
       },
       "startOver": {
         "title": "Start over?",
@@ -48,7 +51,9 @@
         "empty": "Nothing is available right now.",
         "soldOut": "Sold out",
         "add": "Add {{name}}",
-        "categories": "Menu categories"
+        "categories": "Menu categories",
+        "yourOrder": "Your order",
+        "emptyOrder": "Tap a product to add it."
       },
       "customize": {
         "back": "Back to menu",
@@ -113,7 +118,11 @@
         "counter": "Take this number to the cashier and pay there. We'll start your order once you've paid.",
         "watch": "Watch the order screen and pick up at the counter when your number is ready.",
         "done": "Done",
-        "resetting": "Starting over in {{seconds}} seconds"
+        "resetting": "Starting over in {{seconds}} seconds",
+        "receipt": "Scan for your receipt",
+        "receiptAlt": "Receipt QR code",
+        "paper": "Or tap below for a paper copy.",
+        "print": "Print receipt"
       },
       "exit": {
         "title": "Leave kiosk mode",
@@ -155,7 +164,10 @@
         "startOver": "Empezar de nuevo",
         "back": "Atrás",
         "loading": "Cargando",
-        "retry": "Intentar de nuevo"
+        "retry": "Intentar de nuevo",
+        "english": "English",
+        "spanish": "Español",
+        "language": "Idioma"
       },
       "startOver": {
         "title": "¿Empezar de nuevo?",
@@ -176,7 +188,9 @@
         "empty": "No hay nada disponible por ahora.",
         "soldOut": "Agotado",
         "add": "Agregar {{name}}",
-        "categories": "Categorías del menú"
+        "categories": "Categorías del menú",
+        "yourOrder": "Tu pedido",
+        "emptyOrder": "Toca un producto para agregarlo."
       },
       "customize": {
         "back": "Volver al menú",
@@ -241,7 +255,11 @@
         "counter": "Lleva este número a la caja y paga ahí. Empezamos tu pedido cuando hayas pagado.",
         "watch": "Mira la pantalla de pedidos y recógelo en el mostrador cuando salga tu número.",
         "done": "Listo",
-        "resetting": "Empezamos de nuevo en {{seconds}} segundos"
+        "resetting": "Empezamos de nuevo en {{seconds}} segundos",
+        "receipt": "Escanea para ver tu recibo",
+        "receiptAlt": "Código QR del recibo",
+        "paper": "O toca abajo para tenerlo en papel.",
+        "print": "Imprimir recibo"
       },
       "exit": {
         "title": "Salir del modo kiosco",

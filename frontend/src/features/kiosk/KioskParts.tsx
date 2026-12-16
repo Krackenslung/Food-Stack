@@ -5,7 +5,7 @@ import { Logo, Minus, Plus, Skeleton } from '../../design-system'
 import { ApiError } from '../../lib/api-client'
 import { kioskApi } from '../../lib/api/kiosk'
 import type { PeyView } from '../../lib/api/kiosk'
-import { useMoney } from '../shared/queries'
+import { useMoney, useStoreInfo } from '../shared/queries'
 
 export const EXIT_HOLD_MS = 5000
 
@@ -37,6 +37,19 @@ export function useKioskLock() {
       document.removeEventListener('keydown', keys)
     }
   }, [])
+}
+
+/** Landscape monitors keep the order beside the menu; upright ones use a bar at the bottom. */
+export function useLandscape(): boolean {
+  const query = '(orientation: landscape)'
+  const [landscape, setLandscape] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const media = window.matchMedia(query)
+    const follow = () => setLandscape(media.matches)
+    media.addEventListener('change', follow)
+    return () => media.removeEventListener('change', follow)
+  }, [])
+  return landscape
 }
 
 /** The logo: holding it for 5 seconds asks for the manager PIN. */
@@ -152,6 +165,7 @@ type PeyScreenProps = {
 export function PeyScreen({ orderId, total, onPaid, onAnother }: PeyScreenProps) {
   const { t } = useTranslation()
   const money = useMoney()
+  const store = useStoreInfo()
   const [view, setView] = useState<PeyView | null>(null)
   const [failed, setFailed] = useState(false)
   const [now, setNow] = useState(() => Date.now())
@@ -191,16 +205,18 @@ export function PeyScreen({ orderId, total, onPaid, onAnother }: PeyScreenProps)
     }
   }, [live, orderId])
 
-  const left = view?.expiresAt
-    ? Math.max(0, Math.floor((Date.parse(view.expiresAt) - now) / 1000))
-    : 0
+  const left = view?.expiresAt ? Math.max(0, Math.floor(view.expiresAt - now / 1000)) : 0
   const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
   const dead = failed || (view !== null && view.state !== 'waiting')
 
   return (
     <section className="kiosk-screen kiosk-pey">
-      <h1>{t('kiosk.pey.title')}</h1>
-      <p className="kiosk-sub">{money(total)}</p>
+      <div className="kiosk-pey__head">
+        <h1>{t('kiosk.pey.title')}</h1>
+        <p className="kiosk-sub">
+          {money(total)} {store.data?.currency}
+        </p>
+      </div>
       {!dead && view?.qrSvg && (
         <div className="kiosk-qr">
           <img
@@ -209,29 +225,36 @@ export function PeyScreen({ orderId, total, onPaid, onAnother }: PeyScreenProps)
           />
         </div>
       )}
-      {!dead && !view && <Skeleton style={{ height: 320 }} />}
-      {!dead && view && (
-        <>
-          <p className="kiosk-instruction">{t('kiosk.pey.instruction')}</p>
-          <p className="kiosk-pill">{t('kiosk.pey.waiting', { time })}</p>
-          <p className="kiosk-hint">{t('kiosk.pey.auto')}</p>
-        </>
-      )}
-      {dead && (
-        <div className="kiosk-panel">
-          <p role="alert">{failed ? t('kiosk.pey.error') : t('kiosk.pey.expired')}</p>
-          <button
-            type="button"
-            className="kiosk-btn kiosk-btn--primary"
-            onClick={() => setAttempt((n) => n + 1)}
-          >
-            {t('kiosk.pey.retry')}
-          </button>
+      {!dead && !view && (
+        <div className="kiosk-qr">
+          <Skeleton style={{ aspectRatio: '1', width: '100%' }} />
         </div>
       )}
-      <button type="button" className="kiosk-btn kiosk-btn--ghost" onClick={onAnother}>
-        {t('kiosk.pey.another')}
-      </button>
+      <div className="kiosk-pey__side">
+        {!dead && view && (
+          <>
+            <span className="kiosk-pey-mark">pey</span>
+            <p className="kiosk-instruction">{t('kiosk.pey.instruction')}</p>
+            <p className="kiosk-pill">{t('kiosk.pey.waiting', { time })}</p>
+            <p className="kiosk-hint">{t('kiosk.pey.auto')}</p>
+          </>
+        )}
+        {dead && (
+          <div className="kiosk-panel">
+            <p role="alert">{failed ? t('kiosk.pey.error') : t('kiosk.pey.expired')}</p>
+            <button
+              type="button"
+              className="kiosk-btn kiosk-btn--primary"
+              onClick={() => setAttempt((n) => n + 1)}
+            >
+              {t('kiosk.pey.retry')}
+            </button>
+          </div>
+        )}
+        <button type="button" className="kiosk-btn kiosk-btn--ghost" onClick={onAnother}>
+          {t('kiosk.pey.another')}
+        </button>
+      </div>
     </section>
   )
 }

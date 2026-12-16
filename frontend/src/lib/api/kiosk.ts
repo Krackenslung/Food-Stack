@@ -12,13 +12,17 @@ export type KioskCheckoutBody = {
   expectedTotal?: string
 }
 
+/** Where the order's receipt is, with the QR the server drew for it. */
+export type KioskReceipt = { token: string; path: string; qrSvg: string }
+
 export type PeyState = 'none' | 'waiting' | 'paid' | 'expired' | 'failed' | 'review'
 
 export type PeyView = {
   state: PeyState
   /** SVG drawn by the server from the string pey returned. */
   qrSvg?: string
-  expiresAt?: string | null
+  /** Epoch seconds. */
+  expiresAt?: number | null
 }
 
 /** Calls the kiosk screens use. Prices and totals always come from `POST /cart/quote`. */
@@ -33,6 +37,9 @@ export const kioskApi = {
   startPey: (orderId: number) =>
     request<PeyView>(`/orders/${orderId}/pey`, { method: 'POST', body: { kind: 'qr' } }),
   peyStatus: (orderId: number) => request<PeyView>(`/orders/${orderId}/pey`),
+  /** Only for orders this kiosk placed. */
+  receipt: (orderId: number) =>
+    request<KioskReceipt>(`/kiosk/orders/${orderId}/receipt`, { method: 'POST' }),
   /** Leaves kiosk mode. Only the server knows the PIN. */
   exit: (pin: string) => request<{ ok: boolean }>('/kiosk/exit', { method: 'POST', body: { pin } }),
   /** Simulated card reader only (demo mode). There is no backend card-reader endpoint. */
