@@ -20,6 +20,11 @@ pytestmark = pytest.mark.skipif(not DATABASE, reason="TEST_DATABASE_URL is not s
 BASE = "https://menu.example.test"
 
 
+def fresh_phone() -> str:
+    """A phone nobody used: the per-phone limit counts every recent unpaid table order."""
+    return f"66{uuid.uuid4().int % 10**8:08d}"
+
+
 @pytest.fixture(autouse=True)
 def scratch_database(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", require_scratch(DATABASE))
@@ -65,7 +70,8 @@ def new_table(api, admin, area, name="Table 7", **extra):
     return response.json["data"]
 
 
-def table_order(api, table_id, phone="+16195550148", method="counter"):
+def table_order(api, table_id, phone=None, method="counter"):
+    phone = phone or fresh_phone()
     body = {
         "items": [{"productId": 1, "quantity": 1, "ingredients": []}],
         "paymentMethod": method,
@@ -131,7 +137,12 @@ def test_the_channel_is_never_taken_from_the_request(api, admin, area):
         "paymentMethod": "counter",
         "tableId": table["id"],
         "channel": "pos",
-        "contact": {"name": "Ana", "phone": "+16195550148", "email": "a@example.com"},
+        # A phone of its own: the per-phone limit counts every recent unpaid table order.
+        "contact": {
+            "name": "Ana",
+            "phone": f"66{uuid.uuid4().int % 10**8:08d}",
+            "email": "a@example.com",
+        },
     }
     order_id = api.post("/api/checkout", json=body).json["data"]["orderId"]
     assert order_row(order_id)[1] == "table_qr"
@@ -141,7 +152,7 @@ def test_a_normal_order_has_no_table(api):
     body = {
         "items": [{"productId": 1, "quantity": 1, "ingredients": []}],
         "paymentMethod": "counter",
-        "contact": {"name": "Ana", "phone": "+16195550148", "email": "a@example.com"},
+        "contact": {"name": "Ana", "phone": fresh_phone(), "email": "a@example.com"},
     }
     order_id = api.post("/api/checkout", json=body).json["data"]["orderId"]
     assert order_row(order_id) == ("received", "web", "pickup", None, None)
