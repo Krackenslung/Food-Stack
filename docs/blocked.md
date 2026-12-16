@@ -81,3 +81,58 @@ approval: each one stays open until he confirms it.
 | Migrations 017 (tables) and 018 (display pairing) | later branches | Schema. Scratch only |
 | Idempotency key on order creation (QA N8) | `feat/f00-groundwork` | Needs a migration |
 | `tableId` accepted by `POST /checkout` | `feat/f06-table-qr` | Public API contract |
+
+## Missing-features run: ask-first items built, deviations and gaps (2026-12-15)
+
+Everything below is on the feature branches and the integration branch `feat/features-integration`.
+None of it is applied to production. Migrations 016 to 019 are applied to the Neon **scratch**
+database only.
+
+| Item | Where | What Jesús decides |
+|---|---|---|
+| Roles `cashier`, `kiosk`, `menu_board`; counter orders; a cashier may cancel an unpaid order; a kiosk reads only the orders it created; a `menu_board` token gets 403 on order details | F-00, F-01, F-03, F-04 | Auth and role logic |
+| Migrations 016 (registers, shifts, devices, board screens, order channel, idempotency key, payment cash columns), 017 (tables), 018 (customer display, receipt token), 019 (menu boards) | all | Schema; apply by hand, in order, after 015 |
+| `Idempotency-Key` on `POST /checkout` and optional `expectedTotal` (409 `QUOTE_CHANGED`) and `tableId` | F-00, F-01, F-06 | Public API contract |
+| `dine_in` as a `fulfillmentType`; counter, kiosk and table orders wait in `pending_payment` until paid (dine-in at the register goes straight to the kitchen) | F-00, F-06 | Order and payment state rules |
+| Cash collection moves `pay_at_counter` to `paid` and takes stock | F-01 | Payment state change |
+| `codi` payment method (off unless `PEY_ENABLED=1` and `CURRENCY=MXN`), refund of a CoDi order = admin task, a paid CoDi order cannot be cancelled before its refund task | F-08 | Payment rules; Q2 |
+| 012 draft extended: kind `pn`, `Qr_String`, `Link_Url`, `Pey_Refund_Requests`. Still a draft; its SQL adapter is tested on a throwaway database that is dropped after the run | F-08 | Review and move to `migrations/` |
+| New runtime dependency `segno` (QR drawing, pure Python) | F-08, F-06 | Dependency approval |
+| New env vars: `KIOSK_EXIT_PIN`, `STRIPE_TAP_TO_PAY_ENABLED`, `STRIPE_TERMINAL_LOCATION_ID`, `TABLE_QR_BASE_URL` (choose the final domain **before printing** QR cards), `TABLE_MAX_UNPAID_PER_TABLE`, `TABLE_MAX_UNPAID_PER_PHONE`, `TABLE_UNPAID_WINDOW_MINUTES`, `RATE_LIMIT_TAP_PER_MINUTE`, `RATE_LIMIT_DISPLAY_PAIR_PER_MINUTE` | see `.env.example` | Values |
+| Catalog: draft `docs/sql/postgres/drafts/catalog_20_products.sql` (renames, 4 new products, WebP photos exported from Figma), prices of the new products are Figma proposals, Iced Horchata kept | F-07 | Q2 and the Horchata decision; apply by hand |
+
+### Deviations from the spec
+
+- **Short polling instead of SSE** for the customer display (1 s) and the pey/cashier screens (3 s):
+  production runs gunicorn with 1 worker and 4 threads, so a held-open stream per screen would
+  starve it. Change the spec text or add a worker before using SSE.
+- **Manual discount with admin approval is not built** (pricing rule). Promo codes only.
+- **Kiosk and cashier card readers (Q4):** the card option is simulated in demo mode only; there is
+  no backend reader endpoint. The kiosk card option says "not available yet" outside demo mode.
+- **Tap to Pay (F-09):** the NFC panel, the bridge and the backend exist and pass on fakes, but the
+  POS does not offer NFC: a held cashier order is a counter order, and Tap to Pay needs a card order
+  in `pending_payment` in MXN (Q8). Wire `features/staff/tap/TapToPayPanel` into `PayPanel` once Q4
+  and Q8 are answered. The Expo app in `mobile/` was never installed, built or run.
+- **Table QR PNG:** pure Python, no Pillow: the card uses a built-in capital-letter pixel font, no
+  logo and no Plus Jakarta Sans. The QR itself is verified module by module; scanning a printed card
+  with a phone was not tested.
+- **Cashier waiting list** does not show the table name or the moved-table alert yet (the data is
+  exposed: `features/tables/TableMovesAlert.tsx` can be reused).
+- **Customer display:** Welcome after a disconnect is client side (the server keeps the last state);
+  the display token is delivered once (re-pair if lost); the receipt page has no per-IP rate limit.
+- **Kiosk:** receipt QR and "Print receipt" not built; landscape layout not compared to Figma.
+- **Menu board:** only the `full` board and the walls' default layout were compared with Figma.
+- **F-07:** W6 (tracking) and W7 (my orders) were only overflow-checked; M3 tracking re-layout,
+  my-orders avatar/search and the mobile admin remain open. The phone bottom tab bar was removed
+  (page 12 has none); `CLAUDE.md` says so.
+- "Pay another way" after a CoDi phone request leaves an unpaid `pending_payment` order if the
+  customer then changes method (no cancel is sent).
+- A declined kiosk card order (demo only) is left unpaid when the customer then picks cash.
+- Nothing was run in a real browser or on a real device: no Playwright run (browsers are not
+  installed here), no phone, no TV, no printed QR, no real pey/Stripe/Google call.
+
+### Not tested here (only Jesús can)
+
+Real pey payment (0.01 MXN, `scripts/pey_smoke.py`), Stripe test cards and webhook, Tap to Pay on an
+Android phone, a printed table QR scanned from an iPhone and an Android, the kiosk and menu board on
+real screens, the cashier and customer display on real Wi-Fi (latency), Cloudflare/Oracle deploy.
