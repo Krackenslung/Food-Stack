@@ -55,7 +55,8 @@ for (const [width, height] of [
     await expect(page).toHaveURL(/\/orders\/\d+/)
     await expectNoSidewaysScroll(page)
 
-    await page.getByRole('link', { name: 'Orders' }).click()
+    await page.getByRole('button', { name: 'Open menu' }).click()
+    await page.getByRole('link', { name: 'My orders' }).click()
     await expect(page.getByRole('link', { name: /Track order/ })).toHaveCount(1)
     await page.getByRole('link', { name: /Track order/ }).click()
     await page.getByRole('button', { name: /Need to cancel/ }).click()
