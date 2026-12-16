@@ -228,6 +228,24 @@
     padding: var(--space-24) var(--space-16) 0;
   }
 
+  /* Figma W3: priced extras first, then what is included, then the note. */
+  .fs-product-modal__extras {
+    order: 1;
+  }
+
+  .fs-product-modal__recipe {
+    order: 2;
+  }
+
+  .fs-product-modal__details > .fs-textarea,
+  .fs-product-modal__details > label {
+    order: 3;
+  }
+
+  .fs-product-modal__footer {
+    order: 4;
+  }
+
   /* Figma M2: back button floats over the photo, price sits beside the title. */
   .fs-product-modal__close {
     position: absolute;

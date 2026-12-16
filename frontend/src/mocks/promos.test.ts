@@ -6,7 +6,7 @@ import { signInAs } from '../test/render'
 
 setupMockApi()
 
-// Overkill Double Burger, $12.99 (see pricing.test.ts).
+// Double Burger, $12.99 (see pricing.test.ts).
 const items = [{ productId: 1, quantity: 1, ingredients: [] }]
 const base: AdminPromoInput = {
   code: 'SAVE5',

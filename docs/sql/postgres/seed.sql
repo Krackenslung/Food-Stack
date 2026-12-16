@@ -1,4 +1,4 @@
-/* FoodStack catalog seed (PostgreSQL): 4 categories, 17 products with EN/ES text.
+/* FoodStack catalog seed (PostgreSQL): 4 categories, 21 products with EN/ES text (the 20 of the menu plus Iced Horchata).
    Converted from docs/sql/seed.sql (SQL Server). Needs 000_baseline.sql.
    Runs only when Products is empty; users are created by scripts/seed_users.py.
    Safe to run more than once. */
@@ -168,16 +168,16 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
     END IF;
 
 
-    -- Overkill Double Burger
+    -- Double Burger
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Overkill Double Burger', 'Two smashed patties, double cheddar, house sauce.', '/menu/overkill-double.jpg', 12.99, 1, 'SKU-B001', 4.16,
+    SELECT Id, 'Double Burger', 'Two smashed patties, double cheddar, house sauce.', '/menu/double-burger.webp', 12.99, 1, 'SKU-B001', 4.16,
         48, 10, 15, 20, 980,
         1, 1, 1, 'active'
     FROM Categories WHERE Slug = 'burgers' RETURNING Id INTO pid;
     INSERT INTO Product_Translations (Product_Id, Lang, Name, Description) VALUES
-        (pid, 'en', 'Overkill Double Burger', 'Two smashed patties, double cheddar, house sauce.'),
-        (pid, 'es', 'Hamburguesa Overkill Doble', 'Dos carnes aplastadas, doble cheddar y salsa de la casa.');
+        (pid, 'en', 'Double Burger', 'Two smashed patties, double cheddar, house sauce.'),
+        (pid, 'es', 'Hamburguesa Doble', 'Dos carnes aplastadas, doble cheddar y salsa de la casa.');
     INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
         SELECT pid, Id, 1, 3, 0, 1, 1 FROM Ingredients WHERE Name = 'Angus beef patty';
     INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
@@ -194,7 +194,7 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
     -- BBQ Bacon Burger
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'BBQ Bacon Burger', 'Smoky BBQ sauce, crispy bacon and aged cheddar.', '/menu/bbq-bacon.jpg', 11.49, 1, 'SKU-B002', 3.68,
+    SELECT Id, 'BBQ Bacon Burger', 'Smoky BBQ sauce, crispy bacon and aged cheddar.', '/menu/bbq-bacon-burger.webp', 11.49, 1, 'SKU-B002', 3.68,
         36, 10, 15, 20, 820,
         1, 0, 1, 'active'
     FROM Categories WHERE Slug = 'burgers' RETURNING Id INTO pid;
@@ -217,7 +217,7 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
     -- Stack Burger
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Stack Burger', 'Our signature stack with lettuce, tomato and pickles.', '/menu/stack-burger.jpg', 10.49, 1, 'SKU-B003', 3.36,
+    SELECT Id, 'Stack Burger', 'Our signature stack with lettuce, tomato and pickles.', '/menu/stack-burger.webp', 10.49, 1, 'SKU-B003', 3.36,
         40, 10, 12, 18, 760,
         1, 0, 1, 'active'
     FROM Categories WHERE Slug = 'burgers' RETURNING Id INTO pid;
@@ -240,7 +240,7 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
     -- Spicy Burger
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Spicy Burger', 'Pepper jack, jalapeños and a chipotle kick.', '/menu/spicy-burger.jpg', 10.99, 1, 'SKU-B004', 3.52,
+    SELECT Id, 'Spicy Burger', 'Pepper jack, jalapeños and a chipotle kick.', '/menu/spicy-burger.webp', 10.99, 1, 'SKU-B004', 3.52,
         40, 10, 12, 18, 790,
         1, 0, 1, 'active'
     FROM Categories WHERE Slug = 'burgers' RETURNING Id INTO pid;
@@ -263,7 +263,7 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
     -- Burrito Stack
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Burrito Stack', 'Loaded with rice, beans, salsa and grilled steak.', '/menu/burrito-stack.jpg', 7.99, 1, 'SKU-R001', 2.56,
+    SELECT Id, 'Burrito Stack', 'Loaded with rice, beans, salsa and grilled steak.', '/menu/burrito-stack.webp', 7.99, 1, 'SKU-R001', 2.56,
         22, 10, 10, 15, 720,
         1, 1, 1, 'active'
     FROM Categories WHERE Slug = 'burritos' RETURNING Id INTO pid;
@@ -284,7 +284,7 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
     -- Chicken Burrito
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Chicken Burrito', 'Grilled chicken, beans and creamy chipotle sauce.', '/menu/chicken-burrito.jpg', 8.49, 1, 'SKU-R002', 2.72,
+    SELECT Id, 'Chicken Burrito', 'Grilled chicken, beans and creamy chipotle sauce.', '/menu/chicken-burrito.webp', 8.49, 1, 'SKU-R002', 2.72,
         8, 10, 10, 15, 690,
         1, 1, 1, 'active'
     FROM Categories WHERE Slug = 'burritos' RETURNING Id INTO pid;
@@ -305,7 +305,7 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
     -- Spicy Beef Burrito
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Spicy Beef Burrito', 'Seasoned beef, pepper jack and fiery salsa roja.', '/menu/spicy-beef-burrito.jpg', 8.99, 1, 'SKU-R003', 2.88,
+    SELECT Id, 'Spicy Beef Burrito', 'Seasoned beef, pepper jack and fiery salsa roja.', '/menu/spicy-beef-burrito.webp', 8.99, 1, 'SKU-R003', 2.88,
         40, 10, 10, 15, 740,
         1, 0, 1, 'active'
     FROM Categories WHERE Slug = 'burritos' RETURNING Id INTO pid;
@@ -326,7 +326,7 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
     -- Veggie Burrito
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Veggie Burrito', 'Grilled peppers, beans, rice and fresh guacamole.', '/menu/veggie-burrito.jpg', 7.49, 1, 'SKU-R004', 2.40,
+    SELECT Id, 'Veggie Burrito', 'Grilled peppers, beans, rice and fresh guacamole.', '/menu/veggie-burrito.webp', 7.49, 1, 'SKU-R004', 2.40,
         40, 10, 10, 15, 610,
         1, 0, 1, 'active'
     FROM Categories WHERE Slug = 'burritos' RETURNING Id INTO pid;
@@ -347,7 +347,7 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
     -- Cheese Bites
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Cheese Bites', 'Golden, crunchy bites with melty cheese inside.', '/menu/cheese-bites.jpg', 4.79, 1, 'SKU-S001', 1.53,
+    SELECT Id, 'Cheese Bites', 'Golden, crunchy bites with melty cheese inside.', '/menu/cheese-bites.webp', 4.79, 1, 'SKU-S001', 1.53,
         0, 10, 6, 8, 450,
         1, 0, 0, 'active'
     FROM Categories WHERE Slug = 'sides' RETURNING Id INTO pid;
@@ -358,7 +358,7 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
     -- Fries
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Fries', 'Crispy fries with sea salt.', '/menu/fries.jpg', 3.49, 1, 'SKU-S002', 1.12,
+    SELECT Id, 'Fries', 'Crispy fries with sea salt.', '/menu/fries.webp', 3.49, 1, 'SKU-S002', 1.12,
         40, 10, 5, 7, 380,
         1, 0, 0, 'active'
     FROM Categories WHERE Slug = 'sides' RETURNING Id INTO pid;
@@ -369,7 +369,7 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
     -- Onion Rings
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Onion Rings', 'Thick-cut rings in a golden beer batter.', '/menu/onion-rings.jpg', 4.29, 1, 'SKU-S003', 1.37,
+    SELECT Id, 'Onion Rings', 'Thick-cut rings in a golden beer batter.', '/menu/onion-rings.webp', 4.29, 1, 'SKU-S003', 1.37,
         40, 10, 6, 8, 410,
         1, 0, 0, 'active'
     FROM Categories WHERE Slug = 'sides' RETURNING Id INTO pid;
@@ -380,7 +380,7 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
     -- Nachos
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Nachos', 'Tortilla chips with queso, jalapeños and pico de gallo.', '/menu/nachos.jpg', 5.49, 1, 'SKU-S004', 1.76,
+    SELECT Id, 'Nachos', 'Tortilla chips with queso, jalapeños and pico de gallo.', '/menu/nachos.webp', 5.49, 1, 'SKU-S004', 1.76,
         40, 10, 6, 9, 520,
         1, 0, 0, 'active'
     FROM Categories WHERE Slug = 'sides' RETURNING Id INTO pid;
@@ -399,21 +399,21 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
         (pid, 'en', 'Iced Horchata', 'Sweet cinnamon rice milk served over ice.'),
         (pid, 'es', 'Horchata Helada', 'Dulce leche de arroz con canela servida con hielo.');
 
-    -- Classic Milkshake
+    -- Milkshake
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Classic Milkshake', 'Vanilla bean shake topped with whipped cream.', '/menu/classic-milkshake.jpg', 4.99, 1, 'SKU-D002', 1.60,
+    SELECT Id, 'Milkshake', 'Vanilla bean shake topped with whipped cream.', '/menu/milkshake.webp', 4.99, 1, 'SKU-D002', 1.60,
         30, 10, 4, 5, 540,
         1, 1, 0, 'active'
     FROM Categories WHERE Slug = 'beverages' RETURNING Id INTO pid;
     INSERT INTO Product_Translations (Product_Id, Lang, Name, Description) VALUES
-        (pid, 'en', 'Classic Milkshake', 'Vanilla bean shake topped with whipped cream.'),
-        (pid, 'es', 'Malteada Clásica', 'Malteada de vainilla con crema batida.');
+        (pid, 'en', 'Milkshake', 'Vanilla bean shake topped with whipped cream.'),
+        (pid, 'es', 'Malteada', 'Malteada de vainilla con crema batida.');
 
     -- Lemonade
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Lemonade', 'Fresh-squeezed lemonade over ice.', '/menu/lemonade.jpg', 2.99, 1, 'SKU-D003', 0.96,
+    SELECT Id, 'Lemonade', 'Fresh-squeezed lemonade over ice.', '/menu/lemonade.webp', 2.99, 1, 'SKU-D003', 0.96,
         40, 10, 1, 2, 120,
         1, 0, 0, 'active'
     FROM Categories WHERE Slug = 'beverages' RETURNING Id INTO pid;
@@ -424,7 +424,7 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
     -- Iced Tea
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Iced Tea', 'Black tea, brewed daily and lightly sweetened.', '/menu/iced-tea.jpg', 2.79, 1, 'SKU-D004', 0.89,
+    SELECT Id, 'Iced Tea', 'Black tea, brewed daily and lightly sweetened.', '/menu/iced-tea.webp', 2.79, 1, 'SKU-D004', 0.89,
         40, 10, 1, 2, 90,
         1, 0, 0, 'active'
     FROM Categories WHERE Slug = 'beverages' RETURNING Id INTO pid;
@@ -435,13 +435,97 @@ IF NOT EXISTS (SELECT 1 FROM Products) THEN
     -- Soda
     INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
         Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
-    SELECT Id, 'Soda', 'Ice-cold fountain soda.', '/menu/soda.jpg', 2.49, 1, 'SKU-D005', 0.80,
+    SELECT Id, 'Soda', 'Ice-cold fountain soda.', '/menu/soda.webp', 2.49, 1, 'SKU-D005', 0.80,
         40, 10, 1, 1, 150,
         1, 0, 0, 'active'
     FROM Categories WHERE Slug = 'beverages' RETURNING Id INTO pid;
     INSERT INTO Product_Translations (Product_Id, Lang, Name, Description) VALUES
         (pid, 'en', 'Soda', 'Ice-cold fountain soda.'),
         (pid, 'es', 'Refresco', 'Refresco de fuente bien frío.');
+
+    -- Crispy Chicken Burger
+    INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
+        Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
+    SELECT Id, 'Crispy Chicken Burger', 'Crunchy chicken breast with slaw and pickles.', '/menu/crispy-chicken-burger.webp', 9.99, 1, 'SKU-B005', 3.20,
+        40, 10, 12, 18, 860,
+        1, 0, 1, 'active'
+    FROM Categories WHERE Slug = 'burgers' RETURNING Id INTO pid;
+    INSERT INTO Product_Translations (Product_Id, Lang, Name, Description) VALUES
+        (pid, 'en', 'Crispy Chicken Burger', 'Crunchy chicken breast with slaw and pickles.'),
+        (pid, 'es', 'Hamburguesa de Pollo Crujiente', 'Pechuga de pollo crujiente con ensalada de col y pepinillos.');
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 1, 3, 1, 1, 1 FROM Ingredients WHERE Name = 'Aged cheddar';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 0, 2, 1, 2, 1 FROM Ingredients WHERE Name = 'Crispy bacon';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 1, 2, 1, 3, 1 FROM Ingredients WHERE Name = 'Caramelized onions';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 1, 2, 1, 4, 1 FROM Ingredients WHERE Name = 'Pickles';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 0, 3, 1, 5, 1 FROM Ingredients WHERE Name = 'Jalapeños';
+
+    -- Baja Fish Burger
+    INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
+        Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
+    SELECT Id, 'Baja Fish Burger', 'Battered white fish, cabbage and chipotle sauce. Contains fish.', '/menu/baja-fish-burger.webp', 10.49, 1, 'SKU-B006', 3.36,
+        40, 10, 12, 18, 780,
+        1, 0, 1, 'active'
+    FROM Categories WHERE Slug = 'burgers' RETURNING Id INTO pid;
+    INSERT INTO Product_Translations (Product_Id, Lang, Name, Description) VALUES
+        (pid, 'en', 'Baja Fish Burger', 'Battered white fish, cabbage and chipotle sauce. Contains fish.'),
+        (pid, 'es', 'Hamburguesa Baja de Pescado', 'Pescado blanco empanizado, col y salsa chipotle. Contiene pescado.');
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 1, 3, 1, 1, 1 FROM Ingredients WHERE Name = 'Aged cheddar';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 0, 2, 1, 2, 1 FROM Ingredients WHERE Name = 'Crispy bacon';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 1, 2, 1, 3, 1 FROM Ingredients WHERE Name = 'Caramelized onions';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 1, 2, 1, 4, 1 FROM Ingredients WHERE Name = 'Pickles';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 0, 3, 1, 5, 1 FROM Ingredients WHERE Name = 'Jalapeños';
+
+    -- Carnitas Burrito
+    INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
+        Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
+    SELECT Id, 'Carnitas Burrito', 'Slow-cooked pork, pinto beans and green salsa.', '/menu/carnitas-burrito.webp', 8.99, 1, 'SKU-R005', 2.88,
+        40, 10, 10, 15, 820,
+        1, 0, 1, 'active'
+    FROM Categories WHERE Slug = 'burritos' RETURNING Id INTO pid;
+    INSERT INTO Product_Translations (Product_Id, Lang, Name, Description) VALUES
+        (pid, 'en', 'Carnitas Burrito', 'Slow-cooked pork, pinto beans and green salsa.'),
+        (pid, 'es', 'Burrito de Carnitas', 'Cerdo cocido a fuego lento, frijoles pintos y salsa verde.');
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 1, 2, 1, 1, 1 FROM Ingredients WHERE Name = 'Rice';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 1, 2, 1, 2, 1 FROM Ingredients WHERE Name = 'Black beans';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 0, 2, 1, 3, 1 FROM Ingredients WHERE Name = 'Guacamole';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 1, 3, 1, 4, 1 FROM Ingredients WHERE Name = 'Salsa';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 0, 2, 1, 5, 1 FROM Ingredients WHERE Name = 'Sour cream';
+
+    -- Baja Shrimp Burrito
+    INSERT INTO Products (Category_Id, Name, Description, Image, Price, Status, Sku, Cost, Stock, Low_Stock_Threshold,
+        Prep_Time_Min, Prep_Time_Max, Calories, Is_Available, Is_Featured, Allow_Customization, Publish_Status)
+    SELECT Id, 'Baja Shrimp Burrito', 'Grilled shrimp, avocado, cabbage and chipotle sauce. Contains shellfish.', '/menu/baja-shrimp-burrito.webp', 9.99, 1, 'SKU-R006', 3.20,
+        40, 10, 10, 15, 740,
+        1, 0, 1, 'active'
+    FROM Categories WHERE Slug = 'burritos' RETURNING Id INTO pid;
+    INSERT INTO Product_Translations (Product_Id, Lang, Name, Description) VALUES
+        (pid, 'en', 'Baja Shrimp Burrito', 'Grilled shrimp, avocado, cabbage and chipotle sauce. Contains shellfish.'),
+        (pid, 'es', 'Burrito Baja de Camarón', 'Camarón a la parrilla, aguacate, col y salsa chipotle. Contiene mariscos.');
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 1, 2, 1, 1, 1 FROM Ingredients WHERE Name = 'Rice';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 1, 2, 1, 2, 1 FROM Ingredients WHERE Name = 'Black beans';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 0, 2, 1, 3, 1 FROM Ingredients WHERE Name = 'Guacamole';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 1, 3, 1, 4, 1 FROM Ingredients WHERE Name = 'Salsa';
+    INSERT INTO Product_Ingredients (Product_Id, Ingredient_Id, Default_Ingredients, Max_Ingredients, Is_Removable, Sort_Order, Status)
+        SELECT pid, Id, 0, 2, 1, 5, 1 FROM Ingredients WHERE Name = 'Sour cream';
 
 END IF;
 END

@@ -222,7 +222,7 @@ function MenuSkeleton() {
   )
 }
 
-/** Mobile: pinned bar above the tab bar showing count, ETA and total (Figma M1 "floating-cart"). */
+/** Mobile: pinned bar at the bottom showing count, ETA and total (Figma M1 "floating-cart"). */
 function FloatingCartBar() {
   const { t } = useTranslation()
   const money = useMoney()

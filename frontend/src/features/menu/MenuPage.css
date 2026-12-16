@@ -262,7 +262,7 @@
   .fs-floating-cart {
     position: fixed;
     inset-inline: var(--space-16);
-    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     z-index: 9;
     display: flex;
     align-items: center;

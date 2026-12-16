@@ -9,7 +9,7 @@ import { useAuth } from '../providers/AuthProvider'
 import './CustomerLayout.css'
 import { MobileTabLayout } from './MobileTabLayout'
 
-/** Customer shell: top nav on desktop, bottom tab bar below 768px. */
+/** Customer shell: top nav on desktop, phone header below 768px. */
 export function CustomerLayout() {
   const { t } = useTranslation()
   const { user } = useAuth()

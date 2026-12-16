@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Button, Logout } from '../../design-system'
+import { Button, ChevronRight, Logo, X, Logout } from '../../design-system'
 import type { LucideIcon } from '../../design-system'
 import { useAuth } from '../providers/AuthProvider'
 import { AppearanceControls } from './AppearanceControls'
@@ -11,14 +11,16 @@ type HeaderMenuProps = {
   /** Accessible name of the button (it only shows an icon). */
   label: string
   icon: LucideIcon
-  links?: { to: string; label: string }[]
+  links?: { to: string; label: string; icon?: LucideIcon }[]
+  /** Phones: the panel fills the screen (Figma W10) instead of hanging under the button. */
+  fullscreen?: boolean
 }
 
 /**
  * Button in the customer header that opens a small panel: page links (phones), sign in or out, and
  * the language and theme. Closes on Escape, on a click outside and when the page changes.
  */
-export function HeaderMenu({ label, icon: Icon, links = [] }: HeaderMenuProps) {
+export function HeaderMenu({ label, icon: Icon, links = [], fullscreen = false }: HeaderMenuProps) {
   const { t } = useTranslation()
   const { user, logout } = useAuth()
   const { pathname, search } = useLocation()
@@ -48,8 +50,18 @@ export function HeaderMenu({ label, icon: Icon, links = [] }: HeaderMenuProps) {
     }
   }, [open])
 
+  // A full-screen menu must not let the page scroll behind it.
+  useEffect(() => {
+    if (!fullscreen || !open) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previous
+    }
+  }, [fullscreen, open])
+
   return (
-    <div className="fs-header-menu" ref={root}>
+    <div className={`fs-header-menu${fullscreen ? ' fs-header-menu--full' : ''}`} ref={root}>
       <button
         ref={button}
         type="button"
@@ -62,11 +74,31 @@ export function HeaderMenu({ label, icon: Icon, links = [] }: HeaderMenuProps) {
         <Icon size={20} aria-hidden="true" />
       </button>
       <div id={panelId} className="fs-header-menu__panel" hidden={!open}>
+        {fullscreen && (
+          <div className="fs-header-menu__top">
+            <Link to="/" aria-label="FoodStack">
+              <Logo onDark />
+            </Link>
+            <button
+              type="button"
+              className="fs-header-menu__button fs-header-menu__close"
+              aria-label={t('common.close')}
+              onClick={() => {
+                setOpen(false)
+                button.current?.focus()
+              }}
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+          </div>
+        )}
         {links.length > 0 && (
-          <nav aria-label={label}>
+          <nav aria-label={label} className="fs-header-menu__links">
             {links.map((link) => (
-              <Link key={link.to} to={link.to}>
+              <Link key={`${link.to}${link.label}`} to={link.to}>
+                {link.icon && <link.icon size={22} aria-hidden="true" />}
                 {link.label}
+                {fullscreen && <ChevronRight size={18} aria-hidden="true" />}
               </Link>
             ))}
           </nav>
@@ -83,7 +115,7 @@ export function HeaderMenu({ label, icon: Icon, links = [] }: HeaderMenuProps) {
             {t('orders.signOut')}
           </Button>
         ) : (
-          <nav aria-label={t('footer.account')}>
+          <nav aria-label={t('footer.account')} className="fs-header-menu__account">
             <Link to="/login">{t('nav.login')}</Link>
             <Link to="/signup">{t('pages.signup')}</Link>
           </nav>

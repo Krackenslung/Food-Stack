@@ -1,5 +1,5 @@
 /**
- * Demo catalog for the mock API (CLAUDE.md "Seed catalog": 17 products in 4 categories).
+ * Demo catalog for the mock API (CLAUDE.md "Seed catalog": 21 products in 4 categories: the 20 of the menu plus Iced Horchata).
  * Prices and copy for the products drawn in Figma come from the design; the rest are placeholders.
  */
 import type { Language } from '../lib/language'
@@ -135,6 +135,11 @@ const burritoIngredients: IngredientSeed[] = [
   },
 ]
 
+/** Burgers that are not beef: no patty row (there is no chicken or fish ingredient yet). */
+const chickenBurgerIngredients: IngredientSeed[] = burgerIngredients.filter(
+  (ingredient) => ingredient.name.en !== 'Angus beef patty',
+)
+
 type Seed = Pick<
   MockProduct,
   | 'id'
@@ -148,7 +153,7 @@ type Seed = Pick<
   | 'name'
   | 'description'
 > & {
-  custom?: 'burger' | 'burrito'
+  custom?: 'burger' | 'chicken' | 'burrito'
 }
 
 const seeds: Seed[] = [
@@ -159,10 +164,10 @@ const seeds: Seed[] = [
     calories: 980,
     prepTimeMin: 15,
     prepTimeMax: 20,
-    image: '/menu/overkill-double.jpg',
+    image: '/menu/double-burger.webp',
     featured: true,
     custom: 'burger',
-    name: { en: 'Overkill Double Burger', es: 'Hamburguesa Overkill Doble' },
+    name: { en: 'Double Burger', es: 'Hamburguesa Doble' },
     description: {
       en: 'Two smashed patties, double cheddar, house sauce.',
       es: 'Dos carnes aplastadas, doble cheddar y salsa de la casa.',
@@ -175,7 +180,7 @@ const seeds: Seed[] = [
     calories: 820,
     prepTimeMin: 15,
     prepTimeMax: 20,
-    image: '/menu/bbq-bacon.jpg',
+    image: '/menu/bbq-bacon-burger.webp',
     featured: false,
     custom: 'burger',
     name: { en: 'BBQ Bacon Burger', es: 'Hamburguesa BBQ con Tocino' },
@@ -191,7 +196,7 @@ const seeds: Seed[] = [
     calories: 760,
     prepTimeMin: 12,
     prepTimeMax: 18,
-    image: '/menu/stack-burger.jpg',
+    image: '/menu/stack-burger.webp',
     featured: false,
     custom: 'burger',
     name: { en: 'Stack Burger', es: 'Hamburguesa Stack' },
@@ -207,7 +212,7 @@ const seeds: Seed[] = [
     calories: 790,
     prepTimeMin: 12,
     prepTimeMax: 18,
-    image: '/menu/spicy-burger.jpg',
+    image: '/menu/spicy-burger.webp',
     featured: false,
     custom: 'burger',
     name: { en: 'Spicy Burger', es: 'Hamburguesa Picante' },
@@ -223,7 +228,7 @@ const seeds: Seed[] = [
     calories: 720,
     prepTimeMin: 10,
     prepTimeMax: 15,
-    image: '/menu/burrito-stack.jpg',
+    image: '/menu/burrito-stack.webp',
     featured: true,
     custom: 'burrito',
     name: { en: 'Burrito Stack', es: 'Burrito Stack' },
@@ -239,7 +244,7 @@ const seeds: Seed[] = [
     calories: 690,
     prepTimeMin: 10,
     prepTimeMax: 15,
-    image: '/menu/chicken-burrito.jpg',
+    image: '/menu/chicken-burrito.webp',
     featured: true,
     custom: 'burrito',
     name: { en: 'Chicken Burrito', es: 'Burrito de Pollo' },
@@ -255,7 +260,7 @@ const seeds: Seed[] = [
     calories: 740,
     prepTimeMin: 10,
     prepTimeMax: 15,
-    image: '/menu/spicy-beef-burrito.jpg',
+    image: '/menu/spicy-beef-burrito.webp',
     featured: false,
     custom: 'burrito',
     name: { en: 'Spicy Beef Burrito', es: 'Burrito de Res Picante' },
@@ -271,7 +276,7 @@ const seeds: Seed[] = [
     calories: 610,
     prepTimeMin: 10,
     prepTimeMax: 15,
-    image: '/menu/veggie-burrito.jpg',
+    image: '/menu/veggie-burrito.webp',
     featured: false,
     custom: 'burrito',
     name: { en: 'Veggie Burrito', es: 'Burrito Vegetariano' },
@@ -287,7 +292,7 @@ const seeds: Seed[] = [
     calories: 450,
     prepTimeMin: 6,
     prepTimeMax: 8,
-    image: '/menu/cheese-bites.jpg',
+    image: '/menu/cheese-bites.webp',
     featured: false,
     name: { en: 'Cheese Bites', es: 'Bocados de Queso' },
     description: {
@@ -302,7 +307,7 @@ const seeds: Seed[] = [
     calories: 380,
     prepTimeMin: 5,
     prepTimeMax: 7,
-    image: '/menu/fries.jpg',
+    image: '/menu/fries.webp',
     featured: false,
     name: { en: 'Fries', es: 'Papas a la Francesa' },
     description: {
@@ -317,7 +322,7 @@ const seeds: Seed[] = [
     calories: 410,
     prepTimeMin: 6,
     prepTimeMax: 8,
-    image: '/menu/onion-rings.jpg',
+    image: '/menu/onion-rings.webp',
     featured: false,
     name: { en: 'Onion Rings', es: 'Aros de Cebolla' },
     description: {
@@ -332,7 +337,7 @@ const seeds: Seed[] = [
     calories: 520,
     prepTimeMin: 6,
     prepTimeMax: 9,
-    image: '/menu/nachos.jpg',
+    image: '/menu/nachos.webp',
     featured: false,
     name: { en: 'Nachos', es: 'Nachos' },
     description: {
@@ -362,9 +367,9 @@ const seeds: Seed[] = [
     calories: 540,
     prepTimeMin: 4,
     prepTimeMax: 5,
-    image: '/menu/classic-milkshake.jpg',
+    image: '/menu/milkshake.webp',
     featured: true,
-    name: { en: 'Classic Milkshake', es: 'Malteada Clásica' },
+    name: { en: 'Milkshake', es: 'Malteada' },
     description: {
       en: 'Vanilla bean shake topped with whipped cream.',
       es: 'Malteada de vainilla con crema batida.',
@@ -377,7 +382,7 @@ const seeds: Seed[] = [
     calories: 120,
     prepTimeMin: 1,
     prepTimeMax: 2,
-    image: '/menu/lemonade.jpg',
+    image: '/menu/lemonade.webp',
     featured: false,
     name: { en: 'Lemonade', es: 'Limonada' },
     description: {
@@ -392,7 +397,7 @@ const seeds: Seed[] = [
     calories: 90,
     prepTimeMin: 1,
     prepTimeMax: 2,
-    image: '/menu/iced-tea.jpg',
+    image: '/menu/iced-tea.webp',
     featured: false,
     name: { en: 'Iced Tea', es: 'Té Helado' },
     description: {
@@ -407,12 +412,76 @@ const seeds: Seed[] = [
     calories: 150,
     prepTimeMin: 1,
     prepTimeMax: 1,
-    image: '/menu/soda.jpg',
+    image: '/menu/soda.webp',
     featured: false,
     name: { en: 'Soda', es: 'Refresco' },
     description: {
       en: 'Ice-cold fountain soda.',
       es: 'Refresco de fuente bien frío.',
+    },
+  },
+  {
+    id: 18,
+    category: 'burgers',
+    price: '9.99',
+    calories: 860,
+    prepTimeMin: 12,
+    prepTimeMax: 18,
+    image: '/menu/crispy-chicken-burger.webp',
+    featured: false,
+    custom: 'chicken',
+    name: { en: 'Crispy Chicken Burger', es: 'Hamburguesa de Pollo Crujiente' },
+    description: {
+      en: 'Crunchy chicken breast with slaw and pickles.',
+      es: 'Pechuga de pollo crujiente con ensalada de col y pepinillos.',
+    },
+  },
+  {
+    id: 19,
+    category: 'burgers',
+    price: '10.49',
+    calories: 780,
+    prepTimeMin: 12,
+    prepTimeMax: 18,
+    image: '/menu/baja-fish-burger.webp',
+    featured: false,
+    custom: 'chicken',
+    name: { en: 'Baja Fish Burger', es: 'Hamburguesa Baja de Pescado' },
+    description: {
+      en: 'Battered white fish, cabbage and chipotle sauce. Contains fish.',
+      es: 'Pescado blanco empanizado, col y salsa chipotle. Contiene pescado.',
+    },
+  },
+  {
+    id: 20,
+    category: 'burritos',
+    price: '8.99',
+    calories: 820,
+    prepTimeMin: 10,
+    prepTimeMax: 15,
+    image: '/menu/carnitas-burrito.webp',
+    featured: false,
+    custom: 'burrito',
+    name: { en: 'Carnitas Burrito', es: 'Burrito de Carnitas' },
+    description: {
+      en: 'Slow-cooked pork, pinto beans and green salsa.',
+      es: 'Cerdo cocido a fuego lento, frijoles pintos y salsa verde.',
+    },
+  },
+  {
+    id: 21,
+    category: 'burritos',
+    price: '9.99',
+    calories: 740,
+    prepTimeMin: 10,
+    prepTimeMax: 15,
+    image: '/menu/baja-shrimp-burrito.webp',
+    featured: false,
+    custom: 'burrito',
+    name: { en: 'Baja Shrimp Burrito', es: 'Burrito Baja de Camarón' },
+    description: {
+      en: 'Grilled shrimp, avocado, cabbage and chipotle sauce. Contains shellfish.',
+      es: 'Camarón a la parrilla, aguacate, col y salsa chipotle. Contiene mariscos.',
     },
   },
 ]
@@ -442,7 +511,13 @@ export function seedProducts(): MockProduct[] {
   const counters: Record<string, number> = {}
   return seeds.map(({ custom, ...product }) => {
     const list =
-      custom === 'burger' ? burgerIngredients : custom === 'burrito' ? burritoIngredients : []
+      custom === 'burger'
+        ? burgerIngredients
+        : custom === 'chicken'
+          ? chickenBurgerIngredients
+          : custom === 'burrito'
+            ? burritoIngredients
+            : []
     counters[product.category] = (counters[product.category] ?? 0) + 1
     const cents = Math.round(Number(product.price) * 100)
     return structuredClone({

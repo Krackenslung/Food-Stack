@@ -16,6 +16,7 @@ import { adminHandlers } from './adminHandlers'
 import { businessHandlers } from './businessHandlers'
 import { driverHandlers } from './driverHandlers'
 import { staffHandlers } from './staffHandlers'
+import { peyHandlers } from './peyHandlers'
 import { whatsappHandlers } from './whatsappHandlers'
 import { MOCK_CATEGORIES } from './catalog'
 import type { MockProduct } from './catalog'
@@ -64,6 +65,15 @@ function paymentsEnabled(): boolean {
   }
 }
 
+/** pey · CoDi in the demo. localStorage['foodstack-mock-codi'] = '0' turns it off. */
+function codiEnabled(): boolean {
+  try {
+    return window.localStorage.getItem('foodstack-mock-codi') !== '0'
+  } catch {
+    return true
+  }
+}
+
 const OPENS = 11
 const CLOSES = 23
 
@@ -98,6 +108,7 @@ function storeInfo(): StoreInfo {
     currency: 'USD',
     isOpen,
     paymentsEnabled: paymentsEnabled(),
+    codiEnabled: codiEnabled(),
     opensAt: `${OPENS}:00`,
     closesAt: `${CLOSES}:00`,
     waitMinutes: 15,
@@ -407,7 +418,10 @@ const coreHandlers = [
     if (body.paymentMethod === 'card' && !paymentsEnabled()) {
       return fail('Card payments are not available.', 'PAYMENT_METHOD_UNAVAILABLE', 409)
     }
-    if (body.paymentMethod !== 'card' && body.paymentMethod !== 'counter') {
+    if (body.paymentMethod === 'codi' && !codiEnabled()) {
+      return fail('CoDi payments are not available.', 'PAYMENT_METHOD_UNAVAILABLE', 409)
+    }
+    if (!['card', 'counter', 'codi'].includes(body.paymentMethod)) {
       return fail('Invalid payment method.', 'PAYMENT_METHOD_INVALID', 422)
     }
 
@@ -581,4 +595,5 @@ export const handlers = [
   ...staffHandlers,
   ...driverHandlers,
   ...whatsappHandlers,
+  ...peyHandlers,
 ]

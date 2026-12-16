@@ -286,7 +286,7 @@ describe('point of sale quote binding (S2)', () => {
     const pending = gateQuotes()
     renderApp('/staff/pos')
     await userEvent.click(
-      await screen.findByRole('button', { name: /^Overkill Double Burger/ }, { timeout: 4000 }),
+      await screen.findByRole('button', { name: /^Double Burger/ }, { timeout: 4000 }),
     )
     await waitFor(() => expect(pending).toHaveLength(1))
     pending[0].release()
@@ -312,7 +312,7 @@ describe('point of sale quote binding (S2)', () => {
     signInAs('staff')
     renderApp('/staff/pos')
     await screen.findByText('Bill requested', {}, { timeout: 4000 })
-    await userEvent.click(screen.getByRole('button', { name: /^Overkill Double Burger/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^Double Burger/ }))
     const charge = await screen.findByRole('button', { name: 'Charge $15.65' })
     db.saveProducts(
       db.products().map((product) => (product.id === 1 ? { ...product, price: '22.99' } : product)),
@@ -357,7 +357,7 @@ describe('point of sale quote binding (S2)', () => {
 
     renderApp('/staff/pos')
     await userEvent.click(
-      await screen.findByRole('button', { name: /^Overkill Double Burger/ }, { timeout: 4000 }),
+      await screen.findByRole('button', { name: /^Double Burger/ }, { timeout: 4000 }),
     )
     const submit = await screen.findByRole('button', { name: 'Charge $15.65' })
     fireEvent.click(submit)

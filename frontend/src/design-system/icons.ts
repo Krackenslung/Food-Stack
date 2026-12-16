@@ -29,6 +29,7 @@ export {
   Ellipsis as More,
   Package,
   Phone,
+  Smartphone,
   Plus,
   Receipt,
   Search,

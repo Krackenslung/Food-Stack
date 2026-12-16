@@ -12,8 +12,8 @@ import {
 
 const burger: NewCartItem = {
   productId: 1,
-  name: 'Overkill Double Burger',
-  image: '/menu/overkill-double.jpg',
+  name: 'Double Burger',
+  image: '/menu/double-burger.webp',
   quantity: 1,
   ingredients: [],
   notes: '',

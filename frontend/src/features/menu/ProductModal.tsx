@@ -218,7 +218,7 @@ function ProductForm({ product, editKey, money, onClose, onDone }: ProductFormPr
         <p className="fs-product-modal__description">{product.description}</p>
 
         {product.allowCustomization && recipe.length > 0 && (
-          <section aria-labelledby="ingredients-heading">
+          <section aria-labelledby="ingredients-heading" className="fs-product-modal__recipe">
             <div className="fs-product-modal__section-head">
               <h3 id="ingredients-heading" className="t-h4">
                 {t('product.ingredients')}
@@ -288,7 +288,7 @@ function ProductForm({ product, editKey, money, onClose, onDone }: ProductFormPr
         )}
 
         {product.allowCustomization && extras.length > 0 && (
-          <section aria-labelledby="extras-heading">
+          <section aria-labelledby="extras-heading" className="fs-product-modal__extras">
             <div className="fs-product-modal__section-head">
               <h3 id="extras-heading" className="t-h4">
                 {t('product.extras')}

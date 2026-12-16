@@ -62,7 +62,7 @@ describe('admin screens', () => {
     signInAs('admin')
     renderApp('/admin/products')
     expect(await screen.findByRole('heading', { name: 'Products', level: 1 })).toBeInTheDocument()
-    await screen.findByText(/Overkill/i)
+    await screen.findByText(/Double Burger/i)
     await userEvent.type(screen.getByRole('searchbox'), 'zzzz-none')
     expect(await screen.findByText('No products found')).toBeInTheDocument()
   })

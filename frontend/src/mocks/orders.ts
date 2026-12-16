@@ -34,7 +34,9 @@ export class MockOrderError extends Error {
   }
 }
 
-export const isCard = (order: MockOrder) => order.request.paymentMethod === 'card'
+/** Paid through a provider: unpaid until a payment arrives (card or pey · CoDi). */
+export const isCard = (order: MockOrder) =>
+  order.request.paymentMethod === 'card' || order.request.paymentMethod === 'codi'
 
 function autoTimeline(order: MockOrder) {
   const base = order.paidAt ?? order.createdAt

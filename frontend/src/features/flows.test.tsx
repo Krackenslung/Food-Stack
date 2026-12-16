@@ -19,8 +19,8 @@ beforeEach(() => {
 const addBurger = () =>
   useCartStore.getState().add({
     productId: 1,
-    name: 'Overkill Double Burger',
-    image: '/menu/overkill-double.jpg',
+    name: 'Double Burger',
+    image: '/menu/double-burger.webp',
     quantity: 1,
     ingredients: [],
     notes: '',
@@ -43,7 +43,7 @@ describe('menu and cart panel', () => {
     const addButtons = await screen.findAllByRole('button', { name: 'Add to cart' })
     await userEvent.click(addButtons[0])
 
-    expect(await screen.findByText('Overkill Double Burger added to your cart')).toBeInTheDocument()
+    expect(await screen.findByText('Double Burger added to your cart')).toBeInTheDocument()
     // 12.99 + 1.50 service fee + 8% tax on 14.49 (1.16) = 15.65, from the server quote.
     expect(await screen.findByRole('button', { name: 'Checkout · $15.65' }, SLOW)).toBeEnabled()
     expect(screen.getByText('1 item')).toBeInTheDocument()
@@ -52,7 +52,7 @@ describe('menu and cart panel', () => {
   it('customizes a product in the modal and shows the change in the cart', async () => {
     signInAs(null)
     renderApp('/menu')
-    await userEvent.click(await screen.findByRole('button', { name: 'Overkill Double Burger' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Double Burger' }))
 
     const dialog = await screen.findByRole('dialog')
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Add Crispy bacon' }))
@@ -67,16 +67,14 @@ describe('menu and cart panel', () => {
 
   it('keeps the category and the search in the URL, also after closing a product', async () => {
     signInAs(null)
-    renderApp('/menu?category=burgers&q=overkill')
-    expect(
-      await screen.findByRole('button', { name: 'Overkill Double Burger' }, SLOW),
-    ).toBeInTheDocument()
+    renderApp('/menu?category=burgers&q=double')
+    expect(await screen.findByRole('button', { name: 'Double Burger' }, SLOW)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Burgers' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getAllByRole('article')).toHaveLength(1)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Overkill Double Burger' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Double Burger' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Close' }))
-    expect(currentPath()).toBe('/menu?category=burgers&q=overkill')
+    expect(currentPath()).toBe('/menu?category=burgers&q=double')
 
     await userEvent.click(screen.getByRole('button', { name: 'Clear search' }))
     expect(currentPath()).toBe('/menu?category=burgers')
@@ -134,10 +132,10 @@ describe('menu and cart panel', () => {
   it('filters by category chip and by search query', async () => {
     signInAs(null)
     renderApp('/menu')
-    await screen.findByText('Overkill Double Burger')
+    await screen.findByText('Double Burger')
 
     await userEvent.click(screen.getByRole('button', { name: 'Beverages' }))
-    expect(screen.queryByText('Overkill Double Burger')).not.toBeInTheDocument()
+    expect(screen.queryByText('Double Burger')).not.toBeInTheDocument()
     expect(screen.getByText('Iced Horchata')).toBeInTheDocument()
   })
 })

@@ -139,7 +139,7 @@ describe('language and theme toggles', () => {
     expect(document.documentElement.lang).toBe('es')
     expect(window.localStorage.getItem('foodstack-lang')).toBe('es')
     // Catalog text is translated by the API (?lang=), not by the client.
-    expect(await screen.findByText('Hamburguesa Overkill Doble')).toBeInTheDocument()
+    expect(await screen.findByText('Hamburguesa Doble')).toBeInTheDocument()
   })
 
   it('applies and persists the chosen theme', async () => {
@@ -155,7 +155,7 @@ describe('language and theme toggles', () => {
 })
 
 describe('responsive customer shell', () => {
-  it('swaps the top nav for the bottom tab bar below 768px', async () => {
+  it('swaps the top nav for the phone header below 768px', async () => {
     const original = window.matchMedia
     window.matchMedia = ((query: string) => ({
       matches: query.includes('max-width: 767px'),
@@ -167,8 +167,8 @@ describe('responsive customer shell', () => {
     try {
       signInAs(null)
       renderApp('/menu')
-      const tabs = await screen.findByRole('navigation', { name: 'Main navigation' })
-      expect(tabs).toHaveTextContent('Home')
+      await screen.findByRole('button', { name: 'Open menu' })
+      expect(screen.queryByRole('navigation', { name: 'Main navigation' })).toBeNull()
       expect(document.querySelector('.fs-customer-nav')).toBeNull()
       // The header menu gives guests the language; Escape closes it and returns the focus.
       const menuButton = screen.getByRole('button', { name: 'Open menu' })
