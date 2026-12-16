@@ -6,7 +6,14 @@ import { routes } from '../app/routes'
 import { db } from '../mocks/db'
 
 /** Seeded mock accounts (see mocks/db.ts). */
-export const ACCOUNTS = { admin: 1, staff: 2, customer: 3, driver: 4 } as const
+export const ACCOUNTS = {
+  admin: 1,
+  staff: 2,
+  customer: 3,
+  driver: 4,
+  kiosk: 5,
+  menuBoard: 6,
+} as const
 
 export function signInAs(role: keyof typeof ACCOUNTS | null) {
   db.setSession(role ? ACCOUNTS[role] : null)

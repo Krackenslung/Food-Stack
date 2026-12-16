@@ -7,6 +7,7 @@ import {
   Grid,
   Home,
   MessageCircle,
+  Monitor,
   Package,
   Receipt,
   Sliders,
@@ -97,6 +98,7 @@ function buildGroups(
             ]
           : []),
         { to: '/admin/reports', label: t('admin.items.reports'), icon: Chart },
+        { to: '/admin/devices', label: t('devices.nav'), icon: Monitor },
       ],
     },
   ]

@@ -1,0 +1,74 @@
+{
+  "en": {
+    "menuboard": {
+      "setup": {
+        "title": "Set up this menu board",
+        "subtitle": "Use the same menu board account on every TV, then pick which screen this one is.",
+        "user": "Menu board user",
+        "password": "Password",
+        "which": "Which screen is this?",
+        "start": "Start menu board"
+      },
+      "loadError": "The menu could not be loaded.",
+      "loading": "Loading the menu...",
+      "notPublished": "Waiting for the menu to be published.",
+      "notInUse": "Screen {{screen}}: this screen is not in use.",
+      "duplicate": "Another TV is already using screen {{screen}}.",
+      "changeScreen": "Change screen",
+      "soldOut": "Sold out",
+      "preparing": "Preparing",
+      "ready": "Ready",
+      "noData": "Waiting for orders...",
+      "empty": "No products to show.",
+      "titles": {
+        "full": "Our menu",
+        "burgers_burritos": "Burgers & Burritos",
+        "sides_drinks": "Sides & Drinks",
+        "burgers": "Burgers",
+        "burritos": "Burritos",
+        "sides": "Sides",
+        "drinks": "Drinks",
+        "feature_1": "Featured",
+        "feature_2": "Featured",
+        "feature_3": "Featured",
+        "order_status": "Order status"
+      }
+    }
+  },
+  "es": {
+    "menuboard": {
+      "setup": {
+        "title": "Configura este menú digital",
+        "subtitle": "Usa la misma cuenta de menú digital en cada pantalla y elige qué número de pantalla es esta.",
+        "user": "Usuario del menú digital",
+        "password": "Contraseña",
+        "which": "¿Qué pantalla es esta?",
+        "start": "Iniciar menú digital"
+      },
+      "loadError": "No pudimos cargar el menú.",
+      "loading": "Cargando el menú...",
+      "notPublished": "Esperando a que se publique el menú.",
+      "notInUse": "Pantalla {{screen}}: esta pantalla no está en uso.",
+      "duplicate": "Otra pantalla ya usa el número {{screen}}.",
+      "changeScreen": "Cambiar pantalla",
+      "soldOut": "Agotado",
+      "preparing": "En preparación",
+      "ready": "Listo",
+      "noData": "Esperando pedidos...",
+      "empty": "No hay productos para mostrar.",
+      "titles": {
+        "full": "Nuestro menú",
+        "burgers_burritos": "Hamburguesas y burritos",
+        "sides_drinks": "Complementos y bebidas",
+        "burgers": "Hamburguesas",
+        "burritos": "Burritos",
+        "sides": "Complementos",
+        "drinks": "Bebidas",
+        "feature_1": "Destacado",
+        "feature_2": "Destacado",
+        "feature_3": "Destacado",
+        "order_status": "Estado de pedidos"
+      }
+    }
+  }
+}

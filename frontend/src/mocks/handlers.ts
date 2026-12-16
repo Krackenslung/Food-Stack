@@ -15,6 +15,7 @@ import type { Language } from '../lib/language'
 import { adminHandlers } from './adminHandlers'
 import { businessHandlers } from './businessHandlers'
 import { displayHandlers } from './displayHandlers'
+import { devicesHandlers } from './devicesHandlers'
 import { driverHandlers } from './driverHandlers'
 import { posHandlers } from './posHandlers'
 import { kioskHandlers } from './kioskHandlers'
@@ -590,4 +591,5 @@ export const handlers = [
   ...whatsappHandlers,
   ...tapToPayHandlers,
   ...displayHandlers,
+  ...devicesHandlers,
 ]

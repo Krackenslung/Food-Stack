@@ -11,6 +11,7 @@ import { SignupPage } from '../features/auth/SignupPage'
 import { AdminOrdersPage } from '../features/admin/AdminOrdersPage'
 import { CategoriesPage } from '../features/admin/CategoriesPage'
 import { PromoCodesPage } from '../features/admin/PromoCodesPage'
+import { DevicesPage } from '../features/admin/DevicesPage'
 import { CustomersPage } from '../features/admin/CustomersPage'
 import { DashboardPage } from '../features/admin/DashboardPage'
 import { IngredientsPage } from '../features/admin/IngredientsPage'
@@ -29,6 +30,7 @@ import { AssignmentPage, DeliverPage, PickupPage } from '../features/driver/Driv
 import { KioskGate } from '../features/kiosk/KioskGate'
 import { CustomerDisplayPage } from '../features/display/CustomerDisplayPage'
 import { ReceiptPage } from '../features/display/ReceiptPage'
+import { MenuBoardPage } from '../features/menuboard/MenuBoardPage'
 import { KitchenDisplayPage } from '../features/kitchen/KitchenDisplayPage'
 import { KitchenPage } from '../features/kitchen/KitchenPage'
 import { FloorPage } from '../features/staff/FloorPage'
@@ -86,6 +88,8 @@ const pages: RouteObject[] = [
     element: <RequireRole roles={['staff', 'admin']} />,
     children: [{ path: '/kitchen/display', element: <KitchenDisplayPage /> }],
   },
+  // F-04: the TV signs in with its own menu_board account inside the page.
+  { path: '/menu-board', element: <MenuBoardPage /> },
   {
     // Driver App D1-D8: mobile shell with its own chrome (no admin sidebar).
     element: <RequireRole roles={['driver', 'admin']} />,
@@ -140,6 +144,7 @@ const pages: RouteObject[] = [
           { path: '/admin/customers', element: <CustomersPage /> },
           { path: '/admin/promo-codes', element: <PromoCodesPage /> },
           { path: '/admin/reports', element: <ReportsPage /> },
+          { path: '/admin/devices', element: <DevicesPage /> },
           {
             path: '/admin/shift',
             element: (

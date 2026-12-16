@@ -120,6 +120,8 @@ def order(order_id):
 
 @require_auth
 def _order_authenticated(order_id):
+    if request.user_role == "menu_board":  # numbers and status only (F-04)
+        return jsonify({"status": 1, "errorMessage": "Forbidden"}), 403
     return _order_response(
         order_id,
         _need("admin").order_detail(

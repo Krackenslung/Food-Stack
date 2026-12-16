@@ -25,6 +25,7 @@ from backend.Services.pos_service import PosService
 from backend.Services.promo_admin_service import PromoAdminService
 from backend.Services.public_service import PublicService
 from backend.Services.tap_to_pay_service import TapToPayService
+from backend.Services.screens_service import ScreensService
 
 
 @dataclass
@@ -50,6 +51,7 @@ class Services:
     tap_to_pay: TapToPayService | None = None  # Tap to Pay (F-09); refuses unless enabled
     kiosk: KioskService | None = None  # leaving kiosk mode (F-03)
     display: DisplayService | None = None  # customer-facing display (F-02)
+    screens: ScreensService | None = None  # devices admin and menu boards (F-04, F-05)
 
 
 def _wire_core(
@@ -105,6 +107,7 @@ def build_sql_services(config: Config) -> Services:
         SqlCatalogRepository,
         SqlOrderRepository,
     )
+    from backend.Infrastructure.sql_screens import SqlScreensRepository
 
     orders = SqlOrderRepository()
     public_repo = SqlPublicRepository()
@@ -124,6 +127,7 @@ def build_sql_services(config: Config) -> Services:
         tap_to_pay=TapToPayService(payments, orders, config),
         kiosk=KioskService(config.kiosk_exit_pin),
         display=DisplayService(SqlDisplayRepository()),
+        screens=ScreensService(SqlScreensRepository(), devices),
         delivery=_build_delivery(config),
         admin=AdminService(public_repo, orders, cancellations, BlobStorage.from_env()),
         business=BusinessService(SqlBusinessRepository(), config),
