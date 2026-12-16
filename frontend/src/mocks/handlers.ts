@@ -14,6 +14,7 @@ import { normalizeLanguage } from '../lib/language'
 import type { Language } from '../lib/language'
 import { adminHandlers } from './adminHandlers'
 import { businessHandlers } from './businessHandlers'
+import { displayHandlers } from './displayHandlers'
 import { driverHandlers } from './driverHandlers'
 import { staffHandlers } from './staffHandlers'
 import { whatsappHandlers } from './whatsappHandlers'
@@ -581,4 +582,5 @@ export const handlers = [
   ...staffHandlers,
   ...driverHandlers,
   ...whatsappHandlers,
+  ...displayHandlers,
 ]

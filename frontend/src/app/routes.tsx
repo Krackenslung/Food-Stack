@@ -26,6 +26,8 @@ import { DriverLayout } from '../features/driver/DriverLayout'
 import { CollectPage, PaidPage } from '../features/driver/DriverPayPages'
 import { DeliveriesPage, DriverShiftPage, ProfilePage } from '../features/driver/DriverTabPages'
 import { AssignmentPage, DeliverPage, PickupPage } from '../features/driver/DriverTripPages'
+import { CustomerDisplayPage } from '../features/display/CustomerDisplayPage'
+import { ReceiptPage } from '../features/display/ReceiptPage'
 import { KitchenDisplayPage } from '../features/kitchen/KitchenDisplayPage'
 import { KitchenPage } from '../features/kitchen/KitchenPage'
 import { FloorPage } from '../features/staff/FloorPage'
@@ -66,6 +68,9 @@ const pages: RouteObject[] = [
   // Full-screen flows with their own chrome.
   { path: '/login', element: <LoginPage /> },
   { path: '/signup', element: <SignupPage /> },
+  // F-02: the customer-facing display (token-paired, no session) and the public receipt.
+  { path: '/customer-display', element: <CustomerDisplayPage /> },
+  { path: '/r/:token', element: <ReceiptPage /> },
   // Checkout is open to guests: only payment and, for delivery, an address are needed.
   { path: '/checkout', element: <CheckoutPage /> },
   {
