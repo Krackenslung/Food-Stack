@@ -39,6 +39,7 @@ export function TapToPayPanel({
   const [phase, setPhase] = useState<TapPhase>(transport ? 'starting' : 'unsupported')
   const [errorCode, setErrorCode] = useState<string | null>(null)
   const paidRef = useRef(false)
+  const leavingRef = useRef(false)
   const onPaidRef = useRef(onPaid)
   onPaidRef.current = onPaid
 
@@ -68,8 +69,12 @@ export function TapToPayPanel({
       // The phone's answer is only a hint. "succeeded" shows "checking"; paid comes from the server.
       if (result.status === 'succeeded') setPhase('checking')
       else if (result.status === 'declined') setPhase('declined')
-      else if (result.status === 'canceled') setPhase('tap')
-      else {
+      else if (result.status === 'canceled') {
+        // Closed on the phone itself: nobody is reading a card any more, so offer to start again.
+        if (leavingRef.current) return
+        setErrorCode('TAP_CANCELED')
+        setPhase('error')
+      } else {
         setErrorCode('TAP_READER_ERROR')
         setPhase('error')
       }
@@ -82,9 +87,9 @@ export function TapToPayPanel({
   }, [transport, begin])
 
   // Paid only when GET /orders/:id says so. Also watch while the card is being read: the webhook
-  // can arrive before the phone reports back.
+  // can arrive before the phone reports back, or after the phone lost its connection.
   useEffect(() => {
-    if (phase !== 'checking' && phase !== 'tap') return undefined
+    if (phase !== 'checking' && phase !== 'tap' && phase !== 'error') return undefined
     let alive = true
     const timer = setInterval(() => {
       tapToPayApi
@@ -109,6 +114,7 @@ export function TapToPayPanel({
 
   /** Cancel the tap in Stripe first, so no payment stays open when another method is chosen. */
   async function leave(next: () => void) {
+    leavingRef.current = true
     transport?.cancel()
     try {
       const result = await tapToPayApi.cancel(orderId)
@@ -118,6 +124,7 @@ export function TapToPayPanel({
       }
     } catch {
       // The server could not confirm the cancel: stay here rather than offer a second charge.
+      leavingRef.current = false
       setErrorCode('TAP_CANCEL_FAILED')
       setPhase('error')
       return

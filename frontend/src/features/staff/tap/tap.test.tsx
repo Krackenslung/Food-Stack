@@ -155,6 +155,32 @@ describe('TapToPayPanel', () => {
     expect(transport.starts).toBe(2)
   })
 
+  it('offers to start again when the tap is closed on the phone', async () => {
+    const api = mockApi()
+    const { transport, emit } = fakeTransport()
+    renderPanel(transport)
+    await screen.findByText('Tap now')
+
+    emit({ status: 'canceled' })
+    expect(await screen.findByText(/closed before a card was read/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Tap now')).toBeInTheDocument()
+    expect(api.starts).toBe(2)
+  })
+
+  it('still shows paid when the phone lost its connection after the charge', async () => {
+    const api = mockApi()
+    const { transport, emit } = fakeTransport()
+    const handlers = renderPanel(transport)
+    await screen.findByText('Tap now')
+
+    emit({ status: 'error' })
+    expect(await screen.findByText('Something went wrong')).toBeInTheDocument()
+    api.paid = true
+    expect(await screen.findByText('Paid')).toBeInTheDocument()
+    expect(handlers.onPaid).toHaveBeenCalledTimes(1)
+  })
+
   it('cancels the tap payment before another method is offered', async () => {
     const api = mockApi()
     const { transport } = fakeTransport()
