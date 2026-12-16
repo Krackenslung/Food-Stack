@@ -108,6 +108,12 @@ class Config:
     rate_limit_checkout_per_minute: int = 10
     # Reverse proxies whose X-Forwarded-For we trust (0 = none; see Security/proxy.py).
     trusted_proxy_hops: int = 0
+    # Table QR codes (F-06): the domain printed in the QR (default: FRONTEND_ORIGIN) and the limits
+    # on unpaid table orders that curb fake orders.
+    table_qr_base_url: str = ""
+    table_max_unpaid_per_table: int = 3
+    table_max_unpaid_per_phone: int = 3
+    table_unpaid_window_minutes: int = 60
     # CSRF double-submit on cookie-authenticated writes (see Security/csrf.py).
     csrf_enabled: bool = True
     # Domain attribute of the readable csrf_token cookie. Empty = host-only (same origin). Set it
@@ -297,6 +303,12 @@ def load_config(env=None):
         rate_limit_auth_per_minute=_positive_int(env, "RATE_LIMIT_AUTH_PER_MINUTE", 20),
         rate_limit_checkout_per_minute=_positive_int(env, "RATE_LIMIT_CHECKOUT_PER_MINUTE", 10),
         trusted_proxy_hops=_hops(env),
+        table_qr_base_url=(_text(env, "TABLE_QR_BASE_URL") or _text(env, "FRONTEND_ORIGIN")).rstrip(
+            "/"
+        ),
+        table_max_unpaid_per_table=_positive_int(env, "TABLE_MAX_UNPAID_PER_TABLE", 3),
+        table_max_unpaid_per_phone=_positive_int(env, "TABLE_MAX_UNPAID_PER_PHONE", 3),
+        table_unpaid_window_minutes=_positive_int(env, "TABLE_UNPAID_WINDOW_MINUTES", 60),
         csrf_enabled=_text(env, "CSRF_ENABLED", "1") != "0",
         cookie_domain=_text(env, "COOKIE_DOMAIN").lstrip("."),
         **_pey_config(env),

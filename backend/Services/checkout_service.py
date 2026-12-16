@@ -72,6 +72,8 @@ class CheckoutService:
         self._payments = payments
         self._clock = clock
         self._hours: StoreHours = parse_hours(config.store_hours, config.store_timezone)
+        #: Table QR codes (F-06): a ``TableService``, set by the container. None = no tables.
+        self.tables = None
 
     @property
     def payments_enabled(self) -> bool:
@@ -239,6 +241,9 @@ class CheckoutService:
             raise ValidationError(
                 "fulfillmentType is invalid.", error_code="FULFILLMENT_TYPE_INVALID"
             )
+        table = self._table_for(body, contact, fulfillment)
+        if table is not None:
+            fulfillment = "dine_in"  # a table order is never pickup or delivery
         address = str(body.get("deliveryAddress") or "").strip()
         if len(address) > MAX_ADDRESS:
             raise ValidationError(
@@ -300,11 +305,16 @@ class CheckoutService:
             and actor is not None
             and (actor.channel == "kiosk" or fulfillment != "dine_in")
         )
-        pending = online or held
+        # A guest at a table pays first: the order never reaches the kitchen unpaid (Q5), even in
+        # cash (the cashier releases it from "Waiting for payment").
+        at_table = table is not None and actor is None
+        pending = online or held or at_table
         draft = {
             "user_id": user_id,
             "guest_token": guest_token,
-            "channel": actor.channel if actor else "web",
+            "channel": actor.channel if actor else ("table_qr" if table else "web"),
+            "table_id": table["id"] if table else None,
+            "table_name": table["name"] if table else None,
             "created_by_user_id": actor.user_id if actor else None,
             "device_id": actor.device_id if actor else None,
             "idempotency_key": scoped_key,
@@ -343,6 +353,20 @@ class CheckoutService:
             assert self._payments is not None
             result["clientSecret"] = self._payments.start_card_payment(order).client_secret
         return result
+
+    def _table_for(self, body: dict, contact: dict, fulfillment: str) -> dict | None:
+        """The table of a table order (``tableId`` in the body), or None for a normal order."""
+        if body.get("tableId") is None:
+            return None
+        if self.tables is None:
+            raise ConflictError(
+                "Table orders are not available.", error_code="TABLES_NOT_AVAILABLE"
+            )
+        if fulfillment == "delivery":
+            raise ValidationError(
+                "A table order can't be delivery.", error_code="TABLE_FULFILLMENT_INVALID"
+            )
+        return self.tables.table_for_order(body["tableId"], contact["phone"], self._clock())
 
     @staticmethod
     def _scoped_key(key: str | None, user_id: int | None, actor: OrderActor | None) -> str | None:
