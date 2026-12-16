@@ -4,10 +4,13 @@
 also exposed at ``/orders/<id>/detail``.
 """
 
-from flask import Blueprint, request
+from functools import wraps
+
+from flask import Blueprint, jsonify, request
 
 from backend.Controllers._http import int_arg, json_body, ok, request_lang, require_service
 from backend.Security.Auth import require_auth, require_roles
+from backend.Security.roles import MENU_BOARD
 
 admin_bp = Blueprint("admin_bp", __name__)
 
@@ -17,6 +20,18 @@ def _service():
 
 
 # ---- kitchen & status ---------------------------------------------------------------------
+
+
+def _no_menu_board(view):
+    """A menu-board TV sees order numbers and status only, never an order's details (F-04)."""
+
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if request.user_role == MENU_BOARD:
+            return jsonify({"status": 1, "errorMessage": "Forbidden"}), 403
+        return view(*args, **kwargs)
+
+    return wrapper
 
 
 @admin_bp.route("/kitchen/orders", methods=["GET"])
@@ -36,6 +51,7 @@ def set_status(order_id):
 
 @admin_bp.route("/orders/<int:order_id>/detail", methods=["GET"])
 @require_auth
+@_no_menu_board
 def order_detail(order_id):
     return ok(
         _service().order_detail(order_id, request_lang(), int(request.user_id), request.user_role)

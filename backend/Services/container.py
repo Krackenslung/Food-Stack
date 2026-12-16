@@ -22,6 +22,7 @@ from backend.Services.ports import (
 from backend.Services.pos_service import PosService
 from backend.Services.promo_admin_service import PromoAdminService
 from backend.Services.public_service import PublicService
+from backend.Services.screens_service import ScreensService
 
 
 @dataclass
@@ -44,6 +45,7 @@ class Services:
     devices: DeviceService | None = None  # kiosk and menu-board sessions (F-00)
     pey: PeyPaymentService | None = None  # only with PEY_ENABLED=1 (F-08)
     pos: PosService | None = None  # cashier: shifts and cash (F-01)
+    screens: ScreensService | None = None  # devices admin and menu boards (F-04, F-05)
 
 
 def _wire_core(
@@ -97,6 +99,7 @@ def build_sql_services(config: Config) -> Services:
         SqlCatalogRepository,
         SqlOrderRepository,
     )
+    from backend.Infrastructure.sql_screens import SqlScreensRepository
 
     orders = SqlOrderRepository()
     public_repo = SqlPublicRepository()
@@ -113,6 +116,7 @@ def build_sql_services(config: Config) -> Services:
         devices=devices,
         pey=_build_pey(config),
         pos=PosService(SqlPosRepository()),
+        screens=ScreensService(SqlScreensRepository(), devices),
         delivery=_build_delivery(config),
         admin=AdminService(public_repo, orders, cancellations, BlobStorage.from_env()),
         business=BusinessService(SqlBusinessRepository(), config),
