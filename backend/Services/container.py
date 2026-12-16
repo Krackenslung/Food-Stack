@@ -24,9 +24,9 @@ from backend.Services.ports import (
 from backend.Services.pos_service import PosService
 from backend.Services.promo_admin_service import PromoAdminService
 from backend.Services.public_service import PublicService
-from backend.Services.tap_to_pay_service import TapToPayService
 from backend.Services.screens_service import ScreensService
 from backend.Services.table_service import TableService
+from backend.Services.tap_to_pay_service import TapToPayService
 
 
 @dataclass

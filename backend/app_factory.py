@@ -49,9 +49,9 @@ def register_blueprints(app, config=None):
     from backend.Controllers.pey_controller import pey_bp
     from backend.Controllers.pos_controller import pos_bp
     from backend.Controllers.public_controller import public_bp
-    from backend.Controllers.tap_controller import tap_bp
     from backend.Controllers.screens_controller import screens_bp
     from backend.Controllers.table_controller import table_bp
+    from backend.Controllers.tap_controller import tap_bp
 
     for blueprint in (
         public_bp,
