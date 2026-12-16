@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLanguage } from '../../app/providers/LanguageProvider'
@@ -277,6 +277,9 @@ export function DevicesPage() {
 }
 
 /** The header button: it publishes the board shown below. */
+/** A layout still being saved must not be overtaken by Publish: the TVs would get the old one. */
+const SAVE_BOARD = ['admin-board-save']
+
 function PublishButton({ board }: { board: Device | null }) {
   const { t } = useTranslation()
   const toast = useToast()
@@ -286,6 +289,7 @@ function PublishButton({ board }: { board: Device | null }) {
     queryFn: () => devicesApi.board(board!.userId as number),
     enabled: board !== null,
   })
+  const saving = useIsMutating({ mutationKey: SAVE_BOARD }) > 0
   const publish = useMutation({
     mutationFn: () => devicesApi.publish(board!.userId as number),
     onSuccess: (result) => {
@@ -296,7 +300,9 @@ function PublishButton({ board }: { board: Device | null }) {
   })
   return (
     <Button
-      disabled={board === null || publish.isPending || setup.data?.hasUnpublishedChanges === false}
+      disabled={
+        board === null || saving || publish.isPending || setup.data?.hasUnpublishedChanges === false
+      }
       onClick={() => publish.mutate()}
     >
       {t('devices.publish')}
@@ -328,6 +334,7 @@ function BoardCard({
   })
 
   const save = useMutation({
+    mutationKey: SAVE_BOARD,
     mutationFn: (body: Parameters<typeof devicesApi.saveBoard>[1]) =>
       devicesApi.saveBoard(userId, body),
     onSuccess: (result: BoardSetup) => {

@@ -1,6 +1,7 @@
 /**
  * Mock of the screens admin (F-05) and the menu-board endpoints (F-04). Same contract as
- * backend/Controllers/screens_controller.py. State lives in memory (a page reload resets it).
+ * backend/Controllers/screens_controller.py. State lives in localStorage: the admin
+ * and the TV are two tabs, and each tab runs its own mock.
  */
 import { http } from 'msw'
 import type { BoardConfig } from '../lib/api/board'
@@ -11,7 +12,7 @@ import type {
   Device,
   Orientation,
 } from '../lib/api/devices'
-import { ADMIN, fail, guard, langOf, ok, route } from './adminHandlers'
+import { ADMIN, fail, guard as baseGuard, langOf, ok as baseOk, route } from './adminHandlers'
 import { db } from './db'
 import { statusOf, statusSince } from './orders'
 
@@ -40,7 +41,7 @@ const DEFAULTS: Record<number, ContentKey[]> = {
 }
 const KEYS = Object.values(DEFAULTS).flat()
 
-const state = {
+const initial = () => ({
   devices: [
     {
       id: 1,
@@ -77,6 +78,47 @@ const state = {
   published: new Map<number, Layout & { publishedAt: string }>(),
   beats: new Map<string, { client: string | null; at: number }>(),
   nextId: 3,
+})
+
+const STORE_KEY = 'foodstack-mock-devices'
+let state = initial()
+
+/** Every handler starts with `guard` (read what another tab saved) and succeeds with `ok` (save). */
+const guard: typeof baseGuard = (roles) => {
+  state = initial()
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(STORE_KEY) ?? 'null')
+    if (raw) {
+      state = {
+        devices: raw.devices,
+        drafts: new Map(raw.drafts),
+        published: new Map(raw.published),
+        beats: new Map(raw.beats),
+        nextId: raw.nextId,
+      }
+    }
+  } catch {
+    /* unreadable: start over */
+  }
+  return baseGuard(roles)
+}
+const ok: typeof baseOk = (data, status) => {
+  const { devices, drafts, published, beats, nextId } = state
+  try {
+    window.localStorage.setItem(
+      STORE_KEY,
+      JSON.stringify({
+        devices,
+        drafts: [...drafts],
+        published: [...published],
+        beats: [...beats],
+        nextId,
+      }),
+    )
+  } catch {
+    /* storage blocked: the demo boards just stay in this tab */
+  }
+  return baseOk(data, status)
 }
 
 const defaults = (count: number): Screen[] =>

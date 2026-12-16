@@ -438,7 +438,6 @@ export function KioskApp() {
                           type="button"
                           className="kiosk-product"
                           disabled={out}
-                          aria-label={t('kiosk.menu.add', { name: product.name })}
                           onClick={() => {
                             setNotice(null)
                             setCustomizing(product)
