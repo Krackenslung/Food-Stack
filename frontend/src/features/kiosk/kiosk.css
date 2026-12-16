@@ -1,0 +1,930 @@
+/* F-03 kiosk. Everything is sized in em from one font size tied to the screen, so the same layout
+   fills a 1080x1920 portrait and a 1920x1080 landscape monitor. Touch targets are >= 4em (~64px). */
+.kiosk {
+  --k-gutter: 1.5em;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  background: var(--color-surface-page);
+  color: var(--color-ink-900);
+  font-family: var(--font-sans);
+  font-size: clamp(14px, 2.2vmin, 40px);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+.kiosk img {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+.kiosk h1 {
+  margin: 0;
+  font-size: 2.4em;
+  line-height: 1.1;
+  font-weight: 800;
+}
+
+.kiosk h2 {
+  margin: 0;
+  font-size: 1.3em;
+  font-weight: 700;
+}
+
+.kiosk button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.kiosk button:focus-visible,
+.kiosk input:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.kiosk button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.kiosk-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---- buttons ------------------------------------------------------------------------- */
+.kiosk-btn {
+  min-height: 4em;
+  padding: 0 1.5em;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  font-size: 1.1em;
+  font-weight: 700;
+}
+
+.kiosk-btn--xl {
+  min-height: 4.4em;
+  font-size: 1.25em;
+}
+
+.kiosk-btn--primary {
+  background: var(--color-brand-500);
+  color: var(--color-on-brand);
+}
+
+.kiosk-btn--ghost,
+.kiosk-btn--light {
+  background: var(--color-surface-card);
+  border-color: var(--color-border-strong);
+  color: var(--color-ink-900);
+}
+
+.kiosk-btn--dark {
+  background: var(--color-surface-dark);
+  color: var(--color-on-dark);
+}
+
+.kiosk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 4em;
+  min-width: 4em;
+  padding: 0 1.1em;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-card);
+  color: var(--color-ink-900);
+  font-weight: 600;
+}
+
+.kiosk-plus {
+  display: inline-grid;
+  place-items: center;
+  width: 4em;
+  height: 4em;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-brand-500);
+  color: var(--color-on-brand);
+}
+
+/* ---- top bar ------------------------------------------------------------------------- */
+.kiosk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 1em var(--k-gutter);
+}
+
+.kiosk-bar__right {
+  display: flex;
+  gap: 0.75em;
+}
+
+.kiosk__logo {
+  display: inline-flex;
+  min-height: 4em;
+  align-items: center;
+  font-size: 1.4em;
+}
+
+.kiosk-screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1em;
+  padding: 0 var(--k-gutter) var(--k-gutter);
+}
+
+.kiosk-sub {
+  margin: 0;
+  color: var(--color-ink-500);
+  font-size: 1.2em;
+  font-weight: 600;
+}
+
+.kiosk-hint {
+  margin: 0;
+  color: var(--color-ink-500);
+  font-size: 0.9em;
+  text-align: center;
+}
+
+.kiosk-error {
+  margin: 0;
+  padding: 0.75em 1em;
+  border-radius: var(--radius-md);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.kiosk-notice {
+  margin: 0 0 1em;
+  padding: 0.9em 1.1em;
+  border-radius: var(--radius-md);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  font-weight: 700;
+}
+
+.kiosk-pill {
+  align-self: center;
+  margin: 0;
+  padding: 0.5em 1.1em;
+  border-radius: var(--radius-full);
+  background: var(--color-info-bg);
+  color: var(--color-info);
+  font-weight: 700;
+}
+
+/* ---- K1 sign-in ---------------------------------------------------------------------- */
+.kiosk-signin {
+  background: var(--color-surface-page);
+}
+
+.kiosk-signin header {
+  display: grid;
+  gap: 0.6em;
+  padding: 2em var(--k-gutter);
+  background: var(--color-surface-dark);
+  color: var(--color-on-dark);
+}
+
+.kiosk-signin header p {
+  margin: 0;
+  color: var(--color-on-dark-muted);
+}
+
+.kiosk-signin form {
+  display: grid;
+  gap: 1em;
+  width: min(100%, 36em);
+  margin: 2em auto;
+  padding: 0 var(--k-gutter);
+}
+
+.kiosk-field {
+  display: grid;
+  gap: 0.4em;
+  font-weight: 600;
+}
+
+.kiosk-field input,
+.kiosk-field__input {
+  min-height: 3.6em;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-ink-900);
+  font: inherit;
+}
+
+.kiosk-field > input {
+  padding: 0 1em;
+}
+
+.kiosk-field__input {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0 1em;
+}
+
+.kiosk-field__input input {
+  flex: 1;
+  min-height: 3.4em;
+  border: 0;
+  background: transparent;
+  outline-offset: 0;
+}
+
+/* ---- K2 start ------------------------------------------------------------------------ */
+.kiosk-start {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.kiosk-start__photos {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: repeat(3, 1fr);
+  gap: 2px;
+  min-height: 0;
+  background: var(--color-surface-dark);
+}
+
+.kiosk-start__photos img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kiosk-start__photos img:first-child {
+  grid-row: 1 / 4;
+}
+
+.kiosk-start__panel {
+  display: grid;
+  gap: 1em;
+  padding: 1.5em var(--k-gutter) 2em;
+  background: var(--color-surface-dark);
+  color: var(--color-on-dark);
+}
+
+.kiosk-start__panel h1 {
+  font-size: 3em;
+}
+
+/* ---- K3 where ------------------------------------------------------------------------ */
+.kiosk-where {
+  display: grid;
+  flex: 1;
+  gap: 1.2em;
+}
+
+.kiosk-where__card {
+  display: grid;
+  align-content: end;
+  gap: 0.3em;
+  padding: 1.5em;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  color: var(--color-ink-900);
+  text-align: left;
+}
+
+.kiosk-where__card svg {
+  color: var(--color-brand-600);
+}
+
+.kiosk-where__card strong {
+  font-size: 2em;
+}
+
+.kiosk-where__card span {
+  color: var(--color-ink-500);
+}
+
+/* ---- K4 menu ------------------------------------------------------------------------- */
+.kiosk-menu {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.kiosk-cats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+  padding: 0.75em;
+  overflow-y: auto;
+  border-right: 1px solid var(--color-border-default);
+  background: var(--color-surface-card);
+}
+
+.kiosk-cats button {
+  display: grid;
+  justify-items: center;
+  gap: 0.3em;
+  min-width: 6em;
+  min-height: 4em;
+  padding: 0.5em;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink-900);
+  font-weight: 600;
+}
+
+.kiosk-cats button[aria-pressed='true'] {
+  border-color: var(--color-brand-500);
+  background: var(--color-brand-50);
+}
+
+.kiosk-cats img {
+  width: 4.5em;
+  height: 3.8em;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.kiosk-products {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 1em;
+  padding: 1em var(--k-gutter) 2em;
+  overflow-y: auto;
+}
+
+.kiosk-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiosk-product {
+  display: grid;
+  width: 100%;
+  gap: 0.6em;
+  padding: 0 0 0.8em;
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  color: var(--color-ink-900);
+  text-align: left;
+}
+
+.kiosk-product img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.kiosk-product__name,
+.kiosk-product__row {
+  padding: 0 0.9em;
+}
+
+.kiosk-product__name {
+  font-weight: 600;
+}
+
+.kiosk-product__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.3em;
+}
+
+.kiosk-product__row em {
+  color: var(--color-danger);
+  font-size: 0.7em;
+  font-weight: 700;
+}
+
+.kiosk-cartbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 1em var(--k-gutter);
+  background: var(--color-surface-dark);
+  color: var(--color-on-dark);
+}
+
+.kiosk-cartbar div {
+  display: grid;
+}
+
+.kiosk-cartbar strong {
+  font-size: 1.8em;
+}
+
+.kiosk-cartbar .kiosk-btn {
+  min-width: 12em;
+}
+
+/* ---- K5 customize -------------------------------------------------------------------- */
+.kiosk-hero {
+  width: 100%;
+  max-height: 32%;
+  object-fit: cover;
+}
+
+.kiosk-customize__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+}
+
+.kiosk-customize__title strong {
+  font-size: 1.6em;
+  color: var(--color-ink-700);
+}
+
+.kiosk-ingredients {
+  display: grid;
+  gap: 0.6em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiosk-ingredients li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  min-height: 4.4em;
+  padding: 0.4em 1em;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  font-size: 1.1em;
+  font-weight: 600;
+}
+
+.kiosk-ingredients small {
+  margin-left: 0.4em;
+  color: var(--color-ink-500);
+  font-weight: 500;
+}
+
+.kiosk-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 4em;
+  padding: 0 0.5em;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-900);
+  font-weight: 600;
+}
+
+.kiosk-check__box {
+  display: inline-grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-card);
+}
+
+.kiosk-check[aria-checked='true'] .kiosk-check__box {
+  border-color: var(--color-success);
+  background: var(--color-success);
+  color: var(--color-on-brand);
+}
+
+.kiosk-addbar {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin-top: auto;
+}
+
+.kiosk-addbar .kiosk-btn {
+  flex: 1;
+}
+
+.kiosk-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: 1.2em;
+  font-weight: 700;
+}
+
+.kiosk-qty button {
+  display: inline-grid;
+  place-items: center;
+  width: 3.4em;
+  height: 3.4em;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  color: var(--color-ink-900);
+}
+
+.kiosk-qty .kiosk-qty__plus {
+  background: var(--color-brand-500);
+  color: var(--color-on-brand);
+}
+
+.kiosk-qty span {
+  min-width: 1.2em;
+  text-align: center;
+}
+
+/* ---- K6 review ----------------------------------------------------------------------- */
+.kiosk-lines {
+  display: grid;
+  gap: 0.8em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiosk-lines li {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.6em 1em 0.6em 0.6em;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+}
+
+.kiosk-lines img {
+  width: 4.2em;
+  height: 4.2em;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.kiosk-lines__text {
+  display: grid;
+  flex: 1;
+  font-size: 1.2em;
+}
+
+.kiosk-lines__text span {
+  color: var(--color-ink-500);
+  font-size: 0.75em;
+}
+
+.kiosk-upsell {
+  margin-top: auto;
+}
+
+.kiosk-upsell ul {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.8em;
+  margin: 0.6em 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kiosk-upsell li {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.5em;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  font-weight: 600;
+}
+
+.kiosk-upsell img {
+  width: 3.6em;
+  height: 3.6em;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.kiosk-upsell span {
+  display: grid;
+  flex: 1;
+}
+
+.kiosk-upsell small {
+  color: var(--color-ink-500);
+}
+
+.kiosk-summary {
+  display: grid;
+  gap: 0.8em;
+  padding: 1em var(--k-gutter) 1.5em;
+  border-top: 1px solid var(--color-border-default);
+  background: var(--color-surface-card);
+}
+
+.kiosk-summary__where {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1em;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  font-weight: 600;
+}
+
+.kiosk-summary__where button {
+  min-height: 4em;
+  border: 0;
+  background: transparent;
+  color: var(--color-brand-700);
+  font-weight: 700;
+}
+
+.kiosk-summary dl {
+  display: grid;
+  gap: 0.3em;
+  margin: 0;
+  color: var(--color-ink-500);
+}
+
+.kiosk-summary dl div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.kiosk-summary dd {
+  margin: 0;
+}
+
+.kiosk-summary .kiosk-summary__total {
+  padding-top: 0.4em;
+  border-top: 1px solid var(--color-border-default);
+  color: var(--color-ink-900);
+  font-size: 1.6em;
+  font-weight: 800;
+}
+
+/* ---- K7 pay -------------------------------------------------------------------------- */
+.kiosk-pay {
+  gap: 0.9em;
+}
+
+.kiosk-method,
+.kiosk-method-group {
+  display: grid;
+  justify-items: center;
+  gap: 0.4em;
+  padding: 1.2em;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  color: var(--color-ink-900);
+  text-align: center;
+}
+
+.kiosk-method-group {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.kiosk-method-group .kiosk-method {
+  width: 100%;
+}
+
+.kiosk-method strong {
+  font-size: 1.7em;
+}
+
+.kiosk-method span:not([class]) {
+  color: var(--color-ink-500);
+}
+
+.kiosk-method--pey {
+  border: 2px solid var(--color-brand-500);
+  background: var(--color-brand-50);
+}
+
+.kiosk-pey-mark {
+  padding: 0.2em 0.9em;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-dark);
+  color: var(--color-on-dark);
+  font-size: 1.6em;
+  font-weight: 800;
+}
+
+.kiosk-icon-tile {
+  display: inline-grid;
+  place-items: center;
+  width: 2.4em;
+  height: 2.4em;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-muted);
+}
+
+/* ---- K7b pey ------------------------------------------------------------------------- */
+.kiosk-pey {
+  align-items: center;
+  text-align: center;
+}
+
+.kiosk-qr {
+  width: min(70%, 22em);
+  padding: 1.2em;
+  border-radius: var(--radius-xl);
+  background: white;
+}
+
+.kiosk-qr img {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+
+.kiosk-instruction {
+  margin: 0;
+  max-width: 24em;
+  font-size: 1.5em;
+  font-weight: 700;
+}
+
+.kiosk-panel {
+  display: grid;
+  gap: 1em;
+  justify-items: center;
+}
+
+.kiosk-pey > .kiosk-btn {
+  width: 100%;
+  margin-top: auto;
+}
+
+/* ---- K8 done ------------------------------------------------------------------------- */
+.kiosk-done {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.kiosk-done__top {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  gap: 0.6em;
+  padding: var(--k-gutter);
+  background: var(--color-surface-dark);
+  color: var(--color-on-dark);
+  text-align: center;
+}
+
+.kiosk-done__top p {
+  margin: 0;
+  color: var(--color-on-dark-muted);
+}
+
+.kiosk-done__top strong {
+  color: var(--color-brand-500);
+  font-size: 7em;
+  line-height: 1;
+  font-weight: 800;
+}
+
+.kiosk-done__bottom {
+  display: grid;
+  gap: 1em;
+  padding: 1.5em var(--k-gutter);
+}
+
+/* ---- dialogs ------------------------------------------------------------------------- */
+.kiosk-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: rgb(28 23 20 / 60%);
+}
+
+.kiosk-dialog__panel {
+  display: grid;
+  gap: 1em;
+  width: min(90%, 28em);
+  padding: 1.6em;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-card);
+  box-shadow: var(--shadow-lg);
+}
+
+.kiosk-dialog__panel p {
+  margin: 0;
+  color: var(--color-ink-700);
+}
+
+.kiosk-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8em;
+  justify-content: flex-end;
+}
+
+/* ---- landscape ----------------------------------------------------------------------- */
+@media (orientation: landscape) {
+  .kiosk-start {
+    flex-direction: row;
+  }
+
+  .kiosk-start__photos {
+    flex: 1.4;
+  }
+
+  .kiosk-start__panel {
+    flex: 1;
+    align-content: center;
+    padding: 2em;
+  }
+
+  .kiosk-where {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .kiosk-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .kiosk-hero {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 40%;
+    height: 100%;
+    max-height: none;
+  }
+
+  .kiosk-customize,
+  .kiosk .kiosk-bar:has(+ .kiosk-customize) {
+    margin-left: 40%;
+  }
+
+  .kiosk-done {
+    flex-direction: row;
+  }
+
+  .kiosk-done__top {
+    flex: 1.3;
+  }
+
+  .kiosk-done__bottom {
+    flex: 1;
+    align-content: center;
+  }
+
+  .kiosk-review,
+  .kiosk-pay {
+    width: min(100%, 60em);
+    align-self: center;
+  }
+
+  .kiosk-summary {
+    width: min(100%, 60em);
+    align-self: center;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kiosk-btn,
+  .kiosk-chip,
+  .kiosk-product,
+  .kiosk-where__card {
+    transition: transform 120ms ease;
+  }
+
+  .kiosk-btn:active,
+  .kiosk-product:active,
+  .kiosk-where__card:active {
+    transform: scale(0.98);
+  }
+}
