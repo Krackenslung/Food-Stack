@@ -12,6 +12,7 @@ from backend.Services.ports import (
     PaymentIntentResult,
     PromoRecord,
     RefundResult,
+    TerminalIntentResult,
 )
 
 VALID_SIGNATURE = "valid"
@@ -21,6 +22,41 @@ class FakeGateway:
     def __init__(self):
         self.intents: list[dict] = []
         self.refunds: list[dict] = []
+        # Tap to Pay (F-09): intents by idempotency key (Stripe returns the same one for a key),
+        # the status of every intent that is not "requires_payment_method", and a token counter.
+        self.terminal_intents: dict[str, TerminalIntentResult] = {}
+        self.statuses: dict[str, str] = {}
+        self.cancel_calls: list[str] = []
+        self.connection_tokens = 0
+        self.terminal_meta: dict[str, dict] = {}
+
+    def create_terminal_connection_token(self):
+        self.connection_tokens += 1
+        return f"pst_test_token_{self.connection_tokens}"
+
+    def create_terminal_payment_intent(self, *, amount_cents, currency, order_id, idempotency_key):
+        if idempotency_key not in self.terminal_intents:
+            n = len(self.terminal_intents) + 1
+            self.terminal_intents[idempotency_key] = TerminalIntentResult(
+                id=f"pi_term_{n}",
+                client_secret=f"pi_term_{n}_secret_zz",
+                status="requires_payment_method",
+            )
+            self.terminal_meta[f"pi_term_{n}"] = {
+                "amount_cents": amount_cents,
+                "currency": currency,
+                "order_id": order_id,
+            }
+        found = self.terminal_intents[idempotency_key]
+        status = self.statuses.get(found.id, found.status)
+        return TerminalIntentResult(found.id, found.client_secret, status)
+
+    def cancel_payment_intent(self, intent_id):
+        self.cancel_calls.append(intent_id)
+        if self.statuses.get(intent_id) == "succeeded":
+            return "succeeded"
+        self.statuses[intent_id] = "canceled"
+        return "canceled"
 
     def create_payment_intent(self, *, amount_cents, currency, order_id, idempotency_key):
         self.intents.append(

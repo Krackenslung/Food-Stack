@@ -39,6 +39,16 @@ class PaymentIntentResult:
 
 
 @dataclass(frozen=True)
+class TerminalIntentResult:
+    """A card_present PaymentIntent. ``status`` is Stripe's (``requires_payment_method``,
+    ``canceled``, ``succeeded``...). The client secret is handed to the phone and never logged."""
+
+    id: str
+    client_secret: str
+    status: str
+
+
+@dataclass(frozen=True)
 class RefundResult:
     id: str
     status: str
@@ -110,6 +120,21 @@ class PaymentGateway(Protocol):
     def create_refund(
         self, *, payment_intent_id: str, amount_cents: int, idempotency_key: str
     ) -> RefundResult: ...
+
+    def create_terminal_connection_token(self) -> str:
+        """A Stripe Terminal connection token secret for the phone app (Tap to Pay)."""
+        ...
+
+    def create_terminal_payment_intent(
+        self, *, amount_cents: int, currency: str, order_id: int, idempotency_key: str
+    ) -> TerminalIntentResult:
+        """card_present only, automatic capture, ``metadata.order_id`` for the webhook."""
+        ...
+
+    def cancel_payment_intent(self, intent_id: str) -> str:
+        """Cancel an open intent. Returns its final Stripe status: ``canceled``, or ``succeeded``
+        when it was already paid (nothing is cancelled then)."""
+        ...
 
     def parse_webhook(self, payload: bytes, signature: str) -> dict:
         """Verify the signature and return the event as a plain dict (raises AppError)."""

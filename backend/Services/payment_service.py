@@ -30,6 +30,10 @@ class PaymentService:
         self._gateway = gateway
         self._repo = repo
 
+    @property
+    def gateway(self) -> PaymentGateway | None:
+        return self._gateway
+
     # ---- creating the payment -------------------------------------------------------------
 
     def start_card_payment(self, order: OrderRecord) -> PaymentIntentResult:

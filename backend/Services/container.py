@@ -22,6 +22,7 @@ from backend.Services.ports import (
 from backend.Services.pos_service import PosService
 from backend.Services.promo_admin_service import PromoAdminService
 from backend.Services.public_service import PublicService
+from backend.Services.tap_to_pay_service import TapToPayService
 
 
 @dataclass
@@ -44,6 +45,7 @@ class Services:
     devices: DeviceService | None = None  # kiosk and menu-board sessions (F-00)
     pey: PeyPaymentService | None = None  # only with PEY_ENABLED=1 (F-08)
     pos: PosService | None = None  # cashier: shifts and cash (F-01)
+    tap_to_pay: TapToPayService | None = None  # Tap to Pay (F-09); refuses unless enabled
 
 
 def _wire_core(
@@ -81,6 +83,7 @@ def build_services(
         payments=payments,
         cancellations=payments or PaymentService(None, orders),
         auth=auth,
+        tap_to_pay=TapToPayService(payments, orders, config),
     )
 
 
@@ -113,6 +116,7 @@ def build_sql_services(config: Config) -> Services:
         devices=devices,
         pey=_build_pey(config),
         pos=PosService(SqlPosRepository()),
+        tap_to_pay=TapToPayService(payments, orders, config),
         delivery=_build_delivery(config),
         admin=AdminService(public_repo, orders, cancellations, BlobStorage.from_env()),
         business=BusinessService(SqlBusinessRepository(), config),
