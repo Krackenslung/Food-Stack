@@ -58,6 +58,8 @@ def route_group(path: str) -> str | None:
         return "auth"
     if path == "/api/checkout":
         return "checkout"
+    if path == "/api/display/pair/start":
+        return "display_pair"
     return None
 
 
@@ -67,6 +69,7 @@ def register_rate_limits(app, config, limiter: SlidingWindowLimiter | None = Non
     limits = {
         "auth": config.rate_limit_auth_per_minute,
         "checkout": config.rate_limit_checkout_per_minute,
+        "display_pair": config.rate_limit_display_pair_per_minute,
     }
 
     @app.before_request

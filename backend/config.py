@@ -106,6 +106,7 @@ class Config:
     rate_limit_enabled: bool = True
     rate_limit_auth_per_minute: int = 20
     rate_limit_checkout_per_minute: int = 10
+    rate_limit_display_pair_per_minute: int = 10
     # Reverse proxies whose X-Forwarded-For we trust (0 = none; see Security/proxy.py).
     trusted_proxy_hops: int = 0
     # CSRF double-submit on cookie-authenticated writes (see Security/csrf.py).
@@ -296,6 +297,9 @@ def load_config(env=None):
         rate_limit_enabled=_text(env, "RATE_LIMIT_ENABLED", "1") != "0",
         rate_limit_auth_per_minute=_positive_int(env, "RATE_LIMIT_AUTH_PER_MINUTE", 20),
         rate_limit_checkout_per_minute=_positive_int(env, "RATE_LIMIT_CHECKOUT_PER_MINUTE", 10),
+        rate_limit_display_pair_per_minute=_positive_int(
+            env, "RATE_LIMIT_DISPLAY_PAIR_PER_MINUTE", 10
+        ),
         trusted_proxy_hops=_hops(env),
         csrf_enabled=_text(env, "CSRF_ENABLED", "1") != "0",
         cookie_domain=_text(env, "COOKIE_DOMAIN").lstrip("."),
