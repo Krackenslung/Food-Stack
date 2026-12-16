@@ -38,6 +38,7 @@
 
   /* Status */
   --color-success: #15803d;
+  --color-success-solid: #15803d; /* white text goes on it; the same in both themes */
   --color-success-bg: #e7f6ec;
   --color-warning: #b45309;
   --color-warning-bg: #fef3e2;

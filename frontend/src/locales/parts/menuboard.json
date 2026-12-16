@@ -32,7 +32,9 @@
         "feature_2": "Featured",
         "feature_3": "Featured",
         "order_status": "Order status"
-      }
+      },
+      "orderHere": "Order at the counter or kiosk",
+      "pickUp": "Pick up at the counter"
     }
   },
   "es": {
@@ -68,7 +70,9 @@
         "feature_2": "Destacado",
         "feature_3": "Destacado",
         "order_status": "Estado de pedidos"
-      }
+      },
+      "orderHere": "Pide en el mostrador o en el kiosco",
+      "pickUp": "Recoge en el mostrador"
     }
   }
 }

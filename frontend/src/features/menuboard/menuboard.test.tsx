@@ -1,12 +1,15 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AppProviders } from '../../app/providers/AppProviders'
 import { devicesApi } from '../../lib/api/devices'
+import type { ContentKey } from '../../lib/api/devices'
 import type { BoardMenu } from '../../lib/api/board'
 import { db } from '../../mocks/db'
 import { server, setupMockApi } from '../../test/msw'
 import { currentPath, renderApp, signInAs } from '../../test/render'
+import { BoardScreen } from './BoardScreen'
 import {
   featureProduct,
   groupsFor,
@@ -47,6 +50,47 @@ const menu: BoardMenu = {
     },
   ],
 }
+
+describe('board layouts', () => {
+  const many = (n: number) => Array.from({ length: n }, (_, i) => `FS-${1001 + i}`)
+  const show = (contentKey: ContentKey, orders = { preparing: many(2), ready: many(1) }) =>
+    render(
+      <AppProviders>
+        <BoardScreen
+          contentKey={contentKey}
+          productId={30}
+          menu={menu}
+          orders={orders}
+          ordersAt={Date.now()}
+        />
+      </AppProviders>,
+    )
+
+  it('uses tall cards up to 4 products and two columns above that', () => {
+    const { unmount } = show('burritos')
+    expect(screen.getByTestId('board-group-burritos')).toHaveAttribute('data-layout', 'row')
+    unmount()
+    show('burgers')
+    expect(screen.getByTestId('board-group-burgers')).toHaveAttribute('data-layout', 'grid')
+    expect(screen.getAllByRole('listitem')).toHaveLength(PAGE_SIZE)
+    expect(screen.getByText('1 / 2')).toBeInTheDocument()
+  })
+
+  it('shows the featured product and says where to order', () => {
+    show('feature_1')
+    expect(screen.getByRole('heading', { name: 'P30' })).toBeInTheDocument()
+    expect(screen.getByText('Order at the counter or kiosk')).toBeInTheDocument()
+  })
+
+  it('shows the short order numbers and pages them when there are too many', () => {
+    show('order_status', { preparing: many(20), ready: ['FS-0042'] })
+    expect(screen.getByText('42')).toBeInTheDocument()
+    expect(screen.getByText('1018')).toBeInTheDocument()
+    expect(screen.queryByText('1019')).toBeNull()
+    expect(screen.getByText('1 / 2')).toBeInTheDocument()
+    expect(screen.getByText('Pick up at the counter')).toBeInTheDocument()
+  })
+})
 
 describe('board content rules', () => {
   it('maps content keys to categories', () => {
