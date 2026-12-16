@@ -51,6 +51,7 @@ def register_blueprints(app, config=None):
     from backend.Controllers.public_controller import public_bp
     from backend.Controllers.tap_controller import tap_bp
     from backend.Controllers.screens_controller import screens_bp
+    from backend.Controllers.table_controller import table_bp
 
     for blueprint in (
         public_bp,
@@ -64,6 +65,7 @@ def register_blueprints(app, config=None):
         kiosk_bp,
         display_bp,
         screens_bp,
+        table_bp,
     ):
         app.register_blueprint(blueprint, url_prefix="/api")
 

@@ -20,6 +20,7 @@ import { driverHandlers } from './driverHandlers'
 import { posHandlers } from './posHandlers'
 import { kioskHandlers } from './kioskHandlers'
 import { staffHandlers } from './staffHandlers'
+import { tablesHandlers, tableForCheckout } from './tablesHandlers'
 import { whatsappHandlers } from './whatsappHandlers'
 import { tapToPayHandlers } from './tapToPayHandlers'
 import { MOCK_CATEGORIES } from './catalog'
@@ -194,6 +195,7 @@ function toDetail(order: MockOrder, lang: Language): OrderDetail {
     }),
     history: historyOf(order),
     ...channelPresentation(order, lang),
+    ...tableFields(order),
     ...(order.channel === 'whatsapp'
       ? {
           table: order.whatsappTable ?? null,
@@ -236,6 +238,11 @@ function whatsappEvents(order: MockOrder): NonNullable<OrderDetail['channelEvent
     { kind: 'payment_request', createdAt: at(1) },
     { kind: 'payment_completed', createdAt: at(0) },
   ]
+}
+
+function tableFields(order: MockOrder) {
+  const { tableId, tableName } = order as MockOrder & { tableId?: number; tableName?: string }
+  return tableId === undefined ? {} : { tableId, tableName }
 }
 
 function validationFailure(error: unknown) {
@@ -416,6 +423,9 @@ const coreHandlers = [
     if (body.paymentMethod !== 'card' && body.paymentMethod !== 'counter') {
       return fail('Invalid payment method.', 'PAYMENT_METHOD_INVALID', 422)
     }
+    // Table QR (F-06): a guest at a table orders dine-in and pays first.
+    const table = body.tableId === undefined ? null : tableForCheckout(body.tableId)
+    if (table instanceof Response) return table
 
     try {
       const orders = db.orders()
@@ -454,7 +464,17 @@ const coreHandlers = [
         },
         promoCode: quote.promo?.valid ? quote.promo.code : null,
       }
-      if (body.paymentMethod === 'counter') consumeStock(order, 1)
+      if (table) {
+        Object.assign(order, { tableId: table.id, tableName: table.name })
+        order.request = { ...body, fulfillmentType: 'dine_in' }
+      }
+      if (table && body.paymentMethod === 'counter') {
+        // Held until the cashier takes the cash: never reaches the kitchen unpaid.
+        Object.assign(order, { auto: false, status: 'pending_payment' as const })
+        order.history = [
+          { fromStatus: null, toStatus: 'pending_payment', createdAt: new Date().toISOString() },
+        ]
+      } else if (body.paymentMethod === 'counter') consumeStock(order, 1)
       db.saveOrders([...orders, order])
       const result = {
         orderId: order.id,
@@ -592,4 +612,5 @@ export const handlers = [
   ...tapToPayHandlers,
   ...displayHandlers,
   ...devicesHandlers,
+  ...tablesHandlers,
 ]

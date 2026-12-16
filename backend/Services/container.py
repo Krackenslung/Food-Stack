@@ -26,6 +26,7 @@ from backend.Services.promo_admin_service import PromoAdminService
 from backend.Services.public_service import PublicService
 from backend.Services.tap_to_pay_service import TapToPayService
 from backend.Services.screens_service import ScreensService
+from backend.Services.table_service import TableService
 
 
 @dataclass
@@ -52,6 +53,7 @@ class Services:
     kiosk: KioskService | None = None  # leaving kiosk mode (F-03)
     display: DisplayService | None = None  # customer-facing display (F-02)
     screens: ScreensService | None = None  # devices admin and menu boards (F-04, F-05)
+    tables: TableService | None = None  # table QR codes (F-06)
 
 
 def _wire_core(
@@ -108,6 +110,7 @@ def build_sql_services(config: Config) -> Services:
         SqlOrderRepository,
     )
     from backend.Infrastructure.sql_screens import SqlScreensRepository
+    from backend.Infrastructure.sql_tables import SqlTableRepository
 
     orders = SqlOrderRepository()
     public_repo = SqlPublicRepository()
@@ -116,6 +119,8 @@ def build_sql_services(config: Config) -> Services:
     )
     cancellations = payments or PaymentService(None, orders)
     devices = DeviceService(SqlDeviceRepository())
+    tables = TableService(SqlTableRepository(), config)
+    checkout.tables = tables
     return Services(
         checkout=checkout,
         payments=payments,
@@ -128,6 +133,7 @@ def build_sql_services(config: Config) -> Services:
         kiosk=KioskService(config.kiosk_exit_pin),
         display=DisplayService(SqlDisplayRepository()),
         screens=ScreensService(SqlScreensRepository(), devices),
+        tables=tables,
         delivery=_build_delivery(config),
         admin=AdminService(public_repo, orders, cancellations, BlobStorage.from_env()),
         business=BusinessService(SqlBusinessRepository(), config),

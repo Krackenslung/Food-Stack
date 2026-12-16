@@ -111,7 +111,7 @@ class SqlAdminRepository(SqlBase):
         today = now.replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=None)
         rows = self._query(
             "SELECT o.Id, o.Order_Number, o.Status, o.Fulfillment_Type, o.Contact_Name, "
-            "o.Created_At, "
+            "o.Created_At, o.Table_Id, o.Table_Name, "
             "COALESCE((SELECT MAX(h.Created_At) FROM Order_Status_History h "
             "  WHERE h.Order_Id = o.Id AND h.To_Status = o.Status), o.Created_At) AS Since, "
             "COALESCE((SELECT MAX(p.Prep_Time_Max) FROM Order_Products op "
@@ -128,6 +128,8 @@ class SqlAdminRepository(SqlBase):
                 "status": r.Status,
                 "fulfillmentType": r.Fulfillment_Type,
                 "customerName": r.Contact_Name or "",
+                "tableId": r.Table_Id,
+                "tableName": r.Table_Name,
                 "createdAt": iso(r.Created_At),
                 "statusSince": iso(r.Since),
                 "targetMinutes": r.Target,
@@ -219,6 +221,8 @@ class SqlAdminRepository(SqlBase):
                 "email": r.Contact_Email or "",
             },
             "deliveryAddress": r.Delivery_Address,
+            "tableId": r.Table_Id,
+            "tableName": r.Table_Name,
             "scheduledFor": iso(r.Scheduled_For),
             "lines": lines,
             "history": [

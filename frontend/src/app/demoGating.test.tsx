@@ -10,12 +10,11 @@ setupMockApi()
 
 afterEach(() => setDemoModeForTests(true))
 
-/** Screens whose endpoints exist only in the mock API (S3, S4, A11, W1). */
+/** Screens whose endpoints exist only in the mock API (S3, S4, A11). */
 const MOCK_ONLY: [path: string, link: string][] = [
   ['/staff/floor', 'Floor map'],
   ['/admin/shift', 'Shift overview'],
   ['/admin/whatsapp', 'WhatsApp bot'],
-  ['/admin/tables/qr', 'Table QR codes'],
 ]
 
 function recordRequests() {

@@ -1,0 +1,62 @@
+.fs-tablelanding {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-16);
+  max-width: 420px;
+  margin: 0 auto;
+  padding-block: var(--space-48);
+  text-align: center;
+}
+
+.fs-tablelanding > svg {
+  color: var(--color-brand-500);
+}
+
+.fs-tablelanding h1,
+.fs-tablelanding p {
+  margin: 0;
+}
+
+.fs-tablelanding p {
+  color: var(--color-ink-500);
+}
+
+.fs-tablelanding a {
+  color: var(--color-brand-700);
+  font-weight: 600;
+}
+
+.fs-tablelanding .fs-btn {
+  width: 100%;
+}
+
+.fs-tablecard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+}
+
+.fs-tablecard > svg {
+  flex: none;
+  color: var(--color-brand-500);
+}
+
+.fs-tablecard > div {
+  flex: 1;
+}
+
+.fs-tablecard strong,
+.fs-tablecard p {
+  display: block;
+  margin: 0;
+}
+
+.fs-tablecard p {
+  color: var(--color-ink-500);
+  font: 400 13px/18px var(--font-sans);
+}

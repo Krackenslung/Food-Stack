@@ -25,6 +25,7 @@ import { apiErrorMessage } from '../shared/helpers'
 import { useMoney, useStoreInfo } from '../shared/queries'
 import { StatusBadge } from '../shared/StatusBadge'
 import { guestOrderLink, readGuestToken, saveGuestToken } from './guestOrders'
+import { TableOrderCard } from '../tables/TableOrderCard'
 import { isWalletOrder } from './wallet'
 import './OrderTrackingPage.css'
 
@@ -99,6 +100,7 @@ export function OrderTrackingPage() {
     <div className="fs-page fs-tracking">
       <Hero order={order} language={language} />
       <WalletReceived order={order} />
+      <TableOrderCard order={order} guestToken={guestToken} />
       <GuestNotice orderId={order.id} token={guestToken} />
       <div className="fs-tracking__grid">
         <Details order={order} />

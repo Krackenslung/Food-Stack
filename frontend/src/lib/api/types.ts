@@ -106,6 +106,8 @@ export type CheckoutRequest = QuoteRequest & {
   /** ISO string; omitted = ASAP. */
   scheduledFor?: string
   paymentMethod: PaymentMethod
+  /** Table QR (F-06): the table the guest sits at; the server then makes it a dine-in order. */
+  tableId?: number
 }
 
 export type CheckoutResult = {

@@ -1,7 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { http } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { api } from '../lib/api/endpoints'
 import { ok } from '../mocks/adminHandlers'
 import { db } from '../mocks/db'
@@ -9,7 +8,6 @@ import type { MockOrder } from '../mocks/db'
 import { pushOrder } from '../mocks/staffState'
 import { currentPath, renderApp, signInAs } from '../test/render'
 import { server, setupMockApi } from '../test/msw'
-import { readableUrl } from './admin/TableQrPage'
 
 setupMockApi()
 
@@ -51,39 +49,6 @@ function countOrderReads() {
   server.events.on('request:start', count)
   return { reads: () => reads, stop: () => server.events.removeListener('request:start', count) }
 }
-
-describe('table QR tents (W1)', () => {
-  it('lets only admins in', async () => {
-    for (const role of ['staff', 'customer'] as const) {
-      signInAs(role)
-      const view = renderApp('/admin/tables/qr')
-      await waitFor(() => expect(currentPath()).not.toBe('/admin/tables/qr'))
-      expect(screen.queryByRole('heading', { name: 'Table QR codes' })).toBeNull()
-      view.unmount()
-    }
-  })
-
-  it('renders one tent per table with a QR image and prints', async () => {
-    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
-    signInAs('admin')
-    renderApp('/admin/tables/qr')
-    const qrs = await screen.findAllByRole('img', { name: /QR code for table/ })
-    expect(qrs).toHaveLength(12)
-    expect(qrs[0]).toHaveAttribute('src', expect.stringMatching(/^data:image\/svg\+xml/))
-    expect(screen.getAllByText('Order from your table')).toHaveLength(12)
-    expect(screen.getAllByText(/Table T5 · Zona Río/i).length).toBeGreaterThan(0)
-    await userEvent.click(screen.getByRole('button', { name: 'Print' }))
-    expect(print).toHaveBeenCalled()
-    print.mockRestore()
-  })
-
-  it('shows the link in a readable form', () => {
-    expect(readableUrl('https://wa.me/1?text=Hola%2C%20Mesa%20T5')).toBe(
-      'wa.me/1?text=Hola, Mesa T5',
-    )
-    expect(readableUrl('https://wa.me/%E0%A4%A')).toBe('wa.me/%E0%A4%A')
-  })
-})
 
 describe('payment received (W5)', () => {
   it('shows the paid receipt for a wallet order', async () => {

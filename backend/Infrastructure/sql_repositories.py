@@ -173,8 +173,8 @@ class SqlOrderRepository(SqlBase):
                 "Fulfillment_Type, Contact_Name, Contact_Phone, Contact_Email, Delivery_Address, "
                 "Scheduled_For, Currency, Subtotal, Discount, Service_Fee, Delivery_Fee, Tax, "
                 "Promo_Code_Id, Guest_Token, Channel, Created_By_User_Id, Device_Id, "
-                "Idempotency_Key) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING Id",
+                "Idempotency_Key, Table_Id, Table_Name) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING Id",
                 draft["user_id"],
                 quote.total,
                 draft["status"],
@@ -198,6 +198,8 @@ class SqlOrderRepository(SqlBase):
                 draft.get("created_by_user_id"),
                 draft.get("device_id"),
                 draft.get("idempotency_key"),
+                draft.get("table_id"),
+                draft.get("table_name"),
             ).fetchone()[0]
 
             for item in draft["items"]:

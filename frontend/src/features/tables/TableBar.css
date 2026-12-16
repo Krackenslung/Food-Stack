@@ -1,0 +1,79 @@
+.fs-tablebar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-dark);
+  color: var(--color-on-dark);
+  font: 600 14px/20px var(--font-sans);
+}
+
+.fs-tablebar svg {
+  flex: none;
+  color: var(--color-brand-500);
+}
+
+.fs-tablebar span {
+  flex: 1;
+}
+
+.fs-tablebar button {
+  padding: var(--space-4) var(--space-8);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-brand-200);
+  font: 600 14px/20px var(--font-sans);
+  cursor: pointer;
+}
+
+.fs-tablebar button:focus-visible,
+.fs-tablesheet__list button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.fs-tablesheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-24);
+}
+
+.fs-tablesheet h2,
+.fs-tablesheet h3,
+.fs-tablesheet__hint {
+  margin: 0;
+}
+
+.fs-tablesheet__hint {
+  color: var(--color-ink-500);
+  font: 400 14px/20px var(--font-sans);
+}
+
+.fs-tablesheet__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fs-tablesheet__list button {
+  min-width: 72px;
+  padding: var(--space-8) var(--space-16);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-card);
+  color: var(--color-ink-900);
+  font: 600 14px/20px var(--font-sans);
+  cursor: pointer;
+}
+
+.fs-tablesheet__list button[aria-pressed='true'] {
+  background: var(--color-surface-dark);
+  border-color: var(--color-surface-dark);
+  color: var(--color-on-dark);
+}

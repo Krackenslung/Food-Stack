@@ -21,6 +21,7 @@ import { apiErrorMessage, formatHour, searchable } from '../shared/helpers'
 import { useMenu, useMoney, useQuote, useStoreInfo } from '../shared/queries'
 import { CartPanel } from './CartPanel'
 import './MenuPage.css'
+import { TableBar } from '../tables/TableBar'
 
 type Sort = 'popular' | 'priceAsc' | 'priceDesc'
 
@@ -80,6 +81,7 @@ export function MenuPage() {
 
   return (
     <div className="fs-menu">
+      <TableBar />
       <div className="fs-menu__header">
         <nav className="fs-menu__crumbs" aria-label={t('menu.breadcrumb')}>
           <Link to="/">{t('menu.home')}</Link>

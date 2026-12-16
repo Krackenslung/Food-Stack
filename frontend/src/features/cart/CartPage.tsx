@@ -19,6 +19,7 @@ import { PromoCodeField } from './PromoCodeField'
 import { selectCartCount, useCartStore } from './cartStore'
 import './CartPage.css'
 import { CartLines } from './CartLines'
+import { TableBar } from '../tables/TableBar'
 
 export function CartPage() {
   const { t } = useTranslation()
@@ -52,6 +53,7 @@ export function CartPage() {
 
   return (
     <div className="fs-page fs-cart-page">
+      <TableBar />
       <header className="fs-cart-page__head">
         <div>
           <h1 className="t-h1">{t('pages.cart')}</h1>
