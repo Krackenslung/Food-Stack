@@ -104,6 +104,7 @@ class AdminService:
         if detail is None:
             raise RecordNotFoundException(f"Order {order_id} not found.")
         stored_token = detail.pop("guestToken", None)
+        creator = detail.pop("createdByUserId", None)
         if guest_token is not None:
             if not stored_token or not hmac.compare_digest(
                 stored_token.encode(), guest_token.encode()
@@ -111,6 +112,9 @@ class AdminService:
                 raise RecordNotFoundException(f"Order {order_id} not found.")
         elif viewer_role == "customer":
             if viewer_id is None or detail["userId"] != viewer_id:
+                raise RecordNotFoundException(f"Order {order_id} not found.")
+        elif viewer_role == "kiosk":  # a kiosk reads only the orders it created
+            if viewer_id is None or creator != viewer_id:
                 raise RecordNotFoundException(f"Order {order_id} not found.")
         elif viewer_role is None:  # neither signed in nor holding a token
             raise RecordNotFoundException(f"Order {order_id} not found.")

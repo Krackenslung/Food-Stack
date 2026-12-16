@@ -118,6 +118,8 @@ class Config:
     # when the SPA and the API are on sibling hosts (SPA on foodstack.example.com, API on
     # api.foodstack.example.com): the SPA can only read a cookie scoped to a parent domain.
     cookie_domain: str = ""
+    # Admin PIN that leaves kiosk mode (F-03). Empty = the feature is off (503).
+    kiosk_exit_pin: str = field(default="", repr=False)
 
     @property
     def is_production(self):
@@ -318,6 +320,7 @@ def load_config(env=None):
         trusted_proxy_hops=_hops(env),
         csrf_enabled=_text(env, "CSRF_ENABLED", "1") != "0",
         cookie_domain=_text(env, "COOKIE_DOMAIN").lstrip("."),
+        kiosk_exit_pin=_text(env, "KIOSK_EXIT_PIN"),
         **_pey_config(env),
         **_tap_to_pay_config(env),
         **_delivery_config(env, app_env),

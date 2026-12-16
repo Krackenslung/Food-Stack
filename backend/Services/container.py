@@ -10,6 +10,7 @@ from backend.Services.business_service import BusinessService
 from backend.Services.checkout_service import CheckoutService
 from backend.Services.delivery_service import DeliveryService
 from backend.Services.device_service import DeviceService
+from backend.Services.kiosk_service import KioskService
 from backend.Services.payment_service import PaymentService
 from backend.Services.pey_payment_service import PeyPaymentService
 from backend.Services.ports import (
@@ -46,6 +47,7 @@ class Services:
     pey: PeyPaymentService | None = None  # only with PEY_ENABLED=1 (F-08)
     pos: PosService | None = None  # cashier: shifts and cash (F-01)
     tap_to_pay: TapToPayService | None = None  # Tap to Pay (F-09); refuses unless enabled
+    kiosk: KioskService | None = None  # leaving kiosk mode (F-03)
 
 
 def _wire_core(
@@ -117,6 +119,7 @@ def build_sql_services(config: Config) -> Services:
         pey=_build_pey(config),
         pos=PosService(SqlPosRepository()),
         tap_to_pay=TapToPayService(payments, orders, config),
+        kiosk=KioskService(config.kiosk_exit_pin),
         delivery=_build_delivery(config),
         admin=AdminService(public_repo, orders, cancellations, BlobStorage.from_env()),
         business=BusinessService(SqlBusinessRepository(), config),

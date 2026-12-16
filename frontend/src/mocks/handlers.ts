@@ -16,6 +16,7 @@ import { adminHandlers } from './adminHandlers'
 import { businessHandlers } from './businessHandlers'
 import { driverHandlers } from './driverHandlers'
 import { posHandlers } from './posHandlers'
+import { kioskHandlers } from './kioskHandlers'
 import { staffHandlers } from './staffHandlers'
 import { whatsappHandlers } from './whatsappHandlers'
 import { tapToPayHandlers } from './tapToPayHandlers'
@@ -579,6 +580,7 @@ function publicUser(user: MockUser) {
 
 export const handlers = [
   ...posHandlers,
+  ...kioskHandlers, // first: it answers kiosk sessions only and falls through otherwise
   ...coreHandlers,
   ...adminHandlers,
   ...businessHandlers,

@@ -140,3 +140,55 @@ Only start if Lots 0–6 are green. Keep everything off by default: `DELIVERY_DI
 6. Admin desktop-only, or adapt it to mobile?
 7. Customer rating of the rider: yes or no?
 8. Figma cleanup: delete the duplicate D7 on the hackathon page; hide or remove "Choose size" and the rating in the web product frame; add dark tokens to Figma; contrast fixes from the design side.
+
+---
+
+# Pendientes (2026-12-14)
+
+Lista de lo que falta tras el deploy a Neon + Oracle + Cloudflare Pages. **Es un backlog, no son lotes para ejecutar:** los lotes 0 a 7 de arriba ya están hechos. Todo lo marcado "pregunta antes" sigue la lista de CLAUDE.md (precios, auth, contrato de API, transiciones de pedido o pago, reglas de negocio) y no se decide sin Jesús.
+
+## 1. Pagos
+- [ ] **CoDi (Pey), sin construir.** Falta: migración 012 (borrador en `docs/sql/postgres/drafts/012_pey_codi.sql`, la aplica Jesús a mano), adaptador SQL de Pey, `codi` en `checkout_service` (hoy solo `card | counter`), botón y UI en el frontend, y apuntar el webhook de Pey a `api.foodstack.bajatek.com`. Pregunta antes: aprobar la 012 y la moneda (el catálogo es USD y CoDi cobra en MXN: tipo de cambio fijo en config, o catálogo en MXN). Un posible CoDi de Operator-JL no está en ningún repo público; hace falta su enlace o carpeta.
+- [ ] **Stripe, sin llaves.** Sin `STRIPE_SECRET_KEY`, `VITE_STRIPE_PUBLISHABLE_KEY` y `STRIPE_WEBHOOK_SECRET` no hay tarjeta y `POST /orders/:id/cancel` responde 503. Nunca se probó con Stripe real (solo fakes). Empezar con llaves de prueba.
+- [ ] **Pago al entregar:** bloqueado a propósito (409 `PAY_ON_DELIVERY_NOT_AVAILABLE`). Pregunta antes.
+
+## 2. Cuentas e inicio de sesión
+- [ ] **Google sign-in:** falta `GOOGLE_CLIENT_ID`, el origen autorizado `https://foodstack.bajatek.com` y una prueba con Google real.
+- [ ] **Registro de cuenta en el sitio en vivo:** sin probar.
+
+## 3. Pantallas que solo existen en modo demo (MSW, sin endpoints en Flask)
+- [ ] Punto de venta `/staff/pos` · mapa de piso `/staff/floor` · cocina (lista 86, servido) · turno `/admin/shift` · WhatsApp admin `/admin/whatsapp` · QR de mesas `/admin/tables/qr` · campos de wallet en `/pay/done`. Cada una necesita endpoints, servicio, repositorio y prueba reales. Pregunta antes donde cambie el contrato de API.
+
+## 4. Entregas y repartidor
+- [ ] Despacho apagado (`DELIVERY_DISPATCH_ENABLED=0`). La 013 ya está en producción, pero el despacho nunca se probó en vivo.
+- [ ] Falta `GOOGLE_MAPS_API_KEY` (restringida por IP de la VM) y las credenciales `UBER_DIRECT_*`.
+- [ ] Decidir si se despacha automáticamente en `preparing`. Pregunta antes.
+
+## 5. Datos y operación
+- [ ] **Cambiar la contraseña de `neondb_owner`** en Neon (se expuso en un diagnóstico), pegar la nueva cadena una sola vez en `/etc/foodstack/api.env` y `sudo systemctl restart foodstack-api`.
+- [ ] Datos de producción: hoy solo el catálogo de ejemplo. Copiar de Azure SQL con `copy_data.py` (necesita `SOURCE_SQL_*`) o quedarse con el seed.
+- [ ] Subida de imágenes del admin: falta `AZURE_STORAGE_CONNECTION_STRING` (sin él, 503).
+
+## 6. Merge y despliegue
+- [ ] PR #3 y #4 abiertas, sin merge (lo hace Jesús).
+- [ ] Workflow de Azure desactivado: decidir si se borra en una PR aparte.
+- [ ] Cloudflare Pages es subida directa: decidir si se conecta a GitHub.
+
+## 7. Seguridad y calidad
+- [ ] CSP solo en modo report-only.
+- [ ] Esquemas de validación en todos los POST y PUT.
+- [ ] Límite de peticiones por proceso: almacén compartido si hay más de un worker.
+- [ ] Contraste de color (falla con los tokens de Figma; `test.fixme` en `e2e/a11y.spec.ts`). Decisión de diseño.
+- [ ] Pruebas e2e contra el backend real (`E2E_TARGET=real`, nunca usado).
+- [ ] Prueba de concurrencia del stock con varios usuarios a la vez.
+
+## 8. Diseño pendiente
+- [ ] Móvil: inicio M1 y seguimiento M3. Foto de portada en login y registro. Barras fijas de carrito y checkout. Admin móvil propio.
+- [ ] Categorías y Clientes: las acciones de fila (editar, más) no tienen comportamiento definido. "Send promo" es un botón sin función.
+- [ ] Categorías permite crear una quinta; la regla son cuatro (quitar el tile si debe cumplirse).
+
+## Orden sugerido
+1. Cambiar la contraseña de Neon.
+2. Llaves de Stripe de prueba (tarjeta y cancelación).
+3. Decidir CoDi (aprobar la 012 y la moneda).
+4. Pasar punto de venta, mapa de piso y cocina a endpoints reales.

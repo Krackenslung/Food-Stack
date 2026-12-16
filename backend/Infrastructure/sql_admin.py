@@ -231,6 +231,7 @@ class SqlAdminRepository(SqlBase):
             ],
             "eta": None,
             "userId": r.User_Id,
+            "createdByUserId": r.Created_By_User_Id,
         }
 
     # ---- dashboard ------------------------------------------------------------------------
