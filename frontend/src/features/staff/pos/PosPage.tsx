@@ -12,6 +12,8 @@ import { PaidPanel, PayPanel } from './PayPanel'
 import { ProductGrid } from './ProductGrid'
 import { CloseShift, OpenShift } from './ShiftGate'
 import { WaitingList } from './WaitingList'
+import { PosDisplayBridge } from './PosDisplayBridge'
+import { PairDisplayDialog } from '../../display/PairDisplayDialog'
 import { useRegisterId, useRegisters, useShift, useWaiting } from './posQueries'
 import { usePosStore, useWidthClass } from './posStore'
 import './pos.css'
@@ -28,6 +30,7 @@ export function PosPage() {
   const shift = useShift(registerId)
   const waiting = useWaiting()
   const [closing, setClosing] = useState(false)
+  const [pairing, setPairing] = useState(false)
   const step = usePosStore((s) => s.step)
   const setStep = usePosStore((s) => s.setStep)
   const items = usePosStore((s) => s.items)
@@ -47,6 +50,9 @@ export function PosPage() {
         <span className="fs-pos__nav-item" aria-current="page">
           {t('pos.title')}
         </span>
+        <button type="button" className="fs-pos__nav-item" onClick={() => setPairing(true)}>
+          {t('pos.display.pair')}
+        </button>
         {open && (
           <button type="button" className="fs-pos__nav-item" onClick={() => setClosing(true)}>
             {t('pos.shift.close')}
@@ -182,6 +188,8 @@ export function PosPage() {
         )}
         {body}
       </main>
+      {open && <PosDisplayBridge registerId={registerId} />}
+      {pairing && <PairDisplayDialog registerId={registerId} onClose={() => setPairing(false)} />}
       {closing && open && (
         <CloseShift
           shift={open}
